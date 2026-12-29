@@ -275,6 +275,7 @@ fn strict_cd(kind: ShellKind, pos: Pos) -> Result<(), String> {
         let refuses = |target: &str| {
             world.run(&["cd-hook", "pre", start.to_str().unwrap(), "", "--", target]).code == 3
         };
+        assert!(!refuses("--help"), "asking for help is not a move");
         let lines = drill(pos);
         let (wrong, lead) = match ["/etc", "..", "-"].into_iter().find(|target| refuses(target)) {
             Some(target) => (target, 0),

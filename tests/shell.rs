@@ -320,8 +320,8 @@ shell_test!(chmod_runs_only_when_the_guard_allows, |sh| {
 });
 
 #[test]
-fn bash_functions_survive_set_e_and_set_u() {
-    // Players paste `set -e` from tutorials: the functions must still move, replay and clean up.
+fn bash_functions_survive_strict_options() {
+    // Players paste such options from tutorials: the functions must still move, replay and clean up.
     let mut h = mock();
     let a = mkdir(&h, "cwd/a");
     fs::write(h.cwd.join("f"), "").unwrap();
@@ -332,7 +332,7 @@ fn bash_functions_survive_set_e_and_set_u() {
     // The shell ends at `shellgame`, which fails: the trap shows what the function did before.
     let body = r#"
         trap 'echo "replayed:${REPLAYED-}"' EXIT
-        set -eu
+        set -euC
         cd a
         pwd
         cd -
@@ -353,15 +353,26 @@ shell_test!(completions_offer_the_commands, |sh| {
         COMP_CWORD=1
         _shellgame_completions
         printf '%s\n' "${COMPREPLY[@]}"
+        COMP_WORDS=(shellgame hint -)
+        COMP_CWORD=2
+        _shellgame_completions
+        printf '%s\n' "${COMPREPLY[@]}"
+    "#;
+    let fish = r#"
+        complete -C 'shellgame '
+        complete -C 'shellgame hint -'
     "#;
     let body = match sh {
         ShellKind::Bash => bash,
-        ShellKind::Fish => "complete -C 'shellgame '",
+        ShellKind::Fish => fish,
     };
 
     let run = play(&mock(), sh, body);
 
-    assert!(run.out.lines().any(|candidate| candidate.starts_with("resume")), "{run:?}");
+    for offered in ["resume", "-r", "--repeat"] {
+        let word = |line: &str| line.split('\t').next() == Some(offered);
+        assert!(run.out.lines().any(word), "{offered}: {run:?}");
+    }
 });
 
 #[test]
@@ -378,8 +389,13 @@ shell_test!(launch_starts_the_game_shell, |sh| {
     let h = mock();
     let (state, input) = (h.root.join("state dir"), h.root.join("input"));
     fs::write(&input, "shellgame smoke-arg\n").unwrap();
-    let options =
-        LaunchOptions { shell: sh, binary: h.bin.clone(), state_dir: state, sandbox: false };
+    let options = LaunchOptions {
+        shell: sh,
+        binary: h.bin.clone(),
+        state_dir: state,
+        fish_homes: ["CONFIG", "DATA"].map(|xdg| h.out.join(xdg)),
+        sandbox: false,
+    };
     let (out, err, log) = (h.root.join("stdout"), h.root.join("stderr"), h.root.join("mock.log"));
 
     let status = launch_with(&options, |command| {

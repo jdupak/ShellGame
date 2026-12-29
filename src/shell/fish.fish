@@ -95,6 +95,8 @@ end
 complete -c shellgame -f
 complete -c shellgame -n __fish_use_subcommand -a 'hint submit status reset show levels resume remove exit update'
 complete -c shellgame -s h -l help -d 'Zobrazit nápovědu'
+complete -c shellgame -n '__fish_seen_subcommand_from hint' -s r -l repeat -d 'Jen zopakovat odemčené nápovědy'
+complete -c shellgame -n '__fish_seen_subcommand_from remove' -l yes -d 'Potvrdit bez dotazu'
 complete -c shellgame -n '__fish_seen_subcommand_from submit' -F
 
 # Autostart: last, so that everything above is defined.

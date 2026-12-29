@@ -727,15 +727,18 @@ fn outside_the_game_shell_resume_runs_in_a_new_game_shell_and_listings_start_non
             "{shell}: {run:?}"
         );
         assert_eq!(g.state()["level"], "3.2");
-        // A wrong answer typed outside shows the level too, and the new shell can record `pwd`.
+        // A wrong answer typed outside shows the level too, and the new shell can record `pwd`. It
+        // finds the save from every directory, also when the player gave a relative path.
         let evidence = g.ws.join(PWD_USED);
         fs::remove_file(&evidence).unwrap();
         let mut submit = g.command(BIN);
         submit.args(["--shell", shell, "--unsafe", "submit"]).env_remove(ENV_WORKSPACE);
-        let run = g.exec(&mut submit, "pwd\n");
+        submit.current_dir(g.state.parent().unwrap());
+        submit.env("SHELLGAME_STATE_DIR", g.state.file_name().unwrap());
+        let run = g.exec(&mut submit, "pwd\ncd /\nshellgame hint\n");
         run.code(0).says(&heading(pos));
         assert!(evidence.exists(), "{shell}: {run:?}");
-        assert_eq!(g.progress(pos).attempts, 1);
+        assert_eq!((g.progress(pos).attempts, g.progress(pos).hints), (1, 1), "{shell}: {run:?}");
     }
 }
 
@@ -764,16 +767,21 @@ fn the_game_shell_spares_the_history_drops_a_missing_locale_and_closes_with_a_st
 /// Runs a binary on a terminal and answers each prompt with the next key. A prompt is the program
 /// waiting in non-canonical mode (as `pause` does) after printing something new since the last key.
 /// An empty key closes the terminal instead.
-/// Prints what the terminal showed, the offsets in it where keys were sent, and the status.
+/// Unless `capture` is empty, stderr is a pipe, as the shell function makes it a file.
+/// Prints what the terminal showed (and stderr), the offsets in it where keys were sent, and the status.
 const PTY_HELPER: &str = r#"
 import fcntl, json, os, pty, select, struct, sys, termios, time
-binary, cwd, keys, *args = sys.argv[1:]
+capture, binary, cwd, keys, *args = sys.argv[1:]
 keys = [key.encode() for key in json.loads(keys)]
+stderr, captured = os.pipe()
 pid, fd = pty.fork()
 if pid == 0:
+    if capture:
+        os.dup2(captured, 2)
     fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 100, 0, 0))
     os.chdir(cwd)
     os.execv(binary, [binary] + args)
+os.close(captured)
 
 def waits():
     try:
@@ -781,13 +789,17 @@ def waits():
     except termios.error:
         return False
 
-out, sent, fresh, deadline = b"", [], True, time.time() + 30
+out, sent, fresh, streams, deadline = b"", [], True, [stderr, fd], time.time() + 30
 while time.time() < deadline:
-    if select.select([fd], [], [], 0.05)[0]:
+    ready = select.select(streams, [], [], 0.05)[0]
+    if ready:
         try:
-            data = os.read(fd, 65536)
+            data = os.read(ready[0], 65536)
         except OSError:
             break
+        if not data and ready[0] == stderr:
+            streams.remove(stderr)
+            continue
         if not data:
             break
         out, fresh = out + data, True
@@ -812,12 +824,17 @@ sys.stdout.buffer.write(out + ("\nKEYS:%s\nSTATUS:%d" % (json.dumps(sent), code)
 
 /// What the program showed on a terminal and at which offsets of it each key was sent.
 fn in_pty(g: &World, args: &[&str], keys: &[&str]) -> Option<(Run, Vec<usize>)> {
+    pty(g, "capture", args, keys)
+}
+
+fn pty(g: &World, capture: &str, args: &[&str], keys: &[&str]) -> Option<(Run, Vec<usize>)> {
     if !have("python3") {
         eprintln!("SKIPPED: python3 is needed for a terminal");
         return None;
     }
     let mut python = g.command("python3");
-    python.args(["-I", "-c", PTY_HELPER, BIN]).arg(&g.cwd).arg(json!(keys).to_string()).args(args);
+    python.args(["-I", "-c", PTY_HELPER, capture, BIN]).arg(&g.cwd);
+    python.arg(json!(keys).to_string()).args(args);
     let text = g.exec(&mut python, "").out;
     let (rest, status) = text.rsplit_once("\nSTATUS:").unwrap_or_else(|| panic!("{text}"));
     let (shown, sent) = rest.rsplit_once("\nKEYS:").unwrap_or_else(|| panic!("{text}"));
@@ -840,6 +857,16 @@ fn enter_pages_through_an_intro_and_ctrl_c_stops_it_without_losing_anything() {
     let at: Vec<_> = run.err.match_indices("__SHELLGAME_EXEC__").map(|(at, _)| at).collect();
     assert!(!at.is_empty() && at.iter().all(|at| *at < sent[0]), "{run:?}");
     assert_eq!(g.state()["level"], format!("{n}.1"));
+}
+
+/// A player who starts another shell in the game shell runs the program without the function that
+/// replays directives: it must not print them, nor claim that it moved the player.
+#[test]
+fn without_the_shell_function_no_directive_reaches_the_terminal() {
+    let g = World::started();
+    let Some((run, _)) = pty(&g, "", &["reset"], &[]) else { return };
+    run.code(0).says("mimo herní shell").says(&heading(FIRST));
+    assert!(!run.err.contains("__SHELLGAME_EXEC__"), "{run:#?}");
 }
 
 #[test]

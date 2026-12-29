@@ -2,12 +2,14 @@
 //! and waits for it. Signals are not touched: an interactive shell makes itself the foreground
 //! process group, so Ctrl-C reaches it and never this process.
 
+use std::fs;
 use std::io;
 use std::path::PathBuf;
 use std::process::{Command, ExitStatus, Stdio};
 
-use super::{ENV_AUTO_STARTED, ENV_BIN, ENV_INIT, ENV_SANDBOX, ShellKind};
-use crate::{sandbox, state};
+use super::{ENV_AUTO_STARTED, ENV_BIN, ENV_INIT, ENV_SANDBOX, ENV_STATE_DIR, ShellKind};
+use crate::sandbox::{self, Isolation};
+use crate::state;
 
 #[derive(Debug, Clone)]
 pub struct LaunchOptions {
@@ -17,6 +19,8 @@ pub struct LaunchOptions {
     pub binary: PathBuf,
     /// The game's state directory (absolute): holds the script and stays writable in the sandbox.
     pub state_dir: PathBuf,
+    /// `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` or their defaults, where fish keeps its directories.
+    pub fish_homes: [PathBuf; 2],
     /// Confine the shell ([`sandbox::confine`]); without Landlock the launch fails rather than start
     /// unconfined. The launcher itself is never confined.
     pub sandbox: bool,
@@ -44,6 +48,7 @@ pub fn launch_with(
     let name = format!("init.{}", options.shell.name());
     let init = state::replace(&options.state_dir, &name, options.shell.script().as_bytes())?;
 
+    let isolation = if options.sandbox { Isolation::Landlock } else { Isolation::Off };
     let mut command = Command::new(options.shell.name());
     match options.shell {
         // `--norc` would disable the script and `--noprofile` would drop the player's PATH setup.
@@ -58,7 +63,8 @@ pub fn launch_with(
     command
         .env(ENV_BIN, &options.binary)
         .env(ENV_INIT, &init)
-        .env(ENV_SANDBOX, if options.sandbox { "landlock" } else { "off" })
+        .env(ENV_SANDBOX, isolation.name())
+        .env(ENV_STATE_DIR, &options.state_dir)
         .env("TMPDIR", "/tmp")
         .env("BASH_SILENCE_DEPRECATION_WARNING", "1")
         // Even inside another game shell the new one must autostart.
@@ -67,6 +73,13 @@ pub fn launch_with(
         command.env_remove("LC_ALL");
     }
     if options.sandbox {
+        // fish makes its own directories on its first start, which the sandbox forbids, and fish 3.3
+        // then warns on every start: make them as fish would, before the shell is confined.
+        if options.shell == ShellKind::Fish {
+            for home in &options.fish_homes {
+                let _ = fs::create_dir_all(home.join("fish"));
+            }
+        }
         sandbox::confine(&mut command, &options.state_dir)?;
     }
     configure(&mut command);

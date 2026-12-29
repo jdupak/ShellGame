@@ -82,7 +82,8 @@ shellgame() {
     printf -v cr '\r'
     stderr_file="$(command mktemp)" || return 1
 
-    "$SHELLGAME_BIN" "$@" 2>"$stderr_file" || exit_code=$?
+    # `>|`: a plain `>` onto the file mktemp made fails after the player's `set -o noclobber`.
+    "$SHELLGAME_BIN" "$@" 2>|"$stderr_file" || exit_code=$?
 
     # `exit` removes the file while it is read; the open descriptor stays valid.
     # shellcheck disable=SC2094
@@ -120,9 +121,15 @@ _shellgame_completions() {
             -*) ;;
             *) opts="hint submit status reset show levels resume remove exit update" ;;
         esac
-    elif [ "${COMP_WORDS[1]}" = submit ]; then
-        __shellgame_reply compgen -f -- "$cur"
-        return 0
+    else
+        case "${COMP_WORDS[1]}" in
+            submit)
+                __shellgame_reply compgen -f -- "$cur"
+                return 0
+                ;;
+            hint) opts="-r --repeat --help" ;;
+            remove) opts="--yes --help" ;;
+        esac
     fi
     __shellgame_reply compgen -W "$opts" -- "$cur"
 }

@@ -21,6 +21,7 @@ use crate::env::Env;
 use crate::game::paths::{canonical, inside_tmp};
 use crate::game::{self, CdMove, Ctx, Pos, cd, dedent, messages};
 use crate::levels::COURSE;
+use crate::sandbox::Isolation;
 use crate::shell::{Directives, ENV_WORKSPACE};
 use crate::state::{self, Progress, Saved, State};
 use crate::ui::{
@@ -141,7 +142,7 @@ impl<'a> Session<'a> {
         Session {
             env,
             term: Term::stdout(),
-            shell: Directives::new(env.wrapped),
+            shell: Directives::new(env.replayed),
             cwd: env.cwd.clone(),
             stale: false,
             notices: Vec::new(),
@@ -270,6 +271,11 @@ impl<'a> Session<'a> {
         if there && !self.stale {
             return None;
         }
+        if self.env.sandbox.is_some() && !self.env.replayed {
+            let text = "Program shellgame běží mimo herní shell, a proto vás nemůže přesunout na start levelu. Vraťte se do herního shellu (příkazem exit) a příkaz zopakujte.";
+            self.notices.extend(screens::say(&self.term, YELLOW, text));
+            return None;
+        }
         self.shell.cd(&start);
         self.stale = false;
         if !start.is_dir() {
@@ -285,12 +291,18 @@ impl<'a> Session<'a> {
         self.teleport(pos, &state.workspace)
     }
 
+    fn clear(&self) {
+        if self.env.escapes {
+            self.term.clear();
+        }
+    }
+
     /// Pages of a section's intro, Enter between them. Ctrl-C stops paging.
     fn intro(&self, section: usize, then_level: bool) {
         let text = dedent(COURSE[section].intro);
         let pages = markdown::pages(&text);
         for (index, page) in pages.iter().enumerate() {
-            self.term.clear();
+            self.clear();
             self.print(screens::intro_page(&self.term, section, page, index + 1, pages.len()));
             if (index + 1 < pages.len() || then_level) && !prompt::pause(&self.term) {
                 break;
@@ -300,9 +312,9 @@ impl<'a> Session<'a> {
 
     /// The assignment, and the line about the isolation of the game shell.
     fn show_level(&self, pos: Pos) {
-        self.term.clear();
+        self.clear();
         self.print(screens::level(&self.term, pos));
-        self.print(screens::banner(&self.term, self.env.sandbox.as_deref()));
+        self.print(screens::banner(&self.term, self.env.sandbox));
     }
 
     /// The screens of a level the player has arrived at, the section's intro first when entering one,
@@ -535,7 +547,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn exit(&mut self) -> Flow {
-        if !self.env.wrapped {
+        if self.env.sandbox.is_none() {
             return self.stop(YELLOW, "Nejste v herním shellu, není z čeho odejít.", FAILURE);
         }
         self.say(YELLOW, "Ukončuji ShellGame...");
@@ -549,7 +561,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn update(&mut self) -> Flow {
-        if self.env.sandbox.as_deref() == Some("landlock") {
+        if self.env.sandbox == Some(Isolation::Landlock) {
             return self.stop(
                 RED,
                 "Aktualizaci spusťte mimo herní shell: shellgame exit, pak shellgame update",
@@ -596,6 +608,9 @@ impl<'a> Session<'a> {
         let args: Vec<String> = args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
         let ctx = Ctx::new(&state.workspace, pos, self.cwd.clone(), &self.env.home);
         let target = cd_target(&args);
+        if !post && args.first().is_some_and(|arg| arg == "--help" || arg == "-h") {
+            return OK; // Only prints the help; it would look like a bare `cd`.
+        }
         if post {
             let dest = Some(second).filter(|dir| dir.is_absolute());
             cd::after(pos, &CdMove { target, pwd: first, prev: None, dest, ctx: &ctx });

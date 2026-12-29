@@ -121,12 +121,14 @@ fn play(w: &World, shell: ShellKind, sandbox: bool, python: bool) -> String {
         steps.iter().map(|(_, command)| format!("{command}\necho \"@{status}\"\n")).collect();
     let [input, out, err] = ["input", "stdout", "stderr"].map(|name| w.root.join(name));
     fs::write(&input, script).unwrap();
-    let options = LaunchOptions { shell, binary: BIN.into(), state_dir: w.state.clone(), sandbox };
-    // A fish player has fish's own directories (see `World::new`); fish 3.3 warns when it cannot
-    // make them, and the sandbox forbids that.
-    for dir in ["CONFIG/fish", "DATA/fish"] {
-        fs::create_dir_all(w.out.join(dir)).unwrap();
-    }
+    let fish_homes = ["CONFIG", "DATA"].map(|xdg| w.out.join(xdg));
+    let options = LaunchOptions {
+        shell,
+        binary: BIN.into(),
+        state_dir: w.state.clone(),
+        fish_homes: fish_homes.clone(),
+        sandbox,
+    };
 
     let status = launch_with(&options, |command| {
         command.stdin(File::open(&input).unwrap()).current_dir(&w.cwd);
@@ -145,6 +147,10 @@ fn play(w: &World, shell: ShellKind, sandbox: bool, python: bool) -> String {
     let temp = scratch(w, "mktemp.out");
     let removed = temp.starts_with("/tmp/") && fs::remove_file(temp.trim()).is_ok();
     assert!(status.unwrap().success(), "{shell}: the shell failed");
+    // fish cannot make its directories in the sandbox, and fish 3.3 warns when they are missing.
+    if shell == ShellKind::Fish {
+        assert!(fish_homes.iter().all(|home| home.join("fish").is_dir()), "sandbox={sandbox}");
+    }
     let stdout = fs::read_to_string(out).unwrap();
     let results: Vec<_> = stdout.lines().filter_map(|line| line.strip_prefix('@')).collect();
     assert_eq!(results.len(), steps.len(), "{shell} stopped early");

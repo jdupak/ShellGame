@@ -2,10 +2,12 @@
 //! `std::env` or the working directory. An empty variable counts as unset.
 
 use std::ffi::OsString;
+use std::io::{self, IsTerminal};
 use std::path::{self, PathBuf};
 
 use crate::game::paths::canonical;
-use crate::shell::{ENV_PENDING, ENV_SANDBOX, ENV_WORKSPACE};
+use crate::sandbox::Isolation;
+use crate::shell::{ENV_PENDING, ENV_SANDBOX, ENV_STATE_DIR, ENV_WORKSPACE};
 
 #[derive(Clone, Debug)]
 pub struct Env {
@@ -22,11 +24,15 @@ pub struct Env {
     pub state_dir: PathBuf,
     /// The workspace of a new game: `$SHELLGAME_WORKSPACE` or `/tmp/shellgame-<user>`.
     pub workspace: PathBuf,
-    /// Running inside the game shell, which replays the directives on stderr: the launcher sets
-    /// `SHELLGAME_SANDBOX`, nothing else does.
-    pub wrapped: bool,
-    /// `landlock` or `off`, set by the launcher; absent outside the game shell.
-    pub sandbox: Option<String>,
+    /// `$SHELLGAME_SANDBOX`, which only the launcher sets: how the game shell this runs in is isolated,
+    /// `None` outside it. An unknown value counts as no isolation, so the warning is never lost.
+    pub sandbox: Option<Isolation>,
+    /// The directives on stderr are replayed: this runs inside the game shell and its `shellgame`
+    /// function captures stderr. On a terminal nobody does: the program was started directly, from
+    /// another shell that inherited the variables.
+    pub replayed: bool,
+    /// The terminal understands escape sequences (`$TERM` is set and not `dumb`).
+    pub escapes: bool,
     /// A command typed outside the game shell, left by the launcher for the autostart: the subcommand
     /// and its arguments joined by U+001F.
     pub pending: Option<String>,
@@ -52,19 +58,23 @@ impl Env {
         let data_home =
             absolute(var("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from));
         let state_dir =
-            var("SHELLGAME_STATE_DIR").map_or_else(|| config_home.join("shellgame"), PathBuf::from);
+            var(ENV_STATE_DIR).map_or_else(|| config_home.join("shellgame"), PathBuf::from);
         let workspace = var(ENV_WORKSPACE)
             .map(PathBuf::from)
             .unwrap_or_else(|| format!("/tmp/shellgame-{user}").into());
-        let sandbox = text(ENV_SANDBOX);
+        let sandbox = text(ENV_SANDBOX).map(|name| match name == Isolation::Landlock.name() {
+            true => Isolation::Landlock,
+            false => Isolation::Off,
+        });
         Env {
             cwd: std::env::current_dir().ok(),
             state_dir: absolute(state_dir),
             config_home,
             data_home,
             workspace: absolute(workspace),
-            wrapped: sandbox.is_some(),
             sandbox,
+            replayed: sandbox.is_some() && !io::stderr().is_terminal(),
+            escapes: text("TERM").is_some_and(|term| term != "dumb"),
             pending: text(ENV_PENDING),
             shell: var("SHELL"),
             update_url: text("SHELLGAME_UPDATE_URL"),

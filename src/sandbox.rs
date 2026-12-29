@@ -16,6 +16,23 @@ use std::process::{Command, Stdio};
 
 use crate::game::paths::inside_tmp;
 
+/// Whether a game shell is confined; the launcher tells it by name in `SHELLGAME_SANDBOX`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Isolation {
+    Landlock,
+    /// Started with `--unsafe`.
+    Off,
+}
+
+impl Isolation {
+    pub fn name(self) -> &'static str {
+        match self {
+            Isolation::Landlock => "landlock",
+            Isolation::Off => "off",
+        }
+    }
+}
+
 /// Makes `cmd` start confined to writing in `/tmp`, `state_dir` and `/dev`. The ruleset is built
 /// here, in the calling process, which is never confined itself; the child applies it just before
 /// exec. When the kernel cannot enforce it, the exec fails (with `ENOSYS`), so a command is never

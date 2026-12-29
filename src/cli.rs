@@ -16,7 +16,7 @@ use crate::env::Env;
 use crate::game::Pos;
 use crate::sandbox;
 use crate::session::{BLOCKED, FAILURE, Flow, Halt, OK, Session};
-use crate::shell::{self, Directives, ENV_PENDING, LaunchOptions, ShellKind};
+use crate::shell::{self, Directives, ENV_PENDING, LaunchOptions};
 use crate::ui::{BOLD_RED, RED, Term, screens};
 
 const BUILD: &str = match option_env!("SHELLGAME_BUILD") {
@@ -270,15 +270,13 @@ fn boot(cli: &Cli, env: &Env) -> i32 {
         return FAILURE;
     }
     let shell = shell::detect(cli.shell.as_deref(), env.shell.as_deref());
-    // fish makes its own directories on its first start, which the sandbox forbids, and fish 3.3
-    // then warns on every start: make them as fish would, before the shell is confined.
-    if confined && shell == ShellKind::Fish {
-        for home in [&env.config_home, &env.data_home] {
-            let _ = std::fs::create_dir_all(home.join("fish"));
-        }
-    }
-    let options =
-        LaunchOptions { shell, binary, state_dir: env.state_dir.clone(), sandbox: confined };
+    let options = LaunchOptions {
+        shell,
+        binary,
+        state_dir: env.state_dir.clone(),
+        fish_homes: [env.config_home.clone(), env.data_home.clone()],
+        sandbox: confined,
+    };
     let pending = pending(&cli.command);
     let configure = |command: &mut std::process::Command| match pending {
         Some(pending) => drop(command.env(ENV_PENDING, pending)),
@@ -333,13 +331,13 @@ pub fn main() -> i32 {
     if let Err(why) = env.check() {
         return session.finish(Err(Halt::Fail(why)));
     }
-    if !env.wrapped && starts_game_shell(&cli.command) {
+    if env.sandbox.is_none() && starts_game_shell(&cli.command) {
         return boot(&cli, &env);
     }
     let mut command = cli.command;
     // The autostart of a game shell that was started for a command: run it once, as if typed here.
-    if let (true, None, Some(pending)) = (env.wrapped, &command, &env.pending) {
-        Directives::new(true).export(ENV_PENDING, "");
+    if let (true, None, Some(pending)) = (env.sandbox.is_some(), &command, &env.pending) {
+        Directives::new(env.replayed).export(ENV_PENDING, "");
         let args: Vec<OsString> = pending.split('\u{1f}').map(OsString::from).collect();
         match parse(&args) {
             Ok(parsed) => command = parsed.command,

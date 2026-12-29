@@ -15,6 +15,8 @@
 //! | `SHELLGAME_BIN`                    | absolute path of the binary                      |
 //! | `SHELLGAME_INIT`                   | the script, `<state dir>/init.<shell>`           |
 //! | `SHELLGAME_SANDBOX`                | `landlock` or `off`: is the shell confined       |
+//! | `SHELLGAME_STATE_DIR`              | the state directory, absolute (the player may    |
+//! |                                    | have given a relative one)                       |
 //! | `SHELLGAME_PENDING`                | a command typed outside the game shell, see below |
 //! | `TMPDIR`                           | `/tmp`, the writable temporary directory         |
 //! | `BASH_SILENCE_DEPRECATION_WARNING` | `1`: no zsh banner from the macOS bash 3.2       |
@@ -25,7 +27,9 @@
 //! and runs that command as if it had been typed there.
 //!
 //! The binary takes `SHELLGAME_SANDBOX` as the sign that it runs inside the game shell, where its
-//! directives are replayed. It exports `SHELLGAME_WORKSPACE` (where evidence markers live) itself.
+//! directives are replayed, unless its stderr is a terminal: then it was started without the function
+//! below (from another shell inside the game shell) and it writes none. It exports
+//! `SHELLGAME_WORKSPACE` (where evidence markers live) itself.
 //!
 //! # The `shellgame` function and directives
 //!
@@ -92,6 +96,7 @@ pub use protocol::Directives;
 pub const ENV_BIN: &str = "SHELLGAME_BIN";
 pub const ENV_INIT: &str = "SHELLGAME_INIT";
 pub const ENV_SANDBOX: &str = "SHELLGAME_SANDBOX";
+pub const ENV_STATE_DIR: &str = "SHELLGAME_STATE_DIR";
 pub const ENV_AUTO_STARTED: &str = "SHELLGAME_AUTO_STARTED";
 pub const ENV_PENDING: &str = "SHELLGAME_PENDING";
 pub const ENV_WORKSPACE: &str = "SHELLGAME_WORKSPACE";

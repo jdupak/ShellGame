@@ -10,6 +10,7 @@ use super::{
 };
 use crate::game::{Pos, dedent, messages};
 use crate::levels::COURSE;
+use crate::sandbox::Isolation;
 use crate::state::{Progress, State};
 
 /// A paragraph in one style, which may span several lines, and a blank line.
@@ -244,15 +245,17 @@ pub fn init(term: &Term, user: &str, workspace: &str) -> Vec<Line> {
     lines
 }
 
-/// One line about the isolation of the game shell, from `SHELLGAME_SANDBOX`; nothing outside it.
-pub fn banner(term: &Term, sandbox: Option<&str>) -> Vec<Line> {
+/// One line about the isolation of the game shell; nothing outside it.
+pub fn banner(term: &Term, sandbox: Option<Isolation>) -> Vec<Line> {
     let (style, text) = match sandbox {
-        Some("landlock") => (DIM, "Izolace zapnuta: mimo /tmp nic nesmažete ani nezměníte."),
-        Some("off") => (
+        Some(Isolation::Landlock) => {
+            (DIM, "Izolace zapnuta: mimo /tmp nic nesmažete ani nezměníte.")
+        }
+        Some(Isolation::Off) => (
             RED,
             "POZOR: herní shell běží bez izolace (--unsafe). Příkazy mohou změnit vaše soubory.",
         ),
-        _ => return Vec::new(),
+        None => return Vec::new(),
     };
     let mut lines = note(term, &[words(style, text)]);
     lines.push(Line::new());
