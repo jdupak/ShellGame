@@ -117,9 +117,10 @@ pub struct Session<'a> {
     /// A level was prepared below the player, whose directory may have been recreated underneath
     /// the shell: the next teleport asks it to `cd` even to the same path.
     stale: bool,
-    /// An older saved game that was set aside (its new name) and where to resume it: told at the end
-    /// of the command, after any screen that clears the terminal.
-    retired: Option<(PathBuf, Option<String>)>,
+    /// What the player must not miss (an old saved game set aside, a level that moved, a rebuilt
+    /// workspace, a failed setup): told at the end of the command, after any screen that clears the
+    /// terminal.
+    notices: Vec<Line>,
 }
 
 impl<'a> Session<'a> {
@@ -130,12 +131,12 @@ impl<'a> Session<'a> {
             shell: Directives::new(env.wrapped),
             cwd: env.cwd.clone(),
             stale: false,
-            retired: None,
+            notices: Vec::new(),
         }
     }
 
-    /// The exit status of a finished command; a failure is shown as a red panel. A saved game that
-    /// was set aside is told last, so no screen clears it away.
+    /// The exit status of a finished command; a failure is shown as a red panel. The notices
+    /// come last, so no screen clears them away.
     pub fn finish(&self, result: Flow) -> i32 {
         let code = match result {
             Ok(()) => OK,
@@ -146,9 +147,7 @@ impl<'a> Session<'a> {
                 FAILURE
             }
         };
-        if let Some((file, resume)) = &self.retired {
-            self.print(screens::retired(&self.term, &file.to_string_lossy(), resume.as_deref()));
-        }
+        self.term.print(&self.notices);
         code
     }
 
@@ -177,7 +176,9 @@ impl<'a> Session<'a> {
             Saved::Game(state) => Ok(Some(state)),
             Saved::None => Ok(None),
             Saved::Old(resume) => {
-                self.retired = Some((state::retire(&self.env.state_dir)?, resume));
+                let file = state::retire(&self.env.state_dir)?;
+                let name = file.to_string_lossy();
+                self.notices.extend(screens::retired(&self.term, &name, resume.as_deref()));
                 Ok(None)
             }
         }
@@ -214,13 +215,14 @@ impl<'a> Session<'a> {
         let (pos, moved) =
             state.pos().map_or_else(|| (resolve(&state.level), true), |pos| (pos, false));
         if moved {
-            self.print(screens::stale(&self.term, &state.level, pos));
-            state.go(pos);
+            self.notices.extend(screens::stale(&self.term, &state.level, pos));
+            state.level = pos.to_string();
             self.save(&state)?;
         }
         if missing {
-            self.say(YELLOW, "⚠ Pracovní prostor byl smazán (např. restart systému). Obnovuji...");
-            self.say(GREEN, &format!("✓ Pracovní prostor obnoven: {}", state.workspace.display()));
+            let what = "⚠ Pracovní prostor byl smazán (např. restart systému), hra ho obnovila";
+            let text = format!("{what}: {}", state.workspace.display());
+            self.notices.extend(screens::say(&self.term, YELLOW, &text));
         }
         if missing || moved {
             self.prepare_or_report(pos, &state.workspace);
@@ -236,11 +238,11 @@ impl<'a> Session<'a> {
         game::prepare(pos, workspace)
     }
 
-    /// Prepares a level, telling the player when that fails; true if it worked.
+    /// Prepares a level, with a notice when that fails; true if it worked.
     fn prepare_or_report(&mut self, pos: Pos, workspace: &Path) -> bool {
         let prepared = self.prepare(pos, workspace);
         if let Err(error) = &prepared {
-            self.print(screens::setup_error(&self.term, pos, &error.to_string()));
+            self.notices.extend(screens::setup_error(&self.term, pos, &error.to_string()));
         }
         prepared.is_ok()
     }

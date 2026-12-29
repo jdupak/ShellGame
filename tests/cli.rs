@@ -479,8 +479,11 @@ fn a_position_that_no_longer_exists_resumes_at_the_nearest_following_level() {
     for (saved, resumed) in [("1.99", "2.1"), ("garbage", "0.1")] {
         let resumed: Pos = resumed.parse().unwrap();
         g.put_level(saved, false);
-        let r = g.ok(&["hint"], &screen(screens::stale(&TERM, saved, resumed)));
-        r.says(&heading(resumed));
+        let r = g.ok(&["hint"], &heading(resumed));
+        let notice = squash(&screen(screens::stale(&TERM, saved, resumed)));
+        assert!(squash(&r.out).ends_with(&notice), "not last: {notice:?} in {r:#?}");
+        let start = start_dir(resumed, &g.ws);
+        assert!(start.is_dir() && r.moved_to(&start), "{r:#?}");
         assert_eq!(g.state()["level"], resumed.to_string());
         assert_eq!(g.progress(resumed).hints, 0, "the command was not applied to it");
     }
@@ -494,6 +497,11 @@ fn a_cleared_workspace_is_rebuilt() {
     assert!(before.len() > 1);
     fs::remove_dir_all(&g.ws).unwrap();
     g.ok(&["hint"], pos.level().hints[0]);
+    assert_eq!(tree(&g.ws), before);
+    // The notice names the workspace and comes last, where no screen clears it away.
+    fs::remove_dir_all(&g.ws).unwrap();
+    let r = g.ok(&[], &heading(pos));
+    assert!(squash(&r.out).ends_with(&g.ws.display().to_string()), "{r:#?}");
     assert_eq!(tree(&g.ws), before);
 }
 
