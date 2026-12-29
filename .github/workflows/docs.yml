@@ -1,13 +1,11 @@
 # Publishes `cargo doc` (the README as the front page, the course with each section's learning
-# goals, the code) to GitHub Pages once CI has succeeded on a push to main, for the commit CI tested.
-# Needs Settings > Pages > Source: "GitHub Actions". `workflow_run` only fires for this file as it is
-# on the default branch.
+# goals, the code) to GitHub Pages on every push to main. It does not wait for CI, which GitHub marks
+# as failed when a macOS job gets no runner; a broken docs build fails here and publishes nothing.
+# Needs Settings > Pages > Source: "GitHub Actions".
 name: Docs
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -20,16 +18,10 @@ concurrency:
 
 jobs:
   build:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Install pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
