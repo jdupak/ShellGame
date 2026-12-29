@@ -3,6 +3,8 @@
 //! environment or working directory, so worlds can live on any number of threads.
 #![allow(dead_code)] // each suite uses a different subset
 
+pub mod game;
+
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::ErrorKind::ExecutableFileBusy;

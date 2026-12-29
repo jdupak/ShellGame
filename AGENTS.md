@@ -29,7 +29,7 @@ stderr; the shell reports `cd` and `pwd` back through hooks.
 | `src/ui/` | terminal output: markdown, panels, prompts, screens |
 | `src/shell/` | `bash.sh`, `fish.fish`, shell detection, launching, the directive protocol (wire format: module docs of `src/shell/mod.rs`) |
 | `src/sandbox.rs` | Landlock confinement and the `chmod` guard |
-| `tests/` | `support/` (sandboxed env, binary runner, single-process shell runner), `e2e.rs`, `cli.rs`, `shell.rs`, `sandbox.rs` |
+| `tests/` | `support/` (sandboxed env, binary runner, single-process shell runner), `e2e.rs`, `cli.rs`, `launch.rs`, `shell.rs`, `sandbox.rs` |
 | `scripts/install.sh`, `.github/workflows/` | installer; CI and release (`ci.yml`), the docs site (`docs.yml`) |
 | `.claude/skills/` | skills `add-level`, `playtest`, `release` (read by Claude Code and GitHub Copilot) |
 
@@ -213,7 +213,8 @@ solutions are typed commands (`cd dir`, `ls | grep`), not scripts, and are not s
 
 Only tests that protect players: solution replay in real bash and fish (`tests/e2e.rs`: every level, a
 full playthrough per shell, strict `cd` scenarios), the sandbox (`tests/sandbox.rs`), CLI flows
-(`tests/cli.rs`), the shell protocol and hooks (`tests/shell.rs`: both scripts in real shells, shellcheck),
+(`tests/cli.rs`), starting the game shell and the terminal (`tests/launch.rs`), the shell protocol and
+hooks (`tests/shell.rs`: both scripts in real shells, shellcheck),
 course validation (generic checks over every level), and a few unit tests for tricky pure
 code (setup repair, containment, answer order, `same`/`moved`, `cd` lifting, markdown widths). Prefer
 one generic data-driven check to per-level cases. Do not add tests that pin wording or allowlists of
