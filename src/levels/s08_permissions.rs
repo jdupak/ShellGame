@@ -138,7 +138,7 @@ pub const SECTION: Section = Section {
 
                 ### Běžný pracovní postup
                 1. Napíšete skript: `nano muj_skript.sh`
-                2. Pokusíte se spustit: `./muj_skript.sh` → "Permission denied"
+                2. Pokusíte se spustit: `./muj_skript.sh` → "Permission denied" (ve fish "exists but is not an executable file")
                 3. Přidáte právo: `chmod u+x muj_skript.sh`
                 4. Nyní funguje: `./muj_skript.sh` ✓
 
@@ -361,6 +361,7 @@ pub const SECTION: Section = Section {
                 file("directory-write/locked/report.txt", "existující zpráva\n"),
             ],
             check: &[
+                mode_has("directory-write/locked", 0o100).msg("Vlastník adresáře locked nemá právo 'x', bez kterého se k souborům uvnitř nedostane. Přidejte ho příkazem 'chmod u+x locked'."),
                 same("directory-write/locked/report.txt", "directory-write/recovered.txt")
                     .missing("Chybí recovered.txt: zkopírujte locked/report.txt ven pod jménem recovered.txt (krok 2)."),
                 same("directory-write/source.txt", "directory-write/locked/source.txt")

@@ -55,9 +55,6 @@ pub const SECTION: Section = Section {
         - Co jsou skryté soubory (začínají tečkou)
         - Jak je zobrazit a rozlišit jejich typ (`ls -a`, `ls -la`)
         - Jak s nimi pracovat (čtení, navigace)
-
-        ### Pokračování
-        Pro zahájení prvního levelu této sekce stiskněte Enter.
     "#,
     levels: &[
         Level {
@@ -100,7 +97,7 @@ pub const SECTION: Section = Section {
                 .mistakes(&[
                     ("3", "Nejspíš počítáte i skrytý soubor '.config' (jeho řádek nezačíná 'd'), nebo viditelný adresář 'visible_dir' (jeho název nezačíná tečkou)."),
                     ("4", "Nejspíš počítáte i položky '.' a '..'. Jsou to speciální odkazy, ne hledané adresáře."),
-                    ("5", "Nejspíš počítáte '.', '..' i skrytý soubor. Sledujte první znak řádku a přesný název."),
+                    ("5", "Nejspíš počítáte '.' a '..' a k nim skrytý soubor '.config' (jeho řádek nezačíná 'd'), nebo viditelný adresář 'visible_dir' (jeho název nezačíná tečkou)."),
                 ]),
             solution: r#"shellgame submit "$(ls -la | grep -c '^d.* \.[^.]')""#,
             success: "Správně! Skryté položky zobrazí 'ls -a' a typ položky poznáte podle prvního znaku řádku 'ls -l'.",

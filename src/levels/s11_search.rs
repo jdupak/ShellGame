@@ -167,7 +167,7 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Bez '-i' najdete jen některé varianty. S '-i' najdete warning, WARNING, Warning…",
-                r#"Zkuste: grep -i "warning" messages.log a spočítejte vypsané řádky."#,
+                r#"Zkuste 'grep -i "warning" messages.log' a spočítejte vypsané řádky."#,
                 "Počítejte každý řádek, který grep -i vypíše — ne jen jednu velikost písmen.",
             ],
             start: "case",
@@ -310,8 +310,8 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Pro hledání skriptů spojte 'find' s podmínkami '-type f' a '-name'; obsah pak prohledejte pomocí 'grep'.",
-                r#"Skripty vypíše find . -type f -name "*.sh". V jejich obsahu hledejte řádek se slovem SECRET, například pomocí grep -r SECRET ."#,
-                r#"Skript s kódem zkopírujte pomocí cp do found/secret.txt a počet zjistěte přes find . -type f -name "*.sh" | wc -l"#,
+                r#"Skripty vypíše 'find . -type f -name "*.sh"'. V jejich obsahu hledejte řádek se slovem SECRET, například pomocí 'grep -r SECRET .'."#,
+                r#"Skript s kódem zkopírujte pomocí 'cp' do found/secret.txt a počet zjistěte přes 'find . -type f -name "*.sh" | wc -l'."#,
                 "Odevzdejte počet a samotný kód, tedy hodnotu za '='.",
             ],
             start: "final",
@@ -339,7 +339,7 @@ pub const SECTION: Section = Section {
                 file("final/data.csv", "col1,col2\n"),
             ],
             answer: parts(",", &[
-                int(4).error(r#"Počet .sh souborů není správný. Použijte 'find . -type f -name "*.sh"'."#),
+                int(4).error(r#"Počet .sh souborů není správný. Vypište je pomocí 'find . -type f -name "*.sh"'; vlastní kopie s příponou .sh mezi nimi být nemá, případnou smažte."#),
                 exact("NINJA2024")
                     .nocase()
                     .mistakes(&[
@@ -361,8 +361,9 @@ pub const SECTION: Section = Section {
             success: r#"
                 Gratulujeme, dokončili jste ShellGame!
 
-                Zvládáte navigaci v souborovém systému, práci se soubory a adresáři, oprávnění,
-                přesměrování, žolíky i vyhledávání. Jste připraveni na další dobrodružství v Linuxu!
+                Zvládáte navigaci v souborovém systému, práci se soubory
+                a adresáři, oprávnění, přesměrování, žolíky i vyhledávání.
+                Jste připraveni na další dobrodružství v Linuxu!
             "#,
             ..LEVEL
         },

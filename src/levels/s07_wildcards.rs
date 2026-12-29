@@ -74,9 +74,6 @@ pub const SECTION: Section = Section {
         - Přesně jeden znak otazníkem (`?`)
         - Množinu znaků hranatými závorkami (`[abc]`)
         - Rozsahy a locale-odolné třídy znaků (`[a-z]`, `[[:lower:]]`, `[[:digit:]]`)
-
-        ### Pokračování
-        Pro zahájení prvního levelu této sekce stiskněte Enter.
     "#,
     levels: &[
         Level {
@@ -334,9 +331,9 @@ pub const SECTION: Section = Section {
                 file("challenge/script.sh", "#!/bin/bash\n"),
             ],
             answer: parts(",", &[
-                int(3).error("Počet souborů v logs/ není správný. Spočítejte je ve výpisu 'ls logs'."),
-                int(2).error("Počet souborů v short_data/ není správný. Spočítejte je ve výpisu 'ls short_data'."),
-                int(2).error("Počet souborů v selected_reports/ není správný. Spočítejte je ve výpisu 'ls selected_reports'."),
+                int(3).error("Počet souborů v logs/ nesedí. Projděte výpis 'ls logs': patří tam jen kopie souborů .log. Soubory navíc odstraňte, nebo začněte znovu po 'shellgame reset'."),
+                int(2).error("Počet souborů v short_data/ nesedí. Projděte výpis 'ls short_data': patří tam jen názvy 'data', jeden znak a '.txt'. Soubory navíc odstraňte, nebo začněte znovu po 'shellgame reset'."),
+                int(2).error("Počet souborů v selected_reports/ nesedí. Projděte výpis 'ls selected_reports': patří tam jen reporty s písmenem 'a' nebo 'b'. Soubory navíc odstraňte, nebo začněte znovu po 'shellgame reset'."),
             ])
                 .format("Formát: logy,data,reporty (tři čísla oddělená čárkou)"),
             check: &[

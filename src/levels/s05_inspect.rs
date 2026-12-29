@@ -70,9 +70,6 @@ pub const SECTION: Section = Section {
         - Procházet a prohledávat velké soubory (`less`, `/`, `q`)
         - Určovat typ souboru (`file`)
         - Rozlišovat mezi textovými a binárními soubory
-
-        ### Pokračování
-        Pro zahájení prvního levelu této sekce stiskněte Enter.
     "#,
     levels: &[
         Level {
@@ -145,7 +142,7 @@ pub const SECTION: Section = Section {
                 binary("search/file_c", &[b'x'; 1338]),
                 binary("search/file_d", &[b'x'; 1337]),
             ],
-            answer: exact("file_d")
+            answer: suffix("file_d")
                 .mistakes(&[
                     ("file_c", "Soubor 'file_c' má 1338 bajtů (o 1 bajt více). Hledejte přesně 1337 bajtů."),
                     ("file_a", "Soubor 'file_a' má 1000 bajtů. Hledejte přesně 1337 bajtů."),
@@ -186,7 +183,7 @@ pub const SECTION: Section = Section {
                 binary("types/file2", b"\x00\x01\x02\x03"),
                 binary("types/file3", JPEG),
             ],
-            answer: exact("file3"),
+            answer: suffix("file3"),
             solution: r#"shellgame submit "$(file * | grep JPEG | cut -d: -f1)""#,
             success: "Správně! O typu souboru rozhoduje jeho obsah, ne název ani přípona.",
             ..LEVEL
@@ -320,7 +317,7 @@ pub const SECTION: Section = Section {
                 binary("downloads/report.doc", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"),
                 binary("downloads/app.bin", b"\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00"),
             ],
-            answer: exact("secret.jpg"),
+            answer: suffix("secret.jpg").mistakes(&[("secret", "Odevzdejte celý název souboru i s příponou.")]),
             solution: r#"shellgame submit "$(file *.jpg | grep 'ASCII text' | cut -d: -f1)""#,
             success: "Správně! Přípona je jen dohoda — 'file' čte skutečný obsah, a tak odhalí i zamaskovaný soubor.",
             ..LEVEL

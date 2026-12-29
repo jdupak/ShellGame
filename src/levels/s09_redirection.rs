@@ -42,7 +42,7 @@ pub const SECTION: Section = Section {
         ```bash
         ls > seznam.txt
         echo "další řádek" >> seznam.txt
-        grep ERROR access.log | wc -l
+        cat seznam.txt | wc -l
         ```
 
         Má-li text nebo název souboru mezery, uzavřete každou takovou část zvlášť:
@@ -219,7 +219,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Mezery oddělují argumenty. Uvozovky udrží více slov pohromadě jako jeden text nebo jednu cestu.",
                 "Uzavřete do uvozovek text za 'echo' a zvlášť také název za '>'.",
-                r#"Spusťte echo "Ahoj svete" > "muj pozdrav.txt" a potom 'shellgame submit'."#,
+                r#"Spusťte 'echo "Ahoj svete" > "muj pozdrav.txt"' a potom 'shellgame submit'."#,
             ],
             start: "echo",
             setup: &[clean("echo/pozdrav.txt"), clean("echo/muj"), clean("echo/muj pozdrav.txt"), dir("echo")],
@@ -322,7 +322,7 @@ pub const SECTION: Section = Section {
         Level {
             title: "Počítání (wc)",
             text: r#"
-                Příkaz `wc` (word count) počítá řádky, slova a znaky.
+                Příkaz `wc` (word count) počítá řádky, slova a bajty.
 
                 ### Úkol
                 Zjistěte o souboru `article.txt`:
@@ -431,13 +431,13 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "První přesměrování má soubor vytvořit, druhé musí zachovat jeho obsah. Výpis pak pošlete rourou do počítadla řádků.",
-                r#"Soubor vytvoříte pomocí echo "Hello World" > message.txt a druhý řádek přidáte přes '>>'."#,
+                r#"Soubor vytvoříte pomocí 'echo "Hello World" > message.txt' a druhý řádek přidáte přes '>>'."#,
                 "Počet položek zjistíte příkazem 'ls | wc -l'.",
             ],
             start: "challenge",
             setup: &[clean("challenge"), file("challenge/sample1.txt", "sample"), file("challenge/sample2.txt", "sample")],
             answer: int(3)
-                .mistakes(&[("2", "Spočítali jste jen sample1.txt a sample2.txt. Vytvořili jste message.txt?")])
+                .mistakes(&[("2", "Dvě položky tu byly před vytvořením message.txt a dva řádky má i samotný message.txt. Spočítejte znovu všechny položky adresáře.")])
                 .error("Počet položek není správný. Vypište si adresář pomocí 'ls': není v něm soubor, který jste vytvořili navíc? Smažte ho, nebo začněte znovu po 'shellgame reset'. Přepínače jako '-l' nebo '-a' přidávají do výpisu další řádky."),
             check: &[
                 content_is("challenge/message.txt", r#"
@@ -445,7 +445,7 @@ pub const SECTION: Section = Section {
                     Goodbye
                 "#)
                     .msg("message.txt má mít přesně dva řádky, 'Hello World' a pod ním 'Goodbye', každý zakončený novým řádkem (tak je zapíše echo) a nic dalšího. Chybí-li první řádek, přepsalo ho druhé přesměrování '>'.")
-                    .missing(r#"Chybí message.txt. Vytvořte ho pomocí echo "Hello World" > message.txt."#),
+                    .missing(r#"Chybí message.txt. Vytvořte ho pomocí 'echo "Hello World" > message.txt'."#),
             ],
             solution: r#"
                 echo "Hello World" > message.txt
@@ -533,8 +533,8 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Návratový kód 0 značí úspěch, nenulový kód neúspěch. Operátory sledují právě tento stav.",
-                "Za '&&' pokračuje úspěšný příkaz; za '||' pokračuje neúspěšný. První řetězec soubor zakládá (stačí přepsání), druhý k němu jen přidává.",
-                r#"Spusťte true && echo "stav: uspech" > status.txt a potom false || echo "stav: neuspech" >> status.txt."#,
+                "Příkaz za '&&' se spustí jen po úspěchu toho před ním, příkaz za '||' jen po jeho neúspěchu. První řetězec soubor zakládá (stačí přepsání), druhý k němu jen přidává.",
+                r#"Spusťte 'true && echo "stav: uspech" > status.txt' a potom 'false || echo "stav: neuspech" >> status.txt'."#,
             ],
             start: "status",
             setup: &[clean("status/status.txt"), dir("status")],

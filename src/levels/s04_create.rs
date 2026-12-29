@@ -62,9 +62,6 @@ pub const SECTION: Section = Section {
 
         ### ⚠️ Pozor na `rm`!
         Příkaz `rm` nepřesouvá soubory do koše — maže je rovnou a nevratně.
-
-        ### Pokračování
-        Pro zahájení prvního levelu této sekce stiskněte Enter.
     "#,
     levels: &[
         Level {
@@ -263,7 +260,7 @@ pub const SECTION: Section = Section {
                 V aktuálním adresáři vytvořte adresář `web` s touto strukturou:
                 - `web/index.html` (soubor)
                 - `web/css/style.css` (soubor v podadresáři)
-                - `web/js` (prázdný adresář)
+                - `web/js` (adresář)
 
                 ### Odevzdání
                 Až bude celá struktura hotová, spusťte:
@@ -280,7 +277,7 @@ pub const SECTION: Section = Section {
                 is_file("project/web/index.html").msg("Chybí soubor web/index.html. Prázdný soubor založí 'touch'."),
                 is_file("project/web/css/style.css")
                     .msg("Chybí soubor web/css/style.css. Nejdřív musí existovat podadresář css, teprve potom do něj lze soubor založit."),
-                is_dir("project/web/js").msg("Chybí adresář web/js. Má zůstat prázdný, ale existovat musí."),
+                is_dir("project/web/js").msg("Chybí adresář web/js. I když v něm zatím nic není, existovat musí."),
             ],
             solution: r#"
                 mkdir -p web/css web/js

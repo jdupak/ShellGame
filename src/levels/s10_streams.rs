@@ -75,6 +75,7 @@ pub const SECTION: Section = Section {
                 kde soubor leží; bez ní by ho hledal jen v adresářích s programy (proměnná `PATH`).
                 Skript potřebuje právo `x`, které už má. Kdyby přesto hlásil „Permission denied“
                 (některé systémy nedovolují spouštět programy z /tmp), spusťte ho jako `bash buggy.sh`.
+                Pozor, `2>` pošle do souboru i takovou hlášku, na obrazovce ji pak neuvidíte.
 
                 ### Úkol
                 V adresáři je skript `buggy.sh`, který vypisuje normální text i chybové zprávy.
@@ -102,7 +103,7 @@ pub const SECTION: Section = Section {
             ],
             check: &[
                 content_is("errors.log", "This is an error message\n")
-                    .msg("Soubor má obsahovat jen jednu chybovou hlášku skriptu a nic dalšího. Podívejte se do něj pomocí 'cat errors.log': normální výstup v něm znamená, že jste použili '>' nebo '&>' místo '2>', hláška navíc, že do něj zapsal ještě jiný příkaz nebo '2>>'.")
+                    .msg("Soubor má obsahovat jen jednu chybovou hlášku skriptu a nic dalšího. Podívejte se do něj pomocí 'cat errors.log': normální výstup v něm znamená, že jste použili '>' nebo '&>' místo '2>', hláška navíc, že do něj zapsal ještě jiný příkaz nebo '2>>', a hláška shellu ('command not found', 'Permission denied'), že se skript vůbec nespustil. Spusťte ho jako './buggy.sh' nebo 'bash buggy.sh'.")
                     .missing("Soubor errors.log zatím neexistuje."),
             ],
             solution: r#"
@@ -238,7 +239,7 @@ pub const SECTION: Section = Section {
                 "#).mode(0o755),
                 clean(".silenced"),
             ],
-            check: &[is_file(".silenced").msg("Spusťte './buggy.sh' a přesměrujte stdout i stderr do /dev/null, aby se na obrazovce neobjevilo nic.")],
+            check: &[is_file(".silenced").msg("Spusťte './buggy.sh' (nebo 'bash buggy.sh') a přesměrujte stdout i stderr do /dev/null, aby se na obrazovce neobjevilo nic.")],
             solution: r#"
                 ./buggy.sh &> /dev/null
                 shellgame submit

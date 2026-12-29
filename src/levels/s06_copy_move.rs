@@ -236,13 +236,13 @@ pub const SECTION: Section = Section {
             start: "moving",
             setup: &[
                 clean("moving/projekt"),
-                clean("moving/archiv/projekt"),
+                clean("moving/archiv"),
                 dir("moving/archiv"),
                 file("moving/projekt/data/file.txt", "content"),
             ],
             check: &[
                 moved("moving/projekt", "moving/archiv/projekt")
-                    .msg("Adresář projekt je stále na původním místě - zatím se nic nepřesunulo.")
+                    .msg("Adresář projekt je stále na původním místě. Přesunout se má celý, ne jen jeho obsah nebo kopie. Začít znovu můžete příkazem 'shellgame reset'.")
                     .missing("Projekt z původního místa zmizel, ale v archivu není. Když cílový adresář neexistuje, 'mv' zdroj jen přejmenuje - porovnejte 'ls' a 'ls archiv/'."),
                 content_is("moving/archiv/projekt/data/file.txt", "content").msg("Přesunutý adresář nemá původní obsah."),
             ],

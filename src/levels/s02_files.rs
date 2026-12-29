@@ -55,9 +55,6 @@ pub const SECTION: Section = Section {
         ### Proč je `cd -` užitečný?
         Když často přepínáte mezi dvěma místy (např. zdrojový kód a testy),
         `cd -` vás vrátí tam, kde jste byli naposledy - bez psaní celé cesty.
-
-        ### Pokračování
-        Pro zahájení prvního levelu této sekce stiskněte Enter.
     "#,
     levels: &[
         Level {
@@ -168,9 +165,9 @@ pub const SECTION: Section = Section {
             setup: &[dir("deep/structure/start"), dir("deep/other/target")],
             check: &[
                 at("deep/other/target"),
-                cd_done("Použijte ze startu jeden relativní příkaz 'cd ../../other/target'."),
+                cd_done("Přesuňte se ze startu jediným příkazem 'cd': nejdřív dvakrát '..' a za ně cestu dolů, vše spojené lomítky."),
             ],
-            cd: &[cd::exact("../../other/target", "Použijte ze startu jeden příkaz 'cd ../../other/target'.")],
+            cd: &[cd::exact("../../other/target", "Ze startu použijte jediný příkaz 'cd': nejdřív dvakrát '..' a za ně cestu dolů, vše spojené lomítky.")],
             solution: r#"
                 cd ../../other/target
                 shellgame submit
@@ -268,7 +265,10 @@ pub const SECTION: Section = Section {
                 "Ověřte vytvoření souboru příkazem 'ls' a odešlete: 'shellgame submit'.",
             ],
             setup: &[clean("my_file.txt")],
-            check: &[is_file("my_file.txt")],
+            check: &[
+                is_file("my_file.txt"),
+                content_is("my_file.txt", "").msg("Soubor my_file.txt existuje, ale není prázdný."),
+            ],
             solution: r#"
                 touch my_file.txt
                 shellgame submit
