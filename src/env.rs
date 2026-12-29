@@ -2,7 +2,11 @@
 //! `std::env` or the working directory. An empty variable counts as unset.
 
 use std::ffi::OsString;
+#[cfg(target_os = "macos")]
+use std::fs::File;
 use std::io::{self, IsTerminal};
+#[cfg(target_os = "macos")]
+use std::os::unix::ffi::OsStringExt;
 use std::path::{self, PathBuf};
 
 use crate::game::paths::canonical;
@@ -14,8 +18,8 @@ pub struct Env {
     /// The logical `$HOME`.
     pub home: PathBuf,
     pub user: String,
-    /// The player's directory, canonical (`getcwd` resolves every symlink, and unlike
-    /// `canonicalize` it works when a parent lacks `x`); `None` when it no longer exists.
+    /// The player's directory, canonical (every symlink resolved), also when a parent lacks `x`;
+    /// `None` when it no longer exists.
     pub cwd: Option<PathBuf>,
     /// `$XDG_CONFIG_HOME` or `~/.config`, and `$XDG_DATA_HOME` or `~/.local/share`.
     pub config_home: PathBuf,
@@ -43,6 +47,25 @@ pub struct Env {
     pub exe: Option<PathBuf>,
 }
 
+/// `getcwd` resolves every symlink, and unlike `canonicalize` it works when a parent lacks `x`.
+#[cfg(not(target_os = "macos"))]
+fn current_dir() -> Option<PathBuf> {
+    std::env::current_dir().ok()
+}
+
+/// The `getcwd` of macOS refuses when a parent lacks `x`; there the open directory still knows its
+/// path. Only then: of a deleted directory it may name the old path.
+#[cfg(target_os = "macos")]
+fn current_dir() -> Option<PathBuf> {
+    match std::env::current_dir() {
+        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+            let path = rustix::fs::getpath(File::open(".").ok()?).ok()?;
+            Some(OsString::from_vec(path.into_bytes()).into())
+        }
+        dir => dir.ok(),
+    }
+}
+
 impl Env {
     pub fn from_process() -> Env {
         let var = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
@@ -67,7 +90,7 @@ impl Env {
             false => Isolation::Off,
         });
         Env {
-            cwd: std::env::current_dir().ok(),
+            cwd: current_dir(),
             state_dir: absolute(state_dir),
             config_home,
             data_home,
