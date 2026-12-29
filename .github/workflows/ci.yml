@@ -11,10 +11,8 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # macOS archives are built on every release run, but they are only attached to the GitHub release
-  # when this is "true". Flip it once the macOS content review (GNU-only spots in the levels such
-  # as `ls --help`, `wc` padding, `file` wording and bracket globs under locale collation) has made
-  # the macOS level replay green and the macOS `Test` step is blocking, and make `publish` wait for
-  # `build-macos` then.
+  # when this is "true". When flipping it, make `publish` wait for `build-macos` and drop
+  # `continue-on-error` there.
   PUBLISH_MACOS: "false"
 
 # Third-party actions are pinned to a commit (the tag it had in the comment); GitHub's own to a tag.
@@ -104,11 +102,9 @@ jobs:
           cargo test --locked --test e2e
 
   # Players on macOS get the system bash 3.2, the oldest bash the integration script supports: the
-  # shell tests run there and must pass. The rest is non-blocking until the macOS content review has
-  # made the macOS level replay green; then drop `continue-on-error` from the `Test` step and from
-  # `build-macos`, and flip PUBLISH_MACOS above. No Linux job waits for this one: GitHub cancels a
-  # job that gets no macOS runner in 15 minutes, which must not stop a release. There is no Landlock
-  # on macOS: the sandbox tests skip there and game shells start with `--unsafe`.
+  # tests run with it. No Linux job waits for this one: GitHub cancels a job that gets no macOS
+  # runner in 15 minutes, which must not stop a release. There is no Landlock on macOS: the sandbox
+  # tests skip there and game shells start with `--unsafe`.
   test-macos:
     runs-on: macos-latest
     timeout-minutes: 30
@@ -147,12 +143,14 @@ jobs:
               ;;
           esac
 
-      - name: Shell integration with bash 3.2
-        run: cargo test --locked --test shell
-
       - name: Test
-        continue-on-error: true
-        run: cargo test --locked
+        run: cargo test --locked --no-fail-fast
+
+      # Bash 3.2 reads ranges such as `[a-z]` by the locale's order.
+      - name: Test the course in the Czech locale
+        env:
+          SHELLGAME_TEST_LOCALE: cs_CZ.UTF-8
+        run: cargo test --locked --test e2e
 
   # Release binaries, one per target, each built on a native runner. Runs on pushes to the default
   # branch and on manual dispatch (a dry run on any branch: the archives are uploaded as workflow
@@ -266,9 +264,9 @@ jobs:
           path: ${{ env.ASSET_NAME }}
           if-no-files-found: error
 
-  # A job of its own, which `publish` does not wait for: it must not block Linux releases before the
-  # macOS content review of the levels, and `continue-on-error` does not cover a job that never got
-  # a runner. The arm64 runner builds both architectures.
+  # A job of its own, which `publish` does not wait for: it must not block Linux releases while
+  # macOS archives are not published, and `continue-on-error` does not cover a job that never got a
+  # runner. The arm64 runner builds both architectures.
   build-macos:
     name: build (${{ matrix.target }})
     if: *release-build
