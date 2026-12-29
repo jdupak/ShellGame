@@ -667,7 +667,9 @@ fn outside_the_game_shell_the_bare_command_starts_it_confined_unconfined_or_not_
     // `--unsafe` starts it as it is; the shell's own exit status is not an error.
     g.run(&["--shell", "bash", "--unsafe"]).code(0);
     let env = fs::read_to_string(&log).unwrap();
-    assert!(env.contains("SHELLGAME_SANDBOX=off\n") && env.contains("\nTMPDIR=/tmp\n"), "{env}");
+    for set in ["SHELLGAME_SANDBOX=off", "TMPDIR=/tmp"] {
+        assert!(env.lines().any(|line| line == set), "{set}: {env}");
+    }
     // Without it the shell runs confined where Landlock works.
     fs::remove_file(&log).unwrap();
     if landlock() {
