@@ -34,6 +34,7 @@ it in a diagram: keep it true when the flow changes.
 | `src/shell/` | `bash.sh`, launching, the directive protocol (wire format: module docs of `src/shell/mod.rs`) |
 | `src/sandbox.rs` | Landlock confinement and the `chmod` guard |
 | `tests/` | `support/` (sandboxed env, binary runner, single-process shell runner), `e2e.rs`, `cli.rs`, `launch.rs`, `shell.rs`, `sandbox.rs` |
+| `docs/screenshots/` | the pictures in the README: captures of the real game, to be retaken when their levels or panels change |
 | `scripts/install.sh`, `.github/workflows/` | installer; CI and release (`ci.yml`), the docs site (`docs.yml`) |
 | `.claude/skills/` | skills `add-level`, `playtest`, `release` (read by Claude Code and GitHub Copilot) |
 
