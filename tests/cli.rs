@@ -15,8 +15,9 @@ use std::process::Command;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
-use shellgame::game::{Pos, dedent, messages, remove_tree, start_dir};
+use shellgame::game::{PWD_USED, Pos, dedent, messages, remove_tree, start_dir};
 use shellgame::levels::COURSE;
+use shellgame::shell::ENV_WORKSPACE;
 use shellgame::state::{Progress, State};
 use shellgame::ui::{Line, Term, plain, screens};
 use support::{BIN, Run, World, have, landlock, squash};
@@ -684,6 +685,15 @@ fn outside_the_game_shell_resume_runs_in_a_new_game_shell_and_listings_start_non
             "{shell}: {run:?}"
         );
         assert_eq!(g.state()["level"], "3.2");
+        // A wrong answer typed outside shows the level too, and the new shell can record `pwd`.
+        let evidence = g.ws.join(PWD_USED);
+        fs::remove_file(&evidence).unwrap();
+        let mut submit = g.command(BIN);
+        submit.args(["--shell", shell, "--unsafe", "submit"]).env_remove(ENV_WORKSPACE);
+        let run = g.exec(&mut submit, "pwd\n");
+        run.code(0).says(&heading(pos));
+        assert!(evidence.exists(), "{shell}: {run:?}");
+        assert_eq!(g.progress(pos).attempts, 1);
     }
 }
 

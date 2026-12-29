@@ -370,8 +370,14 @@ impl<'a> Session<'a> {
         let (mut state, pos) = self.active()?;
         let ctx = Ctx::new(&state.workspace, pos, self.cwd.clone(), &self.env.home);
         if let Err(message) = pos.level().judge(&ctx, answer.as_deref()) {
+            let intro = state.intro_due(pos);
             state.at(pos).attempts += 1;
             self.save(&state)?;
+            if self.env.pending.is_some() {
+                // Typed outside the game shell: the new one knows no workspace and showed no level.
+                self.shell.export(ENV_WORKSPACE, &state.workspace);
+                self.present(pos, None, intro)?;
+            }
             self.print(screens::failure(&self.term, &message));
             return Ok(());
         }
