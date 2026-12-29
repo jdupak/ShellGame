@@ -36,6 +36,8 @@ pub struct State {
     /// A position as text: a saved one may no longer exist in this version of the course.
     pub level: String,
     pub finished: bool,
+    /// The levels the player was shown. A section's first level gets its record only after the intro,
+    /// so an intro cut short by a closed terminal is shown again.
     pub levels: BTreeMap<String, Progress>,
 }
 
@@ -47,8 +49,13 @@ impl State {
     pub fn new(workspace: PathBuf, at: Pos) -> State {
         let mut state = State { version: 3, ..State::default() };
         state.workspace = workspace;
-        state.go(at);
+        state.level = at.to_string();
         state
+    }
+
+    /// `pos` opens a section whose intro was not read yet.
+    pub fn intro_due(&self, pos: Pos) -> bool {
+        pos.level == 1 && !self.levels.contains_key(&pos.to_string())
     }
 
     pub fn pos(&self) -> Option<Pos> {

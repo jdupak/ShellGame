@@ -711,6 +711,7 @@ fn the_game_shell_spares_the_history_drops_a_missing_locale_and_closes_with_a_st
 
 /// Runs a binary on a terminal and answers each prompt with the next key. A prompt is the program
 /// waiting in non-canonical mode (as `pause` does) after printing something new since the last key.
+/// An empty key closes the terminal instead.
 /// Prints what the terminal showed, the offsets in it where keys were sent, and the status.
 const PTY_HELPER: &str = r#"
 import fcntl, json, os, pty, select, struct, sys, termios, time
@@ -740,6 +741,9 @@ while time.time() < deadline:
         out, fresh = out + data, True
     elif keys and fresh and waits():
         sent.append(len(out))
+        if not keys[0]:
+            os.close(fd)
+            break
         os.write(fd, keys.pop(0))
         fresh = False
 for _ in range(500):
@@ -784,4 +788,21 @@ fn enter_pages_through_an_intro_and_ctrl_c_stops_it_without_losing_anything() {
     let at: Vec<_> = run.err.match_indices("__SHELLGAME_EXEC__").map(|(at, _)| at).collect();
     assert!(!at.is_empty() && at.iter().all(|at| *at < sent[0]), "{run:?}");
     assert_eq!(g.state()["level"], format!("{n}.1"));
+}
+
+#[test]
+fn an_intro_missed_when_the_terminal_closes_is_shown_next_time() {
+    let (g, next) = (World::started(), FIRST.next().unwrap());
+    assert_eq!(next.level, 1, "the first section has one level");
+    // Closed at the prompt after the right answer, then on a page of the intro.
+    let Some((run, _)) = in_pty(&g, &["submit", &first_answer()], &[""]) else { return };
+    run.says(FIRST.level().success).says_not(&section_title(next.section));
+    assert!(g.progress(FIRST).done.is_some() && g.state()["level"] == next.to_string());
+    for args in [&[][..], &["resume", &next.section.to_string()]] {
+        let (run, sent) = in_pty(&g, args, &[""]).unwrap();
+        run.says(&section_title(next.section)).says_not(&heading(next));
+        assert_eq!(sent.len(), 1);
+    }
+    g.ok(&[], &section_title(next.section)).says(&heading(next));
+    g.ok(&[], &heading(next)).says_not(&section_title(next.section));
 }

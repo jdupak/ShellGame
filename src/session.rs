@@ -202,7 +202,7 @@ impl<'a> Session<'a> {
         }
         match self.restore(state)? {
             (state, pos, false) => Ok((state, pos)),
-            (state, pos, true) => self.enter(state, pos, false).and(Err(Halt::Exit(OK))),
+            (state, pos, true) => self.enter(state, pos).and(Err(Halt::Exit(OK))),
         }
     }
 
@@ -291,25 +291,30 @@ impl<'a> Session<'a> {
         self.print(screens::banner(&self.term, self.env.sandbox.as_deref()));
     }
 
-    /// The screens of a level the player has arrived at, the section's intro first when entering one.
-    fn present(&self, pos: Pos, notice: Option<PathBuf>, intro: bool) {
+    /// The screens of a level the player has arrived at, the section's intro first when entering one,
+    /// after which the level's clock starts. The game is read again for that: while the intro waited
+    /// for Enter, another terminal may have played on.
+    fn present(&self, pos: Pos, notice: Option<PathBuf>, intro: bool) -> Flow {
         if intro {
             self.intro(pos.section, true);
+        }
+        if let Saved::Game(mut state) = state::load(&self.env.state_dir)?
+            && state.pos() == Some(pos)
+            && state.go(pos)
+        {
+            self.save(&state)?;
         }
         self.show_level(pos);
         if let Some(dir) = notice {
             self.print(screens::teleport(&self.term, &dir.to_string_lossy()));
         }
+        Ok(())
     }
 
-    /// Puts the player at a level: its clock starts, the shell is moved, the screens are shown.
-    fn enter(&mut self, mut state: State, pos: Pos, intro: bool) -> Flow {
-        if state.go(pos) {
-            self.save(&state)?;
-        }
+    /// Puts the player at the saved level: the shell is moved, the screens are shown.
+    fn enter(&mut self, state: State, pos: Pos) -> Flow {
         let notice = self.arrive(&state, pos);
-        self.present(pos, notice, intro);
-        Ok(())
+        self.present(pos, notice, state.intro_due(pos))
     }
 
     /// `shellgame` inside the game shell: the current level, a new game on the first run.
@@ -322,7 +327,7 @@ impl<'a> Session<'a> {
             return Ok(());
         }
         let (state, pos, _) = self.restore(state)?;
-        self.enter(state, pos, false)
+        self.enter(state, pos)
     }
 
     fn first_run(&mut self) -> Flow {
@@ -332,7 +337,7 @@ impl<'a> Session<'a> {
         self.prepare_or_report(FIRST, &state.workspace);
         self.save(&state)?;
         self.print(screens::init(&self.term, &self.env.user, &state.workspace.to_string_lossy()));
-        self.enter(state, FIRST, true)
+        self.enter(state, FIRST)
     }
 
     /// The hints unlocked so far and the next one, if there is one left; with `repeat` only the
@@ -379,8 +384,8 @@ impl<'a> Session<'a> {
         self.print(screens::success(&self.term, &dedent(pos.level().success), done));
     }
 
-    /// Leaves `pos` with ONE atomic save (the completion, the next position and its clock), so a
-    /// next level that cannot be prepared never costs the player their progress.
+    /// Leaves `pos` with ONE atomic save (the completion and the next position), so a next level
+    /// that cannot be prepared never costs the player their progress.
     fn advance(&mut self, mut state: State, pos: Pos, done: Progress) -> Flow {
         let Some(next) = pos.next() else {
             state.finished = true;
@@ -389,14 +394,14 @@ impl<'a> Session<'a> {
             self.print(screens::complete(&self.term, &state));
             return Ok(());
         };
-        state.go(next);
+        state.level = next.to_string();
         self.save(&state)?;
         let ready = self.prepare_or_report(next, &state.workspace);
         let notice = if ready { self.arrive(&state, next) } else { None };
         self.show_success(pos, &done);
         prompt::pause(&self.term);
         if ready {
-            self.present(next, notice, next.section != pos.section);
+            self.present(next, notice, next.section != pos.section)?;
         }
         Ok(())
     }
@@ -463,20 +468,14 @@ impl<'a> Session<'a> {
         };
         ensure_workspace(&state.workspace)?;
         state.finished = false;
-        state.go(pos);
+        state.level = pos.to_string();
         if !self.prepare_or_report(pos, &state.workspace) {
             return Err(Halt::Exit(FAILURE));
         }
         self.save(&state)?;
         let notice = self.arrive(&state, pos);
-        if !target.contains('.') {
-            self.intro(pos.section, true);
-        }
-        self.show_level(pos);
+        self.present(pos, notice, !target.contains('.'))?;
         self.say(GREEN, &format!("✓ Pokračujete od levelu {pos}."));
-        if let Some(dir) = notice {
-            self.print(screens::teleport(&self.term, &dir.to_string_lossy()));
-        }
         Ok(())
     }
 
