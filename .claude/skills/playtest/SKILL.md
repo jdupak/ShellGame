@@ -42,7 +42,7 @@ tmux -L sgplay capture-pane -t sg -p
 tmux -L sgplay kill-server
 ```
 
-Subcommands also run outside the game shell and without a terminal: `run resume 3.2; run status`.
+Subcommands also run outside the game shell and without a terminal: `run levels; run status`.
 
 ## 3. What to try, in both shells
 

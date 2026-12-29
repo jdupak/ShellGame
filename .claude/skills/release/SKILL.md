@@ -13,7 +13,7 @@ branch on the remote, so it needs their go-ahead too.
 
 | Job | Runs on | Does |
 | --- | --- | --- |
-| `test` | matrix: ubuntu-24.04 and ubuntu-22.04 | `cargo test --locked` with `SHELLGAME_TEST_LANDLOCK=required` on both legs; 22.04 has the oldest supported fish (3.3) and bash (5.1). Only the 24.04 leg also runs shellcheck of every tracked `*.sh`, `cargo fmt --check`, `cargo doc` (warnings denied) and clippy `-D warnings` |
+| `test` | matrix: ubuntu-24.04 and ubuntu-22.04 | `cargo test --locked` with `SHELLGAME_TEST_LANDLOCK=required` on both legs; 22.04 has the oldest supported fish (3.3) and bash (5.1). Only the 24.04 leg also runs shellcheck of every tracked `*.sh`, `cargo fmt --check`, `cargo doc` (warnings denied) and clippy `-D warnings`, and replays the course in the Czech locale |
 | `test-macos` | macos-latest | system bash 3.2 first on `PATH`; `cargo test --locked --test shell` blocks (bash 3.2 parity of the integration script), the full `cargo test --locked` is non-blocking |
 | `build` | after `test` (both legs) and `test-macos` | on a push to the default branch and on `workflow_dispatch`: one archive per target, each holding exactly one file, `shellgame`; `SHELLGAME_BUILD=build-<run number>` is compiled in and shown by `--version`; the `Smoke test` step runs the built binary and checks that (x86_64 macOS runs under Rosetta, and only prints a notice when it is missing); on Linux, `Smoke test the game shell` checks that the binary is static and that it starts a confined game shell that runs a typed command, saves state and cannot write to the home |
 | `publish` | after `build` | push to the default branch only, one run at a time: a run whose commit is no longer the tip of the default branch (overtaken, or started again later) publishes nothing; otherwise GitHub release `build-<run number>` with the archives, marked latest |
@@ -36,7 +36,7 @@ tar -tzf "$D/shellgame-linux-x86_64.tar.gz"  # must list only: shellgame
 
 Run `gh workflow run` only after the maintainer pushed the branch. Archives of a dry run are workflow
 artifacts; the `publish` job is skipped. In the run, `test` shows two legs, `test (ubuntu-24.04)` and
-`test (ubuntu-22.04)` (the 22.04 leg skips the shellcheck, formatting, docs and clippy steps), and the
+`test (ubuntu-22.04)` (the 22.04 leg skips the shellcheck, formatting, docs, clippy and Czech locale steps), and the
 `Smoke test` step of every `build` leg prints `shellgame <version> (build-<run number>)` (the x86_64
 macOS leg may print a no-Rosetta notice instead).
 

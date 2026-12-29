@@ -91,14 +91,15 @@ jobs:
         run: cargo test --locked --no-fail-fast
 
       # Students play in a Czech locale, which changes the output of tools the levels lean on
-      # (sort order, `ls --help`, bash's own messages): replay the course there too.
+      # (sort order, `ls --help`, bash's own messages): replay the course there too. The language
+      # pack brings the translations, which `locale-gen` alone would not.
       - name: Test the course in the Czech locale
         if: matrix.lint
         env:
           SHELLGAME_TEST_LANDLOCK: required
           SHELLGAME_TEST_LOCALE: cs_CZ.UTF-8
         run: |
-          sudo locale-gen cs_CZ.UTF-8
+          sudo apt-get install --yes language-pack-cs
           cargo test --locked --test e2e
 
   # Players on macOS get the system bash 3.2, the oldest bash the integration script supports: the

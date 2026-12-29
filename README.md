@@ -24,7 +24,8 @@ and `tar`, no root, and runs in `sh` as well as `bash`. Another directory:
 
 Supported: Linux on x86_64 and aarch64. macOS builds are produced by CI but not published yet: the
 macOS review of the levels is not finished. Windows is not supported; use WSL. The game shell is bash
-3.2 or newer, or fish 3.3 or newer.
+3.2 or newer, or fish 3.3 or newer. The levels use `file`, `less` and `man`, which minimal systems and
+containers may lack.
 
 ## Commands
 
@@ -47,7 +48,8 @@ macOS review of the levels is not finished. Windows is not supported; use WSL. T
 
 Progress lives in `state.json` in `~/.config/shellgame` (or `$XDG_CONFIG_HOME/shellgame`); the level
 files live in `/tmp/shellgame-$USER`. `SHELLGAME_WORKSPACE` can move them, but only to a directory of
-yours inside `/tmp`. `NO_COLOR=1` turns colours off.
+yours inside `/tmp`, and only when a new game starts: a saved game keeps its directory. `NO_COLOR=1`
+turns colours off.
 
 ### Continuing on another machine
 
@@ -100,7 +102,7 @@ The isolation protects against mistakes, not against someone trying to get aroun
 
 ```bash
 cargo run                                  # build and play from source; add -- --shell fish for fish
-cargo test                                 # needs bash; fish, shellcheck, python3, curl, tar optional
+cargo test                                 # needs bash and file; fish, shellcheck, python3, curl, tar optional
 cargo clippy --all-targets -- -D warnings
 cargo fmt
 ```

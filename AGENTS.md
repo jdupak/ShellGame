@@ -34,7 +34,7 @@ stderr; the shell reports `cd` and `pwd` back through hooks.
 
 ```bash
 cargo run                                   # play from source; add -- --shell fish for fish
-cargo test                                  # all suites; needs bash (fish, shellcheck, python3, curl, tar optional)
+cargo test                                  # all suites; needs bash and file (fish, shellcheck, python3, curl, tar optional)
 cargo test --test e2e -- solutions::3.2::   # replay level 3.2's solution in bash and fish
 cargo clippy --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps   # the docs site: a broken link between sections fails it
