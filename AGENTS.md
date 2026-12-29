@@ -221,8 +221,9 @@ solution and the course validation are the test, and when validation fails it is
 
 A push to `main` builds Linux x86_64 and aarch64 (static musl) and macOS archives and publishes release
 `build-N` (N is the CI run number) with `shellgame-linux-{x86_64,aarch64}.tar.gz`. macOS archives are held
-back by `PUBLISH_MACOS` in `.github/workflows/ci.yml` until a macOS content review. A dry run is the CI
-workflow started with `workflow_dispatch` on any branch: it builds everything and publishes nothing.
+back by `PUBLISH_MACOS` in `.github/workflows/ci.yml` until the maintainer decides to publish them: the
+tests pass there, but the game runs only with `--unsafe`. A dry run is the CI workflow started with
+`workflow_dispatch` on any branch: it builds everything and publishes nothing.
 `scripts/install.sh` and `shellgame update` download `releases/latest/download/shellgame-<os>-<arch>.tar.gz`,
 so asset names are an interface. The same push publishes the docs site (`cargo doc`, the README as its
 front page) to GitHub Pages through `.github/workflows/docs.yml`. See the `release` skill.

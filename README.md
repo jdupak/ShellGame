@@ -22,10 +22,10 @@ The script downloads the latest release for your machine into the current direct
 and `tar`, no root, and runs in `sh` as well as `bash`. Another directory:
 `... | SHELLGAME_INSTALL_DIR="$HOME/bin" bash` (`SHELLGAME_REPO=owner/name` installs from a fork).
 
-Supported: Linux on x86_64 and aarch64. macOS builds are produced by CI but not published yet: the
-macOS review of the levels is not finished. Windows is not supported; use WSL. The game shell is bash
-3.2 or newer, or fish 3.3 or newer. The levels use `file`, `less` and `man`, which minimal systems and
-containers may lack.
+Supported: Linux on x86_64 and aarch64. macOS has no Landlock (see [Isolation](#isolation)) and no
+published builds; the tests pass there, so you can build from source and start with `--unsafe`. Windows
+is not supported; use WSL. The game shell is bash 3.2 or newer, or fish 3.3 or newer. The levels use
+`file`, `less` and `man`, which minimal systems and containers may lack.
 
 ## Commands
 
