@@ -8,6 +8,7 @@
 
 mod update;
 
+use std::borrow::Cow;
 use std::ffi::OsString;
 use std::fs;
 use std::io;
@@ -58,6 +59,16 @@ impl From<String> for Halt {
 
 pub type Flow<T = ()> = Result<T, Halt>;
 
+/// What a saved game needed before it could go on.
+#[derive(Clone, Copy, PartialEq)]
+enum Repair {
+    Nothing,
+    /// The workspace was gone.
+    Workspace,
+    /// The saved position no longer exists; the game is now at another level.
+    Position,
+}
+
 /// The nearest level at or after a saved position that no longer exists; the last level if none follows.
 fn nearest_level(saved: &str) -> Pos {
     let number = |digits: &str| digits.parse().ok();
@@ -71,16 +82,16 @@ fn nearest_level(saved: &str) -> Pos {
 
 /// The directory a `cd` call names: its first non-option argument (`-` is a target, `--` ends the
 /// options, a bare `cd` has the target `""`).
-fn cd_target(args: &[String]) -> &str {
+fn cd_target(args: &[OsString]) -> Cow<'_, str> {
     let mut options = true;
-    for arg in args {
-        match arg.as_str() {
+    for arg in args.iter().map(|arg| arg.to_string_lossy()) {
+        match arg.as_ref() {
             "--" if options => options = false,
             option if options && option.starts_with('-') && option.len() > 1 => {}
-            target => return target,
+            _ => return arg,
         }
     }
-    ""
+    "".into()
 }
 
 pub struct Session<'a> {
@@ -140,6 +151,10 @@ impl<'a> Session<'a> {
         Err(Halt::Exit(code))
     }
 
+    fn ctx<'s>(&'s self, state: &'s State, pos: Pos) -> Ctx<'s> {
+        Ctx::new(&state.workspace, pos, self.cwd.clone(), &self.env.home)
+    }
+
     fn save(&self, state: &State) -> Flow {
         Ok(state.save(&self.env.state_dir)?)
     }
@@ -175,16 +190,15 @@ impl<'a> Session<'a> {
             self.print(screens::complete(&self.term, &state));
             return Err(Halt::Exit(OK));
         }
-        match self.make_playable(state, false)? {
-            (state, pos, false) => Ok((state, pos)),
-            (state, pos, true) => self.enter(state, pos).and(Err(Halt::Exit(OK))),
+        match self.make_playable(state)? {
+            (state, pos, Repair::Position) => self.enter(state, pos).and(Err(Halt::Exit(OK))),
+            (state, pos, _) => Ok((state, pos)),
         }
     }
 
     /// Makes a loaded game playable: a position that no longer exists becomes the nearest following
-    /// level (with a notice), a vanished workspace (a cleared `/tmp`) is rebuilt, and so is a level
-    /// the player is `entering` whose start directory is gone. True when the position changed.
-    fn make_playable(&mut self, mut state: State, entering: bool) -> Flow<(State, Pos, bool)> {
+    /// level, a vanished workspace (a cleared `/tmp`) is rebuilt, each with a notice.
+    fn make_playable(&mut self, mut state: State) -> Flow<(State, Pos, Repair)> {
         let missing = !fs::symlink_metadata(&state.workspace).is_ok_and(|meta| meta.is_dir());
         workspace::ensure(&state.workspace)?;
         let (pos, moved) =
@@ -199,11 +213,13 @@ impl<'a> Session<'a> {
             let text = format!("{what}: {}", state.workspace.display());
             self.notices.extend(screens::say(&self.term, YELLOW, &text));
         }
-        let lost = entering && !game::start_dir(pos, &state.workspace).is_dir();
-        if missing || moved || lost {
-            self.prepare_or_report(pos, &state.workspace);
-        }
-        Ok((state, pos, moved))
+        let repair = match (moved, missing) {
+            (true, _) => Repair::Position,
+            (false, true) => Repair::Workspace,
+            (false, false) => return Ok((state, pos, Repair::Nothing)),
+        };
+        self.prepare_or_report(pos, &state.workspace);
+        Ok((state, pos, repair))
     }
 
     fn prepare(&mut self, pos: Pos, workspace: &Path) -> io::Result<()> {
@@ -258,17 +274,18 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// Pages of a section's intro, Enter between them. Ctrl-C stops paging.
-    fn show_intro(&self, section: usize, then_level: bool) {
+    /// Pages of a section's intro, Enter between them; false when Ctrl-C stopped the paging.
+    fn show_intro(&self, section: usize) -> bool {
         let text = dedent(COURSE[section].intro);
         let pages = markdown::pages(&text);
-        for (index, page) in pages.iter().enumerate() {
+        pages.iter().enumerate().all(|(index, page)| {
+            if index > 0 && !prompt::pause(&self.term) {
+                return false;
+            }
             self.clear();
             self.print(screens::intro_page(&self.term, section, page, index + 1, pages.len()));
-            if (index + 1 < pages.len() || then_level) && !prompt::pause(&self.term) {
-                break;
-            }
-        }
+            true
+        })
     }
 
     /// The assignment, and the line about the isolation of the game shell.
@@ -282,8 +299,8 @@ impl<'a> Session<'a> {
     /// after which the level's clock starts. The game is read again for that: while the intro waited
     /// for Enter, another terminal may have played on.
     fn show_arrival(&self, pos: Pos, notice: Option<PathBuf>, intro: bool) -> Flow {
-        if intro {
-            self.show_intro(pos.section, true);
+        if intro && self.show_intro(pos.section) {
+            prompt::pause(&self.term);
         }
         if let Saved::Game(mut state) = state::load(&self.env.state_dir)?
             && state.pos() == Some(pos)
@@ -313,7 +330,10 @@ impl<'a> Session<'a> {
             self.print(screens::complete(&self.term, &state));
             return Ok(());
         }
-        let (state, pos, _) = self.make_playable(state, true)?;
+        let (state, pos, repair) = self.make_playable(state)?;
+        if repair == Repair::Nothing && !game::start_dir(pos, &state.workspace).is_dir() {
+            self.prepare_or_report(pos, &state.workspace);
+        }
         self.enter(state, pos)
     }
 
@@ -355,8 +375,7 @@ impl<'a> Session<'a> {
     /// A wrong answer is counted and explained; a right one is recorded and the game moves on.
     pub fn submit(&mut self, answer: Option<String>) -> Flow {
         let (mut state, pos) = self.require_playable()?;
-        let ctx = Ctx::new(&state.workspace, pos, self.cwd.clone(), &self.env.home);
-        if let Err(message) = pos.level().judge(&ctx, answer.as_deref()) {
+        if let Err(message) = pos.level().judge(&self.ctx(&state, pos), answer.as_deref()) {
             let intro = state.intro_due(pos);
             state.progress_mut(pos).attempts += 1;
             self.save(&state)?;
@@ -438,7 +457,7 @@ impl<'a> Session<'a> {
         if target.contains('.') {
             self.show_level(pos);
         } else {
-            self.show_intro(pos.section, false);
+            self.show_intro(pos.section);
         }
         Ok(())
     }
@@ -557,25 +576,18 @@ impl<'a> Session<'a> {
         Some((state, pos))
     }
 
-    /// `cd-hook pre|post <before> <after-or-prev> -- <cd args...>`: `pre` may block the move
-    /// ([`BLOCKED`], with the reason on stderr), `post` records the evidence of a move that happened.
-    pub fn cd_hook(&self, post: bool, first: &Path, second: &Path, args: &[OsString]) -> i32 {
+    /// `cd-hook pre <pwd> <prev> -- <cd args...>`, before a move: [`BLOCKED`], with the reason on
+    /// stderr, when the level forbids it. `prev` is where `cd -` would go, empty when unknown.
+    pub fn before_cd(&self, pwd: &Path, prev: &Path, args: &[OsString]) -> i32 {
         let Some((state, pos)) = self.hook_game() else {
             return OK;
         };
-        let args: Vec<String> = args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
-        let ctx = Ctx::new(&state.workspace, pos, self.cwd.clone(), &self.env.home);
-        let target = cd_target(&args);
-        if !post && args.first().is_some_and(|arg| arg == "--help" || arg == "-h") {
+        if args.first().is_some_and(|arg| arg == "--help" || arg == "-h") {
             return OK; // Only prints the help; it would look like a bare `cd`.
         }
-        if post {
-            let dest = Some(second).filter(|dir| dir.is_absolute());
-            cd::after(pos, &CdMove { target, pwd: first, prev: None, dest, ctx: &ctx });
-            return OK;
-        }
-        let prev = Some(second).filter(|dir| dir.is_absolute());
-        match cd::before(pos, &CdMove { target, pwd: first, prev, dest: None, ctx: &ctx }) {
+        let (target, ctx) = (cd_target(args), self.ctx(&state, pos));
+        let prev = Some(prev).filter(|dir| dir.is_absolute());
+        match cd::before(pos, &CdMove { target: &target, pwd, prev, dest: None, ctx: &ctx }) {
             Ok(()) => OK,
             Err(message) => {
                 let term = Term::stderr();
@@ -583,6 +595,16 @@ impl<'a> Session<'a> {
                 BLOCKED
             }
         }
+    }
+
+    /// `cd-hook post <old pwd> <new pwd> -- <cd args...>`, after a move: records its evidence.
+    pub fn after_cd(&self, pwd: &Path, dest: &Path, args: &[OsString]) {
+        let Some((state, pos)) = self.hook_game() else {
+            return;
+        };
+        let (target, ctx) = (cd_target(args), self.ctx(&state, pos));
+        let dest = Some(dest).filter(|dir| dir.is_absolute());
+        cd::after(pos, &CdMove { target: &target, pwd, prev: None, dest, ctx: &ctx });
     }
 }
 
@@ -593,7 +615,7 @@ mod tests {
     #[test]
     fn the_cd_target_is_the_first_non_option_argument() {
         let target = |args: &[&str]| {
-            cd_target(&args.iter().map(|arg| arg.to_string()).collect::<Vec<_>>()).to_owned()
+            cd_target(&args.iter().map(OsString::from).collect::<Vec<_>>()).into_owned()
         };
         assert_eq!(
             [target(&[]), target(&["-P"]), target(&[""]), target(&["-"])],

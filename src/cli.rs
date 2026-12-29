@@ -213,10 +213,16 @@ fn hook(args: &[OsString], env: &Env) -> Option<i32> {
                 }
             }
         }
-        ("cd-hook", [phase, first, second, separator, cd_args @ ..])
-            if separator == "--" && (phase == "pre" || phase == "post") =>
+        ("cd-hook", [phase, pwd, prev, separator, cd_args @ ..])
+            if phase == "pre" && separator == "--" =>
         {
-            Session::new(env).cd_hook(phase == "post", Path::new(first), Path::new(second), cd_args)
+            Session::new(env).before_cd(Path::new(pwd), Path::new(prev), cd_args)
+        }
+        ("cd-hook", [phase, pwd, dest, separator, cd_args @ ..])
+            if phase == "post" && separator == "--" =>
+        {
+            Session::new(env).after_cd(Path::new(pwd), Path::new(dest), cd_args);
+            OK
         }
         ("guard" | "cd-hook", _) => OK,
         _ => return None,
