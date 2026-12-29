@@ -111,16 +111,20 @@ pub enum Saved {
 /// A damaged file, or one of a newer version, is an error with a Czech message and is left alone.
 pub fn load(dir: &Path) -> io::Result<Saved> {
     let path = dir.join(FILE);
-    let text = match fs::read_to_string(&path) {
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Saved::None),
-        text => text?,
+        Err(error) => {
+            let message = format!("nelze přečíst {}: {error}", path.display());
+            return Err(io::Error::new(error.kind(), message));
+        }
     };
     let corrupt = |why: &dyn std::fmt::Display| {
         let hint = "Opravte ho, nebo hru odstraňte příkazem: shellgame remove";
         let message = format!("Soubor {} je poškozený ({why}). {hint}", path.display());
         io::Error::new(ErrorKind::InvalidData, message)
     };
-    let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| corrupt(&e))?;
+    let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| corrupt(&e))?;
     match value.get("version").and_then(|version| version.as_u64()) {
         Some(3) => serde_json::from_value(value).map(Saved::Game).map_err(|e| corrupt(&e)),
         Some(newer) if newer > 3 => {
@@ -136,15 +140,20 @@ pub fn load(dir: &Path) -> io::Result<Saved> {
     }
 }
 
-/// Where the player of a Python-era save (state version "2.1", whose level ids are this course's
-/// positions, `S.0` being a section's intro) continues: `S.L`, or `S` for an intro.
+/// Where the player of a Python-era save (state version "2.1") continues: `S.L`, or `S` for an intro.
+/// Its level ids are this course's positions, with `S.0` for a section's intro, except that a
+/// section's last id may lie past its end (the numbers had a gap): that is its last level.
 fn old_position(value: &serde_json::Value) -> Option<String> {
     if value.get("version")?.as_str()? != "2.1" {
         return None;
     }
     let level = value.get("current_level")?.as_str()?;
     let target = level.strip_suffix(".0").unwrap_or(level);
-    target.parse::<Pos>().is_ok().then(|| target.to_owned())
+    if target.parse::<Pos>().is_ok() {
+        return Some(target.to_owned());
+    }
+    let section = target.split_once('.')?.0.parse::<Pos>().ok()?.section;
+    Pos::all().filter(|pos| pos.section == section).last().map(|pos| pos.to_string())
 }
 
 /// Renames the saved file to `state-old.json` (`state-old-2.json`, ... if taken), never overwriting;

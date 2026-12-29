@@ -284,12 +284,16 @@ type Damage = (&'static str, fn(&Path, &Path, &Path));
 #[test]
 fn reset_repairs_the_workspace_and_the_section_directory() {
     let pos = with_files();
-    let damages: [Damage; 5] = [
+    let damages: [Damage; 6] = [
         ("chmod 000 on the workspace", |ws, _, _| chmod(ws, 0o000)),
         ("chmod a-x on the workspace", |ws, _, _| chmod(ws, mode(ws) & !0o111)),
         ("a file in place of the workspace", |ws, _, _| {
             remove_tree(ws).unwrap();
             fs::write(ws, "a file").unwrap();
+        }),
+        ("a link to elsewhere in place of the workspace", |ws, _, outside| {
+            remove_tree(ws).unwrap();
+            symlink(outside, ws).unwrap();
         }),
         ("a link to elsewhere in place of the section directory", |_, section, outside| {
             remove_tree(section).unwrap();
@@ -366,6 +370,11 @@ fn resume_keeps_every_record_and_plays_a_finished_game_on() {
     g.resume(FIRST);
     assert_eq!(g.state()["levels"]["0.1"], done);
     assert_eq!(g.state()["level"], "0.1");
+    // Solving it again keeps the time of the first completion.
+    let done = json!({"started": 100, "done": 160, "attempts": 0, "hints": 0});
+    g.put_state(&json!({"version": 3, "workspace": g.ws, "level": "0.1", "finished": false, "levels": {"0.1": done}}));
+    g.ok(&["submit", &first_answer()], FIRST.level().success);
+    assert_eq!(g.state()["levels"]["0.1"], done);
     let begun = json!({"started": 100, "done": null, "attempts": 2, "hints": 1});
     g.put_state(&json!({"version": 3, "workspace": g.ws, "level": "0.1", "finished": true, "levels": {"0.1": done, "1.2": begun}}));
     g.resume(at(1, 1));
@@ -423,12 +432,14 @@ fn remove_deletes_the_workspace_and_the_state_after_asking() {
     assert!(!g.ws.exists() && !g.state_file().exists() && r.directives() == ["exit"]);
     g.run(&["remove", "--yes"]).code(1);
     // It works on a damaged state too, which nothing else repairs, and never leaves /tmp.
-    g.run(&[]).code(0);
-    fs::write(g.state_file(), "{ not json").unwrap();
-    g.run(&[]).code(1);
-    assert_eq!(g.raw_state(), b"{ not json");
-    g.run(&["remove", "--yes"]).code(0);
-    assert!(!g.ws.exists() && !g.state_file().exists());
+    for damaged in [&b"{ not json"[..], b"\xff\xfe"] {
+        g.run(&[]).code(0);
+        fs::write(g.state_file(), damaged).unwrap();
+        g.run(&[]).code(1).says("shellgame remove");
+        assert_eq!(g.raw_state(), damaged);
+        g.run(&["remove", "--yes"]).code(0);
+        assert!(!g.ws.exists() && !g.state_file().exists());
+    }
     g.put_state(&json!({"version": 3, "workspace": "/etc/sg", "level": "0.1", "finished": false, "levels": {}}));
     g.run(&["remove", "--yes"]).code(1);
     assert!(g.state_file().exists());
@@ -442,6 +453,8 @@ fn a_saved_game_of_an_older_version_is_set_aside_and_of_a_newer_one_refused() {
     let saves = [
         (json!({"version": "2.1", "workspace": g.ws, "current_level": "1.4"}), Some("1.4")),
         (json!({"version": "2.1", "workspace": g.ws, "current_level": "5.0"}), Some("5")),
+        // The Python course numbered the last level of section 1 one higher.
+        (json!({"version": "2.1", "workspace": g.ws, "current_level": "1.12"}), Some("1.11")),
         (json!({"version": "2.0", "workspace": g.ws}), None),
     ];
     for (n, (old, resume)) in saves.into_iter().enumerate() {
@@ -463,7 +476,7 @@ fn a_saved_game_of_an_older_version_is_set_aside_and_of_a_newer_one_refused() {
         g.run(args).code(1).says("novější verze").says("shellgame update");
         assert_eq!(g.raw_state(), newer.to_string().into_bytes());
     }
-    assert!(!g.state.join("state-old-4.json").exists(), "a newer save is not set aside");
+    assert!(!g.state.join("state-old-5.json").exists(), "a newer save is not set aside");
 }
 
 #[test]
@@ -515,6 +528,10 @@ fn a_cleared_workspace_is_rebuilt() {
     fs::remove_dir_all(&g.ws).unwrap();
     let r = g.ok(&[], &heading(pos));
     assert!(squash(&r.out).ends_with(&g.ws.display().to_string()), "{r:#?}");
+    assert_eq!(tree(&g.ws), before);
+    // So is a level that lost its start directory while the workspace stayed.
+    fs::remove_dir_all(pos.section_dir(&g.ws)).unwrap();
+    assert!(g.ok(&[], &heading(pos)).moved_to(&start_dir(pos, &g.ws)));
     assert_eq!(tree(&g.ws), before);
 }
 

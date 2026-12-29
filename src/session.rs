@@ -75,9 +75,22 @@ fn check_workspace(workspace: &Path) -> Result<(), String> {
     }
 }
 
+/// Removes a link the player left in place of the workspace, never what it points to. What counts is
+/// where the link itself stands: it may lead out of `/tmp`.
+fn unlink_workspace(workspace: &Path) -> Flow {
+    let ours = fs::symlink_metadata(workspace)
+        .is_ok_and(|meta| meta.is_symlink() && meta.uid() == rustix::process::getuid().as_raw());
+    let tmp = canonical(Path::new("/tmp"));
+    if ours && workspace.parent().is_some_and(|dir| canonical(dir).starts_with(tmp)) {
+        fs::remove_file(workspace)?;
+    }
+    Ok(())
+}
+
 /// Checks the workspace, makes it a usable directory (created when missing, repaired after whatever
 /// the player did to it) and checks the result.
 fn ensure_workspace(workspace: &Path) -> Flow {
+    unlink_workspace(workspace)?;
     check_workspace(workspace).map_err(Halt::Fail)?;
     game::ensure_dir(workspace)?;
     check_workspace(workspace).map_err(Halt::Fail)
@@ -200,17 +213,17 @@ impl<'a> Session<'a> {
             self.print(screens::complete(&self.term, &state));
             return Err(Halt::Exit(OK));
         }
-        match self.restore(state)? {
+        match self.restore(state, false)? {
             (state, pos, false) => Ok((state, pos)),
             (state, pos, true) => self.enter(state, pos).and(Err(Halt::Exit(OK))),
         }
     }
 
     /// Makes a loaded game playable: a position that no longer exists becomes the nearest following
-    /// level (with a notice), a vanished workspace (a cleared `/tmp`) is rebuilt. True when the
-    /// position changed.
-    fn restore(&mut self, mut state: State) -> Flow<(State, Pos, bool)> {
-        let missing = !state.workspace.is_dir();
+    /// level (with a notice), a vanished workspace (a cleared `/tmp`) is rebuilt, and so is a level
+    /// the player is `entering` whose start directory is gone. True when the position changed.
+    fn restore(&mut self, mut state: State, entering: bool) -> Flow<(State, Pos, bool)> {
+        let missing = !fs::symlink_metadata(&state.workspace).is_ok_and(|meta| meta.is_dir());
         ensure_workspace(&state.workspace)?;
         let (pos, moved) =
             state.pos().map_or_else(|| (resolve(&state.level), true), |pos| (pos, false));
@@ -224,7 +237,8 @@ impl<'a> Session<'a> {
             let text = format!("{what}: {}", state.workspace.display());
             self.notices.extend(screens::say(&self.term, YELLOW, &text));
         }
-        if missing || moved {
+        let lost = entering && !game::start_dir(pos, &state.workspace).is_dir();
+        if missing || moved || lost {
             self.prepare_or_report(pos, &state.workspace);
         }
         Ok((state, pos, moved))
@@ -326,7 +340,7 @@ impl<'a> Session<'a> {
             self.print(screens::complete(&self.term, &state));
             return Ok(());
         }
-        let (state, pos, _) = self.restore(state)?;
+        let (state, pos, _) = self.restore(state, true)?;
         self.enter(state, pos)
     }
 
@@ -381,7 +395,8 @@ impl<'a> Session<'a> {
             self.print(screens::failure(&self.term, &message));
             return Ok(());
         }
-        state.at(pos).done = Some(state::now());
+        // A level solved again after `resume` keeps the time of its first completion.
+        state.at(pos).done.get_or_insert_with(state::now);
         let done = state.at(pos).clone();
         self.advance(state, pos, done)
     }
@@ -509,6 +524,7 @@ impl<'a> Session<'a> {
         }
         let workspace =
             state::workspace_of(&self.env.state_dir).unwrap_or_else(|| self.env.workspace.clone());
+        unlink_workspace(&workspace)?;
         check_workspace(&workspace)
             .map_err(|why| Halt::Fail(format!("Odmítám odstranit pracovní prostor. {why}")))?;
         game::remove_tree(&workspace)?;
