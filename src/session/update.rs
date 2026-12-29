@@ -57,7 +57,10 @@ pub fn run(env: &Env, old: &str) -> Result<Option<String>, Failed> {
     let exe = env.exe.as_deref().ok_or_else(unknown)?;
     let dir = exe.parent().ok_or_else(unknown)?;
     let url = env.update_url.clone().unwrap_or_else(|| format!("{RELEASES}/{}", asset()));
-    let scratch = tempfile::Builder::new().prefix(".shellgame-update-").tempdir_in(dir).map_err(|error| {
+    // Ctrl-C skips the clean-up on drop; one fixed name lets the next update sweep what is left.
+    let name = ".shellgame-update";
+    let _ = fs::remove_dir_all(dir.join(name));
+    let scratch = tempfile::Builder::new().prefix(name).rand_bytes(0).tempdir_in(dir).map_err(|error| {
         failed(format!("Do adresáře {} nelze zapisovat, ShellGame se proto nemůže sám aktualizovat ({error}).", dir.display()), true)
     })?;
     let archive = scratch.path().join(asset());

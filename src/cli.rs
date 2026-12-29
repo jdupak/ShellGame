@@ -59,13 +59,10 @@ Použití: {usage}
     next_help_heading = "Možnosti"
 )]
 struct Cli {
-    #[arg(long, value_name = "bash|fish", value_parser = ["bash", "fish"], ignore_case = true, hide_possible_values = true, help = "Vynutit typ subshellu (bash/fish).")]
+    #[arg(long, value_name = "bash|fish", value_parser = ["bash", "fish"], ignore_case = true, hide_possible_values = true, help = "Spustit hru v daném shellu (bash/fish).")]
     shell: Option<String>,
 
-    #[arg(
-        long = "unsafe",
-        help = "Spustit hru bez izolace, na vlastní riziko (když systém nemá Landlock)."
-    )]
+    #[arg(long = "unsafe", help = "Bez izolace, na vlastní riziko (když chybí Landlock).")]
     unsafe_mode: bool,
 
     #[arg(short = 'V', long, help = "Zobrazit verzi a ukončit.")]
@@ -106,7 +103,7 @@ enum Command {
         #[arg(
             value_name = "S.L | S",
             help_heading = "Argumenty",
-            help = "Pozice levelu (např. 3.2), nebo číslo sekce (např. 3) pro její úvod. Bez argumentu se zobrazí aktuální level."
+            help = "Level (3.2) nebo úvod sekce (3); jinak aktuální level."
         )]
         target: Option<String>,
     },
@@ -120,7 +117,7 @@ enum Command {
         #[arg(
             value_name = "S.L | S",
             help_heading = "Argumenty",
-            help = "Pozice levelu (např. 3.2), nebo číslo sekce (např. 3) pro její úvod a první level."
+            help = "Level (3.2) nebo sekce (3) od jejího úvodu."
         )]
         target: Option<String>,
     },
@@ -189,7 +186,15 @@ fn usage(error: clap::Error) -> i32 {
             )
         }),
         ErrorKind::UnknownArgument => value(K::InvalidArg).map(|arg| {
-            format!("Nečekaný argument '{arg}'.{}", similar(K::SuggestedArg).unwrap_or_default())
+            let root = Cli::command();
+            let known = |long: &str| arg.strip_prefix("--") == Some(long);
+            match root.get_arguments().filter_map(Arg::get_long).any(known) {
+                true => format!("Volba '{arg}' patří před příkaz, hned za slovo shellgame."),
+                false => {
+                    let meant = similar(K::SuggestedArg).unwrap_or_default();
+                    format!("Nečekaný argument '{arg}'.{meant}")
+                }
+            }
         }),
         ErrorKind::InvalidValue => value(K::InvalidValue)
             .zip(value(K::ValidValue))

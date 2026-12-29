@@ -181,7 +181,8 @@ fn totals(done: &[(&String, &Progress)]) -> [String; 4] {
 }
 
 pub fn complete(term: &Term, state: &State) -> Vec<Line> {
-    let summary = totals(&done_levels(state)).join("  |  ");
+    let [levels, time, hints, attempts] = totals(&done_levels(state));
+    let summary = format!("{levels}  |  {time}\n{hints}  |  {attempts}");
     let parts = [(BOLD_GREEN, "Dokončili jste ShellGame!"), (DIM, summary.as_str())];
     let tips = [
         ("Statistiky: ", "shellgame status"),
@@ -199,6 +200,7 @@ pub fn resume_hint(term: &Term, position: &str) -> Vec<Line> {
 
 /// Every level by section: "▸ zde" marks the saved position, "✓" the completed ones.
 pub fn levels(term: &Term, state: Option<&State>) -> Vec<Line> {
+    const MARKS: usize = 10; // The width of "  ✓  ▸ zde".
     let panel = Panel {
         border: CYAN,
         title: vec![span("Levely", BOLD_CYAN)],
@@ -210,7 +212,9 @@ pub fn levels(term: &Term, state: Option<&State>) -> Vec<Line> {
         |pos: &str| state.and_then(|state| state.levels.get(pos)).is_some_and(|p| p.done.is_some());
     let width = |texts: &mut dyn Iterator<Item = usize>| texts.max().unwrap_or(0);
     let id_width = width(&mut Pos::all().map(|pos| pos.to_string().len()));
-    let title_width = width(&mut Pos::all().map(|pos| pos.level().title.chars().count()));
+    // In a narrow terminal only the titles that leave no room for the marks push them out of line.
+    let title_width = width(&mut Pos::all().map(|pos| pos.level().title.chars().count()))
+        .min(panel.inner(term.width).saturating_sub(id_width + 4 + MARKS));
     let mut body = Vec::new();
     for (n, section) in COURSE.iter().enumerate() {
         if n > 0 {
@@ -220,11 +224,13 @@ pub fn levels(term: &Term, state: Option<&State>) -> Vec<Line> {
         for level in 1..=section.levels.len() {
             let (pos, title) = (Pos { section: n, level }, section.levels[level - 1].title);
             let id = pos.to_string();
-            let mut row = vec![span(format!("  {id:<id_width$}  {title:<title_width$}"), PLAIN)];
-            if done(&id) {
+            let (done, here) = (done(&id), current == Some(id.as_str()));
+            let pad = if done || here { title_width } else { 0 };
+            let mut row = vec![span(format!("  {id:<id_width$}  {title:<pad$}"), PLAIN)];
+            if done {
                 row.push(span("  ✓", GREEN));
             }
-            if current == Some(id.as_str()) {
+            if here {
                 row.push(span("  ▸ zde", BOLD_YELLOW));
             }
             body.push(row);
@@ -238,7 +244,7 @@ pub fn levels(term: &Term, state: Option<&State>) -> Vec<Line> {
 
 /// A new game: who it is for and where it lives.
 pub fn init(term: &Term, user: &str, workspace: &str) -> Vec<Line> {
-    let who = [words(GREEN, "✓ ShellGame inicializována pro "), whole(GREEN, user)];
+    let who = [words(GREEN, "✓ ShellGame inicializován pro "), whole(GREEN, user)];
     let mut lines = reflow(&who, term.width);
     lines.extend(reflow(&[words(DIM, "Pracovní prostor: "), whole(DIM, workspace)], term.width));
     lines.push(Line::new());
@@ -298,8 +304,7 @@ pub fn status(term: &Term, state: &State) -> Vec<Line> {
         let cells = |(key, p): &(&String, &Progress)| {
             vec![(*key).clone(), duration(p.seconds()), p.hints.to_string(), p.attempts.to_string()]
         };
-        let mut rows =
-            vec![["Level", "Čas", "Nápovědy", "Chybné pokusy"].map(String::from).to_vec()];
+        let mut rows = vec![["Level", "Čas", "Nápovědy", "Chyby"].map(String::from).to_vec()];
         rows.extend(done.iter().map(cells));
         let table = columns(&rows).into_iter().enumerate();
         body.extend(table.map(|(n, row)| line(row, if n == 0 { BOLD } else { PLAIN })));
@@ -322,7 +327,7 @@ pub fn refusal(term: &Term) -> Vec<Line> {
     let paragraphs = [
         "Hra spouští příkazový řádek, který smí měnit soubory jen v /tmp. K tomu potřebuje Landlock, funkci jádra Linuxu, kterou tento systém nemá nebo nepovoluje.",
         "Podporované systémy: Ubuntu 22.04 a novější, Debian 12 a novější, Fedora, Arch Linux, RHEL 9.6 a novější, WSL2.",
-        "Jinde (například na macOS) můžete hru spustit na vlastní riziko bez izolace: shellgame --unsafe. Příkazy ve hře pak mohou změnit nebo smazat vaše soubory.",
+        "Jinde (například na macOS) můžete hru spustit na vlastní riziko bez izolace: k příkazu, kterým hru spouštíte, přidejte --unsafe (např. ./shellgame --unsafe). Příkazy ve hře pak mohou změnit nebo smazat vaše soubory.",
     ];
     paragraphs.iter().for_each(|text| lines.extend(say(term, PLAIN, text)));
     lines
@@ -336,7 +341,7 @@ mod tests {
     #[test]
     fn every_panel_is_as_wide_as_the_terminal() {
         let first = Pos { section: 0, level: 1 };
-        for width in [40, 80] {
+        for width in [20, 40, 80] {
             let term = Term { width, color: false, stderr: false };
             let panels = [
                 level(&term, first),

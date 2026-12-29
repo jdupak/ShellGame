@@ -488,7 +488,7 @@ impl<'a> Session<'a> {
     /// Without a valid target: the error and the levels to choose from.
     pub fn resume(&mut self, target: Option<&str>) -> Flow {
         let Some(target) = target else {
-            self.say(RED, "Chyba: Chybí ID levelu.");
+            self.say(RED, "Chyba: Chybí pozice levelu.");
             self.print(screens::cmd_note(&self.term, "Použití: ", "shellgame resume <S.L | S>"));
             let state = self.load()?;
             self.print(screens::levels(&self.term, state.as_ref()));
@@ -564,7 +564,7 @@ impl<'a> Session<'a> {
         if self.env.sandbox == Some(Isolation::Landlock) {
             return self.stop(
                 RED,
-                "Aktualizaci spusťte mimo herní shell: shellgame exit, pak shellgame update",
+                "Aktualizaci spusťte mimo herní shell: ukončete hru příkazem shellgame exit a ke spouštěcímu příkazu přidejte update (např. ./shellgame update).",
                 FAILURE,
             );
         }

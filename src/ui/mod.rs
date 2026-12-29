@@ -191,10 +191,10 @@ pub fn reflow(pieces: &[Piece], cols: usize) -> Vec<Line> {
     rows.done
 }
 
-/// Words, with every span quoted by `'` or `` ` `` (a command in a hint or message) kept whole.
+/// Words, with every span quoted by `'`, `"` or `` ` `` (a command in a hint or message) kept whole.
 fn quoted(text: &str, style: Style) -> Vec<Piece> {
     let (mut pieces, mut rest) = (vec![], text);
-    while let Some(open) = rest.find(['\'', '`']) {
+    while let Some(open) = rest.find(['\'', '"', '`']) {
         let quote = &rest[open..open + 1];
         let Some(close) = rest[open + 1..].find(quote) else { break };
         let end = open + 1 + close + 1;
@@ -245,7 +245,7 @@ fn terminal_width() -> usize {
     let fds = [stdio::stdout(), stdio::stderr(), stdio::stdin()];
     let size =
         fds.into_iter().find_map(|fd| termios::tcgetwinsize(fd).ok().filter(|s| s.ws_col > 0));
-    size.map_or(80, |size| usize::from(size.ws_col)).max(40)
+    size.map_or(80, |size| usize::from(size.ws_col)).max(20)
 }
 
 impl Term {
