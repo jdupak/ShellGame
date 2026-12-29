@@ -11,14 +11,13 @@ mod update;
 use std::ffi::OsString;
 use std::fs;
 use std::io;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use anstyle::Style;
 
 use crate::cli::version_line;
 use crate::env::Env;
-use crate::files::{canonical, inside_tmp};
+use crate::files::canonical;
 use crate::game::{self, CdMove, Ctx, Pos, cd, dedent, messages};
 use crate::levels::COURSE;
 use crate::sandbox::Isolation;
@@ -27,6 +26,7 @@ use crate::state::{self, Progress, Saved, State};
 use crate::ui::{
     DIM, DIM_VIOLET, GREEN, Line, RED, Term, YELLOW, markdown, prompt, screens, span, words,
 };
+use crate::workspace;
 
 pub const OK: i32 = 0;
 /// A command that could not do what was asked: no game, an unknown level, an error, a declined `remove`.
@@ -55,47 +55,14 @@ impl From<io::Error> for Halt {
     }
 }
 
+/// A message that is ready for the player.
+impl From<String> for Halt {
+    fn from(message: String) -> Halt {
+        Halt::Fail(message)
+    }
+}
+
 pub type Flow<T = ()> = Result<T, Halt>;
-
-/// The workspace holds what the game prepares and deletes: it must be inside `/tmp` and the player's own.
-fn check_workspace(workspace: &Path) -> Result<(), String> {
-    if !inside_tmp(workspace) {
-        return Err(format!("Pracovní prostor musí být uvnitř /tmp: {}", workspace.display()));
-    }
-    match fs::symlink_metadata(workspace) {
-        Ok(meta)
-            if meta.file_type().is_symlink()
-                || meta.uid() != rustix::process::getuid().as_raw() =>
-        {
-            Err(format!(
-                "Pracovní prostor {} musí být adresář, který patří vám (ne odkaz).",
-                workspace.display()
-            ))
-        }
-        _ => Ok(()),
-    }
-}
-
-/// Removes a link the player left in place of the workspace, never what it points to. What counts is
-/// where the link itself stands: it may lead out of `/tmp`.
-fn unlink_workspace(workspace: &Path) -> Flow {
-    let ours = fs::symlink_metadata(workspace)
-        .is_ok_and(|meta| meta.is_symlink() && meta.uid() == rustix::process::getuid().as_raw());
-    let tmp = canonical(Path::new("/tmp"));
-    if ours && workspace.parent().is_some_and(|dir| canonical(dir).starts_with(tmp)) {
-        fs::remove_file(workspace)?;
-    }
-    Ok(())
-}
-
-/// Checks the workspace, makes it a usable directory (created when missing, repaired after whatever
-/// the player did to it) and checks the result.
-fn ensure_workspace(workspace: &Path) -> Flow {
-    unlink_workspace(workspace)?;
-    check_workspace(workspace).map_err(Halt::Fail)?;
-    game::ensure_dir(workspace)?;
-    check_workspace(workspace).map_err(Halt::Fail)
-}
 
 /// The nearest level at or after a saved position that no longer exists; the last level if none follows.
 fn resolve(saved: &str) -> Pos {
@@ -225,7 +192,7 @@ impl<'a> Session<'a> {
     /// the player is `entering` whose start directory is gone. True when the position changed.
     fn restore(&mut self, mut state: State, entering: bool) -> Flow<(State, Pos, bool)> {
         let missing = !fs::symlink_metadata(&state.workspace).is_ok_and(|meta| meta.is_dir());
-        ensure_workspace(&state.workspace)?;
+        workspace::ensure(&state.workspace)?;
         let (pos, moved) =
             state.pos().map_or_else(|| (resolve(&state.level), true), |pos| (pos, false));
         if moved {
@@ -358,7 +325,7 @@ impl<'a> Session<'a> {
 
     fn first_run(&mut self) -> Flow {
         let workspace = self.env.workspace.clone();
-        ensure_workspace(&workspace)?;
+        workspace::ensure(&workspace)?;
         let state = State::new(workspace, FIRST);
         self.prepare_or_report(FIRST, &state.workspace);
         self.save(&state)?;
@@ -499,7 +466,7 @@ impl<'a> Session<'a> {
             Some(state) => state,
             None => State::new(self.env.workspace.clone(), pos),
         };
-        ensure_workspace(&state.workspace)?;
+        workspace::ensure(&state.workspace)?;
         state.finished = false;
         state.level = pos.to_string();
         if !self.prepare_or_report(pos, &state.workspace) {
@@ -536,10 +503,7 @@ impl<'a> Session<'a> {
         }
         let workspace =
             state::workspace_of(&self.env.state_dir).unwrap_or_else(|| self.env.workspace.clone());
-        unlink_workspace(&workspace)?;
-        check_workspace(&workspace)
-            .map_err(|why| Halt::Fail(format!("Odmítám odstranit pracovní prostor. {why}")))?;
-        game::remove_tree(&workspace)?;
+        workspace::remove(&workspace)?;
         state::remove(&self.env.state_dir)?;
         self.say(GREEN, "Stav ShellGame a pracovní prostor odstraněny.");
         self.shell.exit();

@@ -21,6 +21,7 @@ stderr; the shell reports `cd` and `pwd` back through hooks.
 | --- | --- |
 | `src/levels/` | the course. `mod.rs` is the only registry (`COURSE`); one file per section, named by position: `s00_welcome.rs` … `s11_search.rs` (moving a section means renaming its file and its line in `COURSE`), each opening with a `//!` goals block |
 | `src/game/` | the engine: `Level` and `Section`, setup, answers, checks, `cd` policies, shared messages |
+| `src/workspace.rs` | what the game demands of the workspace, creating and deleting it |
 | `src/files.rs` | path containment and the atomic write |
 | `src/session.rs`, `src/session/update.rs`, `src/cli.rs`, `src/env.rs` | every player command (including `resume`, `levels` and `update`) and the hook commands; clap definitions with Czech help; the process environment, read once in `main` |
 | `src/state.rs` | `state.json` v3 |

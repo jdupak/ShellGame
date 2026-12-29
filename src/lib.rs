@@ -11,3 +11,4 @@ pub mod session;
 pub mod shell;
 pub mod state;
 pub mod ui;
+pub mod workspace;
