@@ -4,7 +4,7 @@
 
 use std::io;
 use std::path::PathBuf;
-use std::process::{Command, ExitStatus};
+use std::process::{Command, ExitStatus, Stdio};
 
 use super::{ENV_AUTO_STARTED, ENV_BIN, ENV_INIT, ENV_SANDBOX, ShellKind};
 use crate::{sandbox, state};
@@ -20,6 +20,15 @@ pub struct LaunchOptions {
     /// Confine the shell ([`sandbox::confine`]); without Landlock the launch fails rather than start
     /// unconfined. The launcher itself is never confined.
     pub sandbox: bool,
+}
+
+/// `LC_ALL` names a locale this system does not have (it often comes over ssh from another one). Every
+/// bash script then starts with a warning on stderr, which would end up among the errors that a
+/// player collects from a script. A static binary cannot ask the system itself, so bash is asked.
+fn locale_is_missing() -> bool {
+    let mut bash = Command::new("bash");
+    bash.args(["-c", ":"]).env_remove("BASH_ENV").stdin(Stdio::null());
+    bash.output().is_ok_and(|run| String::from_utf8_lossy(&run.stderr).contains("LC_ALL"))
 }
 
 /// Starts the game shell and waits for it. The shell's own exit status is data, not an error.
@@ -54,6 +63,9 @@ pub fn launch_with(
         .env("BASH_SILENCE_DEPRECATION_WARNING", "1")
         // Even inside another game shell the new one must autostart.
         .env_remove(ENV_AUTO_STARTED);
+    if locale_is_missing() {
+        command.env_remove("LC_ALL");
+    }
     if options.sandbox {
         sandbox::confine(&mut command, &options.state_dir)?;
     }

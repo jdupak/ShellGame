@@ -679,6 +679,28 @@ fn outside_the_game_shell_resume_runs_in_a_new_game_shell_and_listings_start_non
     }
 }
 
+#[test]
+fn the_game_shell_spares_the_history_drops_a_missing_locale_and_closes_with_a_stopped_job() {
+    let mut g = World::new();
+    g.unset("SHELLGAME_SANDBOX").set("LC_ALL", "xx_YY.UTF-8");
+    // More lines than bash keeps by default: the player's own ~/.bashrc, which raises that, is not read.
+    let (history, lines) = (g.home.join(".bash_history"), "ls\n".repeat(900));
+    fs::write(&history, &lines).unwrap();
+    let typed = r#"
+        bash -c : 2> ~/warnings
+        set -m
+        sleep 60 &
+        kill -STOP $!
+        shellgame exit
+        touch ~/still-here
+    "#;
+    let run = g.exec(g.command(BIN).args(["--shell", "bash", "--unsafe"]), &(dedent(typed) + "\n"));
+    run.code(0);
+    assert_eq!(fs::read_to_string(&history).unwrap(), lines);
+    assert_eq!(fs::read_to_string(g.home.join("warnings")).unwrap(), "");
+    assert!(!g.home.join("still-here").exists(), "{run:#?}");
+}
+
 /// Runs a binary on a terminal and answers each prompt with the next key. A prompt is the program
 /// waiting in non-canonical mode (as `pause` does) after printing something new since the last key.
 /// Prints what the terminal showed, the offsets in it where keys were sent, and the status.

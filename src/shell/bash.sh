@@ -3,8 +3,9 @@
 # Must stay bash 3.2 compatible (no associative arrays, mapfile, ${x,,}, &>>, |&). Functions use
 # `cmd || rc=$?`, not `cmd; rc=$?`, so they keep working when the player has run `set -e`.
 
-# Features that would interfere with the game.
-unset PROMPT_COMMAND
+# Features that would interfere with the game. HISTFILE: the player's ~/.bashrc is not read, so bash
+# would cut their history file to its default size; without it the history stays in memory, as in fish.
+unset PROMPT_COMMAND HISTFILE
 set +o histexpand
 shopt -u checkwinsize 2>/dev/null || true
 shopt -s globasciiranges 2>/dev/null || true
@@ -31,7 +32,10 @@ __shellgame_eval() {
             ;;
         exit:0)
             command rm -f "$stderr_file"
-            builtin exit 0
+            # With a stopped job bash refuses the first `exit` and only warns; the second one leaves.
+            # To shellcheck every `exit` is final, which makes the second one look unreachable.
+            # shellcheck disable=SC2317
+            builtin exit 0 2>/dev/null || builtin exit 0
             ;;
         *)
             return 2
