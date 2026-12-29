@@ -22,10 +22,11 @@ The script downloads the latest release for your machine into the current direct
 and `tar`, no root, and runs in `sh` as well as `bash`. Another directory:
 `... | SHELLGAME_INSTALL_DIR="$HOME/bin" bash` (`SHELLGAME_REPO=owner/name` installs from a fork).
 
-Supported: Linux on x86_64 and aarch64. macOS has no Landlock (see [Isolation](#isolation)) and no
-published builds; the tests pass there, so you can build from source and start with `--unsafe`. Windows
-is not supported; use WSL. The game shell is bash 3.2 or newer, or fish 3.3 or newer. The levels use
-`file`, `less` and `man`, which minimal systems and containers may lack.
+Supported: Linux on x86_64 and aarch64 with Landlock (see [Isolation](#isolation)): Ubuntu 22.04 and
+newer, Debian 12 and newer, Fedora, Arch Linux, RHEL 9.6 and newer, and WSL 2 on Windows. macOS has no
+Landlock and no published builds; the tests pass there, so you can build from source and start with
+`--unsafe`. The game shell is bash 3.2 or newer, or fish 3.3 or newer. The levels use `file`, `less` and
+`man`, which minimal systems and containers may lack.
 
 ## Commands
 
@@ -41,7 +42,7 @@ is not supported; use WSL. The game shell is bash 3.2 or newer, or fish 3.3 or n
 | `shellgame resume 3.2` | continue at level 3.2 (completed levels keep their records); `resume 3` goes to the first level of section 3 (after its intro). Typed outside the game shell it starts the game shell and runs there |
 | `shellgame remove` | delete all game data and the workspace (asks first; `--yes` skips the question) |
 | `shellgame exit` | leave the game shell (`exit` works too) |
-| `shellgame update` | update to the latest release; run it outside the game shell |
+| `shellgame update` | update to the latest release; run it outside the game shell, the way you start the game: `./shellgame update` |
 | `shellgame --shell bash` | start the game in bash (or `fish`) instead of the detected shell |
 | `shellgame --unsafe` | start without isolation, only for systems without Landlock (see below) |
 | `shellgame --version` | print the version and build |
@@ -97,6 +98,8 @@ The isolation protects against mistakes, not against someone trying to get aroun
   run `shellgame remove` and start over.
 - **The workspace is gone** (a reboot cleared `/tmp`). Run `shellgame`: the level files are rebuilt and
   your progress is kept.
+- **Something else is wrong.** [Open an issue](https://github.com/jdupak/ShellGame/issues) with the
+  output of `shellgame --version`, your system, the level and what happened.
 
 ## Development
 
