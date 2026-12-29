@@ -90,9 +90,8 @@ impl State {
 
 pub enum Saved {
     None,
-    /// A file of an older version; `retire` sets it aside. It holds where to `resume` in this
-    /// version when the file says where the player was.
-    Old(Option<String>),
+    /// A file of an older version; `retire` sets it aside.
+    Old,
     Game(State),
 }
 
@@ -119,25 +118,9 @@ pub fn load(dir: &Path) -> Result<Saved, String> {
             let fix = "Aktualizujte hru příkazem: shellgame update";
             Err(format!("{what} (stav verze {newer}). {fix}"))
         }
-        _ if value.is_object() => Ok(Saved::Old(old_position(&value))),
+        _ if value.is_object() => Ok(Saved::Old),
         _ => Err(corrupt(&"není objekt JSON")),
     }
-}
-
-/// Where the player of a Python-era save (state version "2.1") continues: `S.L`, or `S` for an intro.
-/// Its level ids are this course's positions, with `S.0` for a section's intro, except that a
-/// section's last id may lie past its end (the numbers had a gap): that is its last level.
-fn old_position(value: &serde_json::Value) -> Option<String> {
-    if value.get("version")?.as_str()? != "2.1" {
-        return None;
-    }
-    let level = value.get("current_level")?.as_str()?;
-    let target = level.strip_suffix(".0").unwrap_or(level);
-    if target.parse::<Pos>().is_ok() {
-        return Some(target.to_owned());
-    }
-    let section = target.split_once('.')?.0.parse::<Pos>().ok()?.section;
-    Pos::all().filter(|pos| pos.section == section).last().map(|pos| pos.to_string())
 }
 
 /// Renames the saved file to `state-old.json` (`state-old-2.json`, ... if taken), never overwriting;

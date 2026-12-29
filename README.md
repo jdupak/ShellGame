@@ -89,8 +89,8 @@ The isolation protects against mistakes, not against someone trying to get aroun
   other moves on purpose. `shellgame reset` always takes you back to the level's start directory, and
   `cd` back to that directory is always allowed.
 - **"Uložená hra pochází ze starší verze".** The old save is kept as `state-old.json` and a new game
-  starts. Continue where you were with `shellgame resume S.L`, e.g. `shellgame resume 3.2`; the notice
-  names your level when the old save records it.
+  starts. Continue where you were with `shellgame resume S.L`, e.g. `shellgame resume 3.2`;
+  `shellgame levels` lists the levels.
 - **"… pochází z novější verze ShellGame".** The save was written by a newer release: run
   `shellgame update` (outside the game shell).
 - **The save file is damaged.** ShellGame never overwrites it. Repair the file named in the message, or

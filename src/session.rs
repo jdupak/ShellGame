@@ -165,10 +165,9 @@ impl<'a> Session<'a> {
         match state::load(&self.env.state_dir)? {
             Saved::Game(state) => Ok(Some(state)),
             Saved::None => Ok(None),
-            Saved::Old(resume) => {
+            Saved::Old => {
                 let file = state::retire(&self.env.state_dir)?;
-                let name = file.to_string_lossy();
-                self.notices.extend(screens::retired(&self.term, &name, resume.as_deref()));
+                self.notices.extend(screens::retired(&self.term, &file.to_string_lossy()));
                 Ok(None)
             }
         }

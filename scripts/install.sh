@@ -45,8 +45,7 @@ main() {
   need curl
   need tar
   repo="${SHELLGAME_REPO:-jdupak/ShellGame}"
-  # INSTALL_DIR is the name the first README gave; commands copied from it still work.
-  install_dir="${SHELLGAME_INSTALL_DIR:-${INSTALL_DIR:-$PWD}}"
+  install_dir="${SHELLGAME_INSTALL_DIR:-$PWD}"
   asset="$(asset_name)"
   url="https://github.com/$repo/releases/latest/download/$asset"
 

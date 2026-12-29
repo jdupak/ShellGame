@@ -181,10 +181,10 @@ pub const SECTION: Section = Section {
    is always allowed, that every move is allowed once the drill is done, and that a block shows the
    `shellgame reset` tip. A course test checks that every policy blocks something and never traps.
 6. **State.** `state.json` v3 holds positions only. An older file is renamed to `state-old.json` (never
-   overwritten) and a fresh game starts, with a notice that names the position to resume when the old
-   file says where the player was; a newer, corrupt or unsupported file is an error and is never
-   overwritten (only `remove` deletes it). A saved position that no longer exists resumes at the nearest
-   following level. Saves are atomic (temporary file, rename).
+   overwritten) and a fresh game starts, with a notice how to continue from a level; a newer, corrupt or
+   unsupported file is an error and is never overwritten (only `remove` deletes it). A saved position
+   that no longer exists resumes at the nearest following level. Saves are atomic (temporary file,
+   rename).
 7. **No level specifics in general code.** Code outside `src/levels/` never refers to a particular
    level or section (no positions, titles, file names, or mechanisms that exist for one level); a
    level's special needs are met with its own data or a fn in its section file. Validation tests are
@@ -194,9 +194,8 @@ pub const SECTION: Section = Section {
 
 Compactness over performance. `rustfmt.toml` sets `use_small_heuristics = "Max"`; course sections are
 `#[rustfmt::skip]`. Doc comments only for non-obvious contracts. One error style: `io::Error` with
-context for real failures, `Result<(), String>` for feedback shown to the player. No Python-parity
-hacks. New dependencies need a reason (chrono and indexmap were dropped on purpose; timestamps are unix
-seconds).
+context for real failures, `Result<(), String>` for feedback shown to the player. New dependencies need a
+reason (chrono and indexmap were dropped on purpose; timestamps are unix seconds).
 
 Multi-line text is a raw string with real line breaks, never `\n` escapes, and a raw string also spares
 `\"`. In indented code it is an indented block that starts on the line after `r#"` and is dedented at

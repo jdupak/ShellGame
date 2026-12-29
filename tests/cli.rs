@@ -312,24 +312,14 @@ fn remove_deletes_the_workspace_and_the_state_after_asking() {
 #[test]
 fn a_saved_game_of_an_older_version_is_set_aside_and_of_a_newer_one_refused() {
     let g = World::new();
-    // A Python save names its level, so the notice, at the end of the output, says how to get back
-    // there; other old saves point to the list of levels.
-    let saves = [
-        (json!({"version": "2.1", "workspace": g.ws, "current_level": "1.4"}), Some("1.4")),
-        (json!({"version": "2.1", "workspace": g.ws, "current_level": "5.0"}), Some("5")),
-        // The Python course numbered the last level of section 1 one higher.
-        (json!({"version": "2.1", "workspace": g.ws, "current_level": "1.12"}), Some("1.11")),
-        (json!({"version": "2.0", "workspace": g.ws}), None),
-    ];
-    for (n, (old, resume)) in saves.into_iter().enumerate() {
+    for (old, name) in [("2.0", "state-old.json"), ("2.1", "state-old-2.json")] {
+        let old = json!({"version": old, "workspace": g.ws});
         g.put_state(&old);
         let r = g.ok(&[], &heading(FIRST));
-        let name =
-            if n == 0 { "state-old.json".into() } else { format!("state-old-{}.json", n + 1) };
         let file = g.state.join(name);
         assert_eq!(fs::read_to_string(&file).unwrap(), old.to_string());
         assert_eq!(g.state()["version"], 3);
-        let notice = squash(&screen(screens::retired(&TERM, &file.display().to_string(), resume)));
+        let notice = squash(&screen(screens::retired(&TERM, &file.display().to_string())));
         assert!(squash(&r.out).ends_with(&notice), "not last: {notice:?} in {r:#?}");
     }
     // A save of a newer version is refused and left as it is.
@@ -340,7 +330,7 @@ fn a_saved_game_of_an_older_version_is_set_aside_and_of_a_newer_one_refused() {
         g.run(args).code(1).says("novější verze").says("shellgame update");
         assert_eq!(g.raw_state(), newer.to_string().into_bytes());
     }
-    assert!(!g.state.join("state-old-5.json").exists(), "a newer save is not set aside");
+    assert!(!g.state.join("state-old-3.json").exists(), "a newer save is not set aside");
 }
 
 #[test]

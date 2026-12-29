@@ -143,16 +143,14 @@ pub fn setup_error(term: &Term, pos: Pos, why: &str) -> Vec<Line> {
     alert(term, RED, "", &parts, &[("Zkuste: ", "shellgame reset")])
 }
 
-/// An older saved game was set aside as `file`; `resume` is where it was, when it said.
-pub fn retired(term: &Term, file: &str, resume: Option<&str>) -> Vec<Line> {
+/// An older saved game was set aside as `file`.
+pub fn retired(term: &Term, file: &str) -> Vec<Line> {
     let headline = "Uložená hra pochází ze starší verze ShellGame a byla odložena.";
     let detail = format!("Původní záznam zůstává v souboru {file}.");
-    let command = format!("shellgame resume {}", resume.unwrap_or("S.L"));
-    let mut tips = vec![];
-    if resume.is_none() {
-        tips.push(("Najděte svůj level: ", "shellgame levels"));
-    }
-    tips.push(("Pokračujte tam, kde jste skončili: ", command.as_str()));
+    let tips = [
+        ("Najděte svůj level: ", "shellgame levels"),
+        ("Pokračujte tam, kde jste skončili: ", "shellgame resume S.L"),
+    ];
     alert(term, YELLOW, "", &[(BOLD_YELLOW, headline), (DIM, &detail)], &tips)
 }
 
