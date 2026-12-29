@@ -249,10 +249,17 @@ pub(crate) mod testing {
     }
 
     /// A workspace (its path has a space, as in real play) with section 1's directory and a home.
+    /// Levels take permissions away, so it is removed the way the game removes one.
     pub struct World {
         _tmp: tempfile::TempDir,
         pub ws: PathBuf,
         pub home: PathBuf,
+    }
+
+    impl Drop for World {
+        fn drop(&mut self) {
+            let _ = remove_tree(&self.ws);
+        }
     }
 
     impl World {

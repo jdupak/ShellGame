@@ -225,14 +225,31 @@ mod tests {
         assert_eq!(doc(loose, 14), " • jedna|   dlouhá|   položka||   druhý|   odstavec| • další");
     }
 
-    #[test]
-    fn nothing_but_code_is_wider_than_the_width() {
+    /// Every page of every intro and level text.
+    fn course() -> impl Iterator<Item = String> {
         let levels =
             COURSE.iter().flat_map(|section| section.levels.iter().map(|level| level.text));
         let texts = COURSE.iter().map(|section| section.intro).chain(levels);
-        for page in texts
+        texts
             .flat_map(|text| pages(&dedent(text)).into_iter().map(String::from).collect::<Vec<_>>())
-        {
+    }
+
+    #[test]
+    fn no_word_is_lost_or_joined_to_the_next() {
+        let words = |text: &str| -> Vec<String> {
+            let words = text.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty());
+            words.map(str::to_owned).collect()
+        };
+        for page in course() {
+            let source: Vec<_> =
+                page.lines().filter(|line| !line.trim_start().starts_with("```")).collect();
+            assert_eq!(words(&doc(&page, 1000)), words(&source.join("|")));
+        }
+    }
+
+    #[test]
+    fn nothing_but_code_is_wider_than_the_width() {
+        for page in course() {
             for cols in [40, 80] {
                 for line in render(&page, cols)
                     .iter()

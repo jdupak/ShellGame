@@ -17,6 +17,7 @@ use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
 use shellgame::game::{PWD_USED, Pos, dedent, messages, remove_tree, start_dir};
 use shellgame::levels::COURSE;
+use shellgame::sandbox;
 use shellgame::shell::ENV_WORKSPACE;
 use shellgame::state::{Progress, State};
 use shellgame::ui::{Line, Term, plain, screens};
@@ -193,7 +194,7 @@ fn write_script(path: &Path, text: &str) {
 fn the_first_run_starts_a_game_with_the_intro_and_the_first_level() {
     let g = World::new();
     let r = g.ok(&[], &section_title(0));
-    r.says(&heading(FIRST));
+    r.says(&heading(FIRST)).says("--unsafe"); // the world runs without the sandbox, and is told so
     let (state, ws) = (g.state(), g.ws.display());
     assert_eq!([&state["version"], &state["level"]], [&json!(3), &json!("0.1")]);
     assert!(state["levels"].as_object().unwrap().keys().eq(["0.1"]));
@@ -204,6 +205,13 @@ fn the_first_run_starts_a_game_with_the_intro_and_the_first_level() {
     let again = g.exec(g.command(BIN).current_dir(start_dir(FIRST, &g.ws)), "");
     again.code(0).says(&heading(FIRST)).says_not(&section_title(0));
     assert!(again.directives().iter().all(|directive| !directive.starts_with("cd ")));
+}
+
+#[test]
+fn without_a_state_directory_of_its_own_the_game_is_saved_in_the_config_directory() {
+    let mut g = World::new();
+    g.unset("SHELLGAME_STATE_DIR").run(&[]).code(0);
+    assert!(g.home.join(".config/shellgame/state.json").is_file());
 }
 
 #[test]
@@ -345,7 +353,8 @@ fn resume_continues_on_another_computer() {
         g.run(&["resume", target]).code(1).says("shellgame levels");
     }
     assert_eq!(g.state()["level"], "3.1");
-    g.ok(&["exit"], "shellgame resume 3.1");
+    let r = g.ok(&["exit"], "shellgame resume 3.1");
+    assert_eq!(r.directives(), ["exit"]);
 }
 
 #[test]
@@ -357,12 +366,15 @@ fn resume_keeps_every_record_and_plays_a_finished_game_on() {
     g.resume(FIRST);
     assert_eq!(g.state()["levels"]["0.1"], done);
     assert_eq!(g.state()["level"], "0.1");
-    g.put_state(&json!({"version": 3, "workspace": g.ws, "level": "0.1", "finished": true, "levels": {"0.1": done}}));
+    let begun = json!({"started": 100, "done": null, "attempts": 2, "hints": 1});
+    g.put_state(&json!({"version": 3, "workspace": g.ws, "level": "0.1", "finished": true, "levels": {"0.1": done, "1.2": begun}}));
     g.resume(at(1, 1));
     let state = g.state();
     assert_eq!([&state["finished"], &state["level"]], [&json!(false), &json!("1.1")]);
     assert_eq!(state["levels"]["0.1"], done);
     assert!(state["levels"]["1.1"]["started"].as_u64() > Some(0));
+    g.resume(at(1, 2));
+    assert_eq!(g.state()["levels"]["1.2"], begun, "the clock of a level begun earlier runs on");
 }
 
 #[test]
@@ -402,7 +414,7 @@ fn levels_lists_every_level_marking_the_saved_and_the_completed_ones() {
 #[test]
 fn remove_deletes_the_workspace_and_the_state_after_asking() {
     let g = World::started();
-    for answer in ["", "n\n"] {
+    for answer in ["", "\n", "n\n"] {
         g.run_with(&["remove"], answer).code(1);
         assert!(g.ws.is_dir() && g.state_file().is_file(), "declining deletes nothing");
     }
@@ -620,6 +632,7 @@ fn a_workspace_outside_tmp_and_a_state_directory_above_home_are_refused() {
 fn outside_the_game_shell_the_bare_command_starts_it_confined_unconfined_or_not_at_all() {
     let mut g = World::new();
     let (fakes, log) = (g.tools.join("fakes"), g.root.join("shell.log"));
+    fs::create_dir_all(&g.state).unwrap();
     fs::create_dir(&fakes).unwrap();
     let script = format!(
         r#"
@@ -634,16 +647,28 @@ fn outside_the_game_shell_the_bare_command_starts_it_confined_unconfined_or_not_
     g.set("PATH", format!("{}:{}", fakes.display(), std::env::var("PATH").unwrap()));
     // `--unsafe` starts it as it is; the shell's own exit status is not an error.
     g.run(&["--shell", "bash", "--unsafe"]).code(0);
-    assert!(fs::read_to_string(&log).unwrap().contains("SHELLGAME_SANDBOX=off"));
-    // Without it the shell runs confined where Landlock works, and does not run elsewhere.
+    let env = fs::read_to_string(&log).unwrap();
+    assert!(env.contains("SHELLGAME_SANDBOX=off\n") && env.contains("\nTMPDIR=/tmp\n"), "{env}");
+    // Without it the shell runs confined where Landlock works.
     fs::remove_file(&log).unwrap();
     if landlock() {
         g.run(&["--shell", "bash"]).code(0);
-        assert!(fs::read_to_string(&log).unwrap().contains("SHELLGAME_SANDBOX=landlock"));
-    } else {
-        g.expect(&[(&["--shell", "bash"], 1, "Landlock")]);
-        assert!(!log.exists());
+        assert!(fs::read_to_string(&log).unwrap().contains("SHELLGAME_SANDBOX=landlock\n"));
+        fs::remove_file(&log).unwrap();
     }
+    // Where it does not, no shell runs unless the player asks for an unconfined one. The kernel
+    // stacks at most 16 rulesets, so a game started below 16 cannot confine its shell.
+    let without_landlock = |args: &[&str]| {
+        let mut game = g.command(BIN);
+        for _ in 0..if landlock() { 16 } else { 0 } {
+            sandbox::confine(&mut game, &g.state).unwrap();
+        }
+        g.exec(game.args(args), "")
+    };
+    without_landlock(&["--shell", "bash"]).code(1).says("--unsafe");
+    assert!(!log.exists(), "a shell was started unconfined");
+    without_landlock(&["--shell", "bash", "--unsafe"]).code(0);
+    assert!(log.exists());
 }
 
 #[test]

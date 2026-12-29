@@ -50,8 +50,10 @@ pub static COURSE: &[Section] = &[
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-    use std::path::PathBuf;
+    use std::collections::BTreeMap;
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::{Path, PathBuf};
 
     use super::COURSE;
     use crate::game::paths::split;
@@ -192,6 +194,55 @@ mod tests {
                 assert!(
                     level.judge(&ctx, Some(&answer)).is_err(),
                     "{pos}: {answer:?} completes it without the work"
+                );
+            }
+        }
+    }
+
+    /// Everything at and below a directory: its mode and, for a file, its content.
+    fn snapshot(path: &Path, seen: &mut BTreeMap<PathBuf, (u32, Option<Vec<u8>>)>) {
+        let meta = fs::symlink_metadata(path).unwrap();
+        let content = meta.is_file().then(|| fs::read(path).unwrap());
+        seen.insert(path.into(), (meta.permissions().mode(), content));
+        if meta.is_dir() {
+            fs::read_dir(path).unwrap().for_each(|entry| snapshot(&entry.unwrap().path(), seen));
+        }
+    }
+
+    #[test]
+    fn preparing_again_repairs_every_level() {
+        type Damage = fn(&Path, bool);
+        let damages: [(&str, Damage); 2] = [
+            ("everything locked", |path, _| {
+                fs::set_permissions(path, Permissions::from_mode(0o000)).unwrap()
+            }),
+            ("a directory in place of every file", |path, is_file| {
+                if is_file {
+                    fs::remove_file(path).unwrap();
+                    fs::create_dir_all(path.join("sub")).unwrap();
+                }
+            }),
+        ];
+        for (pos, _) in levels() {
+            for (what, damage) in damages {
+                let world = World::new();
+                let root = world.start(pos).section_root;
+                let mut before = BTreeMap::new();
+                snapshot(&root, &mut before);
+                // The deepest first, while the way to them is open; a read-only directory is opened.
+                for (path, (_, content)) in before.iter().rev() {
+                    let _ =
+                        fs::set_permissions(path.parent().unwrap(), Permissions::from_mode(0o755));
+                    damage(path, content.is_some());
+                }
+                world.start(pos);
+                let mut after = BTreeMap::new();
+                snapshot(&root, &mut after);
+                assert!(
+                    after == before,
+                    "{pos}: {what}: {:?} is not {:?}",
+                    after.keys(),
+                    before.keys()
                 );
             }
         }
