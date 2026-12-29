@@ -1,7 +1,7 @@
 //! What a level's files look like, applied with repair semantics.
 //!
-//! `shellgame reset` has to work after whatever the player did, so applying a setup makes things
-//! accessible before replacing them (chmod 000 directories, read-only files), never follows a
+//! `shellgame reset` has to work after whatever the player did, so applying a setup makes
+//! directories accessible before replacing what is in them (`chmod 000`), never follows a
 //! symlink (a link at a declared path is replaced and its target left alone; files are created
 //! with `O_EXCL`) and replaces a file where a directory belongs and the other way round.
 //! Phases, whatever the order of the items: clean, dirs, files, builds, directory modes
@@ -60,7 +60,10 @@ mod vocabulary {
 
     impl Setup {
         /// An exact mode for a file or directory (`0..=0o7777`); directory modes are applied last.
-        pub const fn mode(self, mode: u32) -> Self { Self { mode: Some(mode), ..self } }
+        pub const fn mode(self, mode: u32) -> Self {
+            assert!(matches!(self.item, Item::Dir(_) | Item::File(..)), "`.mode` is for a file or a directory");
+            Self { mode: Some(mode), ..self }
+        }
     }
 }
 pub use vocabulary::*;
@@ -145,10 +148,6 @@ pub fn remove_tree(path: &Path) -> io::Result<()> {
             remove_tree(&at(entry, "vypsat", path)?.path())?;
         }
         return at(fs::remove_dir(path), "smazat adresář", path);
-    }
-    if !meta.is_symlink() {
-        // chmod would follow a symlink, so a link is removed as it is.
-        let _ = fs::set_permissions(path, Permissions::from_mode(0o600));
     }
     at(fs::remove_file(path), "smazat", path)
 }

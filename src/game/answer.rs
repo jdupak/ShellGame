@@ -44,12 +44,19 @@ mod vocabulary {
     pub const fn parts(separator: &'static str, parts: &'static [Answer]) -> Answer { new(Kind::Parts(separator, parts)) }
 
     impl Answer {
-        pub const fn nocase(self) -> Self { Self { nocase: true, ..self } }
+        pub const fn nocase(self) -> Self {
+            let text = matches!(self.kind, Kind::Exact(_) | Kind::OneOf(_) | Kind::Suffix(_));
+            assert!(text, "`.nocase` is for a text; in `parts` it belongs to a part");
+            Self { nocase: true, ..self }
+        }
         /// Tailored messages for specific wrong answers (compared like the answer, integers by
         /// value), checked before the correct answer in the order given.
         pub const fn mistakes(self, wrong: &'static [(&'static str, &'static str)]) -> Self { Self { wrong, ..self } }
         /// The wrong-answer text instead of "Nesprávně."
-        pub const fn error(self, error: &'static str) -> Self { Self { error, ..self } }
+        pub const fn error(self, error: &'static str) -> Self {
+            assert!(!matches!(self.kind, Kind::None | Kind::Parts(..)), "in `parts`, `.error` belongs to a part");
+            Self { error, ..self }
+        }
         /// How to submit: the text when no answer is given, and for a `parts` answer with the
         /// wrong number of parts.
         pub const fn format(self, format: &'static str) -> Self { Self { format, ..self } }

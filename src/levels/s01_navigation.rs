@@ -343,7 +343,14 @@ pub const SECTION: Section = Section {
                                         final_v2 GO_TO_DIR_final_final old.bak | abandoned_branch
                                           final_final GO_TO_DIR_opravdu_final_v2_FINAL | fake_end
                                             opravdu_final_v2_FINAL VICTORY.marker
-                "#)),
+                "#, &[
+                    ("GO_", "Instrukce je v názvu tohoto souboru. Řiďte se jménem, ne obsahem.\n"),
+                    (TRAP, r#"
+                        Tady nemáte být. Vraťte se a sledujte soubory začínající na GO_.
+                        Ztratili jste se? Příkaz 'shellgame reset' vás vrátí na začátek bludiště (maze/entry).
+                    "#),
+                    (VICTORY, "Konečně skutečný cíl (opravdu_final_v2_FINAL)! Level dokončíte příkazem: shellgame submit\n"),
+                ])),
             ],
             check: &[at("maze/entry/hall/nexus/passages/tunnel/catacombs/labyrinth/corridor/shrine/final/final_v2/final_final/opravdu_final_v2_FINAL")],
             cd: &[
@@ -436,7 +443,11 @@ pub const SECTION: Section = Section {
                 at_home(),
                 cd_done("Vypadá to, že jste se domů dostali, ale ShellGame nezaznamenal povinnou sekvenci 'cd' krok za krokem. Začněte znovu: 'cd /' a projděte každý segment cesty do $HOME po jednom."),
             ],
-            cd: &[cd::custom(walk_rule, walk_track)],
+            cd: &[cd::custom(|mv| walk_rule(mv, [
+                "Skoky nejsou povoleny. Jděte krok za krokem.",
+                "Absolutní skoky nejsou povoleny (kromě cd /).",
+                "Cestujte po jednom segmentu (adresáři).",
+            ]), walk_track)],
             solution: r#"
                 cd /
                 eval "$(echo "$HOME" | tr / '\n' | grep . | sed "s/.*/cd -- '&'/")"
@@ -545,27 +556,15 @@ pub const SECTION: Section = Section {
 const TRAP: &str = "YOU_ARE_NOT_SUPPOSED_TO_BE_HERE";
 const VICTORY: &str = "VICTORY.marker";
 
-/// A short note so `cat` is not a blank page, as text for `file_text` (the trap note is a block); an
-/// instruction file keeps its name as the instruction.
-fn note(name: &str) -> &'static str {
-    if name.starts_with("GO_") {
-        "Instrukce je v názvu tohoto souboru. Řiďte se jménem, ne obsahem.\n"
-    } else if name == TRAP {
-        r#"
-            Tady nemáte být. Vraťte se a sledujte soubory začínající na GO_.
-            Ztratili jste se? Příkaz 'shellgame reset' vás vrátí na začátek bludiště (maze/entry).
-        "#
-    } else if name == VICTORY {
-        "Konečně skutečný cíl (opravdu_final_v2_FINAL)! Level dokončíte příkazem: shellgame submit\n"
-    } else {
-        ""
-    }
-}
-
 /// Builds the maze of "Navigace v bludišti" below `maze/` from its `plan`, an indented block with
 /// one line per room nested by indentation (two spaces per level): `room file... | dead end...`. A
-/// dead end is a room holding only the trap note.
-fn build_maze(root: &Path, plan: &str) -> io::Result<()> {
+/// dead end is a room holding only the trap note. A file whose name starts with one of the names in
+/// `notes` gets that text, so `cat` is not a blank page; the others are empty.
+fn build_maze(root: &Path, plan: &str, notes: &[(&str, &str)]) -> io::Result<()> {
+    let note = |name: &str| {
+        let found = notes.iter().find(|(prefix, _)| name.starts_with(prefix));
+        found.map_or(String::new(), |(_, text)| file_text(text))
+    };
     let mut rooms = vec!["maze".to_owned()];
     for line in dedent(plan).lines() {
         rooms.truncate((line.len() - line.trim_start().len()) / 2 + 1);
@@ -575,11 +574,11 @@ fn build_maze(root: &Path, plan: &str) -> io::Result<()> {
         let dir = rooms.join("/");
         mkdir(root, &dir)?;
         for file in words {
-            write(root, &format!("{dir}/{file}"), file_text(note(file)))?;
+            write(root, &format!("{dir}/{file}"), note(file))?;
         }
         for dead_end in dead_ends.split_whitespace() {
             mkdir(root, &format!("{dir}/{dead_end}"))?;
-            write(root, &format!("{dir}/{dead_end}/{TRAP}"), file_text(note(TRAP)))?;
+            write(root, &format!("{dir}/{dead_end}/{TRAP}"), note(TRAP))?;
         }
     }
     Ok(())
@@ -587,16 +586,16 @@ fn build_maze(root: &Path, plan: &str) -> io::Result<()> {
 
 /// "Cesta z kořene domů" walks from `/` to `$HOME` one directory at a time. A `cd` that would skip
 /// steps is blocked: a bare `cd`, any absolute path but `/` (`cd ~` and `cd $HOME` arrive expanded)
-/// and any path with more than one segment.
-fn walk_rule(mv: &CdMove) -> Result<(), String> {
+/// and any path with more than one segment, each with its message.
+fn walk_rule(mv: &CdMove, [bare, absolute, long]: [&str; 3]) -> Result<(), String> {
     if mv.is_bare() {
-        Err("Skoky nejsou povoleny. Jděte krok za krokem.".to_owned())
+        Err(bare.to_owned())
     } else if mv.target == "/" {
         Ok(())
     } else if mv.target.starts_with('/') {
-        Err("Absolutní skoky nejsou povoleny (kromě cd /).".to_owned())
+        Err(absolute.to_owned())
     } else if mv.target.trim_end_matches('/').contains('/') {
-        Err("Cestujte po jednom segmentu (adresáři).".to_owned())
+        Err(long.to_owned())
     } else {
         Ok(())
     }

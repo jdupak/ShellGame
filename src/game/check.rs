@@ -84,7 +84,11 @@ mod vocabulary {
         /// The text on failure, instead of the default.
         pub const fn msg(self, msg: &'static str) -> Self { Self { msg, ..self } }
         /// The text when the file the check reads (or the copy, destination) does not exist.
-        pub const fn missing(self, missing: &'static str) -> Self { Self { missing, ..self } }
+        pub const fn missing(self, missing: &'static str) -> Self {
+            let reads = matches!(self.kind, Kind::Content(..) | Kind::Same(..) | Kind::Moved(..) | Kind::Mode(..));
+            assert!(reads, "this check never shows `.missing`: use `.msg`");
+            Self { missing, ..self }
+        }
     }
 }
 pub use vocabulary::*;
@@ -195,7 +199,7 @@ fn probe(path: &Path, follow: bool) -> Result<Option<fs::Metadata>, String> {
     match if follow { fs::metadata(path) } else { fs::symlink_metadata(path) } {
         Ok(meta) => Ok(Some(meta)),
         Err(error) if absent(&error) => Ok(None),
-        Err(error) => Err(fill(m::FILESYSTEM_ERROR, error)),
+        Err(error) => Err(fill(m::FILE_READ_ERROR, format_args!("{}: {error}", path.display()))),
     }
 }
 

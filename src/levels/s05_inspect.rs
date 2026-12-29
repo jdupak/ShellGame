@@ -233,7 +233,9 @@ pub const SECTION: Section = Section {
                 "Pozor: neodevzdáváte číslo řádku (v hranatých závorkách na začátku), ale kód na konci věty.",
             ],
             start: "logs",
-            setup: &[build(|root| write(root, "logs/server.log", server_log()))],
+            setup: &[build(|root| {
+                write(root, "logs/server.log", server_log("CRITICAL: System failure detected - Code 42"))
+            })],
             answer: int(42)
                 .mistakes(&[("137", "137 je číslo řádku, ne kód na konci. Přečtěte celý CRITICAL řádek.")])
                 .error("Tohle není správný kód. Najděte řádek s 'CRITICAL' a přečtěte číslo na konci."),
@@ -446,12 +448,12 @@ pub const SECTION: Section = Section {
 const JPEG: &[u8] = b"\xff\xd8\xff\xe0\x00\x10JFIF";
 
 /// The 200 lines of `logs/server.log`: routine `INFO` lines, a `WARNING` every tenth line, an `ERROR`
-/// every seventh, and one `CRITICAL` line (137) that carries the code to find.
-fn server_log() -> String {
+/// every seventh, and the `critical` one (137) that carries the code to find.
+fn server_log(critical: &str) -> String {
     let lines: Vec<String> = (1..=200)
         .map(|line| {
             let entry = match line {
-                137 => "CRITICAL: System failure detected - Code 42",
+                137 => critical,
                 n if n % 10 == 0 => "WARNING: High memory usage",
                 n if n % 7 == 0 => "ERROR: Connection timeout",
                 _ => "INFO: Normal operation",

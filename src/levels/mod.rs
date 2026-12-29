@@ -14,7 +14,7 @@
 //!
 //! **Progression.** Linear and cumulative: a section may use what earlier ones taught and asks for
 //! nothing that a later one teaches, except a few tools its text hands over ready-made (`file *` in
-//! [`s05_inspect`], `mv *.log logs/` in [`s06_copy_move`], `grep` in [`s09_redirection`]). Each
+//! [`s05_inspect`], the first `*` in [`s06_copy_move`], `grep` in [`s09_redirection`]). Each
 //! section file starts with its goals, and every level has to fit them. Solution scripts may use
 //! plumbing (`cut`, `grep`, `wc`) that the student is not asked to type.
 
@@ -98,10 +98,10 @@ mod tests {
         }
     }
 
-    /// A reply to a wrong answer or to a failed check never contains the answer, and a failed `at`
-    /// does not name where to go.
+    /// A reply to a wrong answer or to a failed check never contains the answer, nor does a hint
+    /// (unless the assignment does), and a failed `at` does not name where to go.
     #[test]
-    fn a_failure_never_reveals_the_answer() {
+    fn no_failure_and_no_hint_reveals_the_answer() {
         let contains =
             |text: &str, secret: &str| text.to_lowercase().contains(&secret.to_lowercase());
         let mut leaks = vec![];
@@ -111,6 +111,10 @@ mod tests {
             for secret in secrets.iter().filter(|secret| secret.chars().count() >= 4) {
                 if let Some(text) = texts.iter().find(|text| contains(text, secret)) {
                     leaks.push(format!("{pos}: {secret:?} appears in {text:.60?}"));
+                }
+                let hint = level.hints.iter().find(|hint| contains(hint, secret));
+                if let Some(hint) = hint.filter(|_| !contains(level.text, secret)) {
+                    leaks.push(format!("{pos}: {secret:?} appears in the hint {hint:.60?}"));
                 }
             }
             for check in level.check {
