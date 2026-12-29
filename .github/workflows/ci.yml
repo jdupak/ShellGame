@@ -13,7 +13,8 @@ env:
   # macOS archives are built on every release run, but they are only attached to the GitHub release
   # when this is "true". Flip it once the macOS content review (GNU-only spots in the levels such
   # as `ls --help`, `wc` padding, `file` wording and bracket globs under locale collation) has made
-  # the macOS level replay green and the macOS `Test` step is blocking.
+  # the macOS level replay green and the macOS `Test` step is blocking, and make `publish` wait for
+  # `build-macos` then.
   PUBLISH_MACOS: "false"
 
 # Third-party actions are pinned to a commit (the tag it had in the comment); GitHub's own to a tag.
@@ -103,10 +104,11 @@ jobs:
           cargo test --locked --test e2e
 
   # Players on macOS get the system bash 3.2, the oldest bash the integration script supports: the
-  # shell tests run there and block a release. The rest is non-blocking until the macOS content
-  # review has made the macOS level replay green; then drop `continue-on-error` from the `Test`
-  # step and the macOS `build` legs, and flip PUBLISH_MACOS above. There is no Landlock on macOS:
-  # the sandbox tests skip there and game shells start with `--unsafe`.
+  # shell tests run there and must pass. The rest is non-blocking until the macOS content review has
+  # made the macOS level replay green; then drop `continue-on-error` from the `Test` step and from
+  # `build-macos`, and flip PUBLISH_MACOS above. No Linux job waits for this one: GitHub cancels a
+  # job that gets no macOS runner in 15 minutes, which must not stop a release. There is no Landlock
+  # on macOS: the sandbox tests skip there and game shells start with `--unsafe`.
   test-macos:
     runs-on: macos-latest
     timeout-minutes: 30
@@ -154,19 +156,16 @@ jobs:
 
   # Release binaries, one per target, each built on a native runner. Runs on pushes to the default
   # branch and on manual dispatch (a dry run on any branch: the archives are uploaded as workflow
-  # artifacts but nothing is published).
+  # artifacts but nothing is published). `build-macos` below shares the anchored parts.
   build:
     name: build (${{ matrix.target }})
-    if: >-
+    if: &release-build >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
-    needs: [test, test-macos]
+    needs: test
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
-    # macOS legs must not block Linux releases before the macOS content review of the levels;
-    # drop this together with flipping PUBLISH_MACOS.
-    continue-on-error: ${{ matrix.os == 'macos' }}
     strategy:
       fail-fast: false
       matrix:
@@ -179,22 +178,13 @@ jobs:
             target: aarch64-unknown-linux-musl
             os: linux
             arch: aarch64
-          # The arm64 macOS runner builds both macOS architectures.
-          - runner: macos-latest
-            target: aarch64-apple-darwin
-            os: macos
-            arch: aarch64
-          - runner: macos-latest
-            target: x86_64-apple-darwin
-            os: macos
-            arch: x86_64
-    env:
+    env: &build-env
       # Embedded into the binary at compile time (option_env!) and reported by `--version`.
       SHELLGAME_BUILD: build-${{ github.run_number }}
       TARGET: ${{ matrix.target }}
       ASSET_NAME: shellgame-${{ matrix.os }}-${{ matrix.arch }}.tar.gz
 
-    steps:
+    steps: &build-steps
       - uses: actions/checkout@v7
 
       - name: Install pinned Rust toolchain
@@ -275,6 +265,29 @@ jobs:
           name: ${{ env.ASSET_NAME }}
           path: ${{ env.ASSET_NAME }}
           if-no-files-found: error
+
+  # A job of its own, which `publish` does not wait for: it must not block Linux releases before the
+  # macOS content review of the levels, and `continue-on-error` does not cover a job that never got
+  # a runner. The arm64 runner builds both architectures.
+  build-macos:
+    name: build (${{ matrix.target }})
+    if: *release-build
+    needs: [test, test-macos]
+    runs-on: macos-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos
+            arch: aarch64
+          - target: x86_64-apple-darwin
+            os: macos
+            arch: x86_64
+    env: *build-env
+    steps: *build-steps
 
   # Publishes the archives of one run as one GitHub release. install.sh downloads
   # releases/latest/download/shellgame-<os>-<arch>.tar.gz, so the asset names are an interface.
