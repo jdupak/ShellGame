@@ -1,6 +1,6 @@
-//! `shellgame update`: download the release archive for this platform (`curl`), unpack it (`tar`),
-//! check that the new binary runs and replace the running one. The scratch directory is next to
-//! the binary, so the final `rename` stays on one filesystem and is atomic.
+//! `shellgame update`: download the release archive for this platform (`curl`) to /tmp, unpack it
+//! (`tar`), check that the new binary runs and replace the running one. It is unpacked next to the
+//! running one, so the final `rename` stays on one filesystem and is atomic.
 
 use std::fs;
 use std::io;
@@ -63,7 +63,12 @@ pub fn run(env: &Env, old: &str) -> Result<Option<String>, Failed> {
     let scratch = tempfile::Builder::new().prefix(name).rand_bytes(0).tempdir_in(dir).map_err(|error| {
         failed(format!("Do adresáře {} nelze zapisovat, ShellGame se proto nemůže sám aktualizovat ({error}).", dir.display()), true)
     })?;
-    let archive = scratch.path().join(asset());
+    // The AppArmor profile of `curl` (Ubuntu) lets it write to /tmp, but not to `~/bin` or /opt.
+    let download = tempfile::Builder::new()
+        .prefix("shellgame-update-")
+        .tempdir_in("/tmp")
+        .map_err(|error| failed(format!("Do adresáře /tmp nelze zapisovat: {error}"), false))?;
+    let archive = download.path().join(asset());
     tool(
         "curl",
         // A dead connection must not hang the player's terminal.
