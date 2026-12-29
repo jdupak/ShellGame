@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Guide for coding agents and human contributors, and the single source of truth for working in this
-repository; GitHub Copilot and Claude Code (2.1.277 or newer) both read it natively. Players: see [README.md](README.md).
+The rules for working in this repository, for coding agents and people alike, and the only place where they
+are written down; GitHub Copilot and Claude Code (2.1.277 or newer) read it natively. New here? Start with
+[CONTRIBUTING.md](CONTRIBUTING.md). Players: see [README.md](README.md).
 
 ## What this is
 
@@ -14,12 +15,14 @@ Outside the game shell, `shellgame` starts bash (whatever shell the player uses)
 with an integration script sourced. Inside it, every `shellgame ...` command is a short-lived process
 started by a shell function.
 The binary owns all rules (levels, grading, state) and tells the shell what to do with directives on
-stderr; the shell reports `cd` and `pwd` back through hooks.
+stderr; the shell reports `cd` and `pwd` back through hooks. The front page of the docs (`src/lib.rs`) shows
+it in a diagram: keep it true when the flow changes.
 
 ## Layout
 
 | Path | Holds |
 | --- | --- |
+| `src/lib.rs` | the architecture overview, front page of the docs site |
 | `src/levels/` | the course. `mod.rs` is the only registry (`COURSE`); one file per section, named by position: `s00_welcome.rs` … `s11_search.rs` (moving a section means renaming its file and its line in `COURSE`), each opening with a `//!` goals block |
 | `src/game/` | the engine: `Level` and `Section`, setup, answers, checks, `cd` policies, shared messages |
 | `src/workspace.rs` | what the game demands of the workspace, creating and deleting it |
@@ -39,7 +42,7 @@ stderr; the shell reports `cd` and `pwd` back through hooks.
 ```bash
 cargo run                                   # play from source
 cargo test                                  # all suites; needs bash and file (shellcheck, python3, curl, tar optional)
-cargo test --test e2e -- --exact solutions::3.2   # replay level 3.2's solution
+cargo test --test e2e -- --exact solutions::3.2      # replay level 3.2's solution
 cargo clippy --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps   # the docs site: a broken link between sections fails it
 cargo fmt                                   # CI runs fmt --check, clippy and test with --locked
@@ -108,8 +111,9 @@ pub const SECTION: Section = Section {
 - **Fields:** `title, text, hints, start, setup, answer, check, cd, solution, success`; `..LEVEL`
   supplies the rest (`start: "."`, no answer, `success: "Správně!"`). A level needs an answer or a
   check; without an answer it is submitted bare, `shellgame submit`, once its checks hold, and its
-  text and solution say so. Paths, `start` included, are relative to the section directory; a course
-  test rejects absolute paths and `..`.
+  text and solution say so (never a made-up answer such as "hotovo"). Paths, `start` included, are relative
+  to the section directory; a course test rejects absolute paths and `..`. Everything a level needs is in
+  its own `setup`: levels share no files.
 - **Text.** `text`, `intro` and `solution` are indented raw strings dedented at runtime: content starts on
   the line after `r#"` and is indented with spaces only (tests enforce both); `file` contents, `content_is`
   expectations and `success` may be such blocks too, and file contents and expectations get a final
@@ -117,7 +121,8 @@ pub const SECTION: Section = Section {
   printed literally. Intro pages are split by `---` and continue with Enter; never tell the player to run
   `shellgame submit` there, and don't start an intro with a heading: the panel title already shows
   "Sekce N: <title>" (a test enforces it). Write navigation relative to the start directory and never a
-  user name.
+  user name. Address the player in the formal plural ("Přejděte", "Vytvořte"). `success` says what the
+  command did, not only praise.
 - **Hints escalate:** the idea, the shape of the command, then the command; hint 1 is never the whole
   solution. For discovery tasks they explain how to find the answer, never the answer. Answers are natural
   discoveries (names, contents, counts, sizes), never artificial tokens.
@@ -192,6 +197,10 @@ pub const SECTION: Section = Section {
 
 ## Code
 
+**Texts for the player** are Czech. A text that several places use, or that a level can replace with its own,
+is a constant in `src/game/messages.rs`; what a screen says is in `src/ui/screens.rs`; a text used once stays
+in the code that prints it. Texts of one level belong to its literal.
+
 Compactness over performance. `rustfmt.toml` sets `use_small_heuristics = "Max"`; course sections are
 `#[rustfmt::skip]`. Doc comments only for non-obvious contracts. One error style: `io::Error` with
 context for real failures, `Result<(), String>` for feedback shown to the player. New dependencies need a
@@ -226,8 +235,8 @@ back by `PUBLISH_MACOS` in `.github/workflows/ci.yml` until the maintainer decid
 tests pass there, but the game runs only with `--unsafe`. A dry run is the CI workflow started with
 `workflow_dispatch` on any branch: it builds everything and publishes nothing.
 `scripts/install.sh` and `shellgame update` download `releases/latest/download/shellgame-<os>-<arch>.tar.gz`,
-so asset names are an interface. The same push publishes the docs site (`cargo doc`, the README as its
-front page) to GitHub Pages through `.github/workflows/docs.yml`. See the `release` skill.
+so asset names are an interface. The same push publishes the docs site (`cargo doc`) to GitHub Pages
+through `.github/workflows/docs.yml`. See the `release` skill.
 
 ## Commits
 

@@ -1,4 +1,4 @@
-# Publishes `cargo doc` (the README as the front page, the course with each section's learning
+# Publishes `cargo doc` (an overview of the architecture, the course with each section's learning
 # goals, the code) to GitHub Pages on every push to main. It does not wait for CI, which GitHub marks
 # as failed when a macOS job gets no runner; a broken docs build fails here and publishes nothing.
 # Needs Settings > Pages > Source: "GitHub Actions".

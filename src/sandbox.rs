@@ -5,8 +5,23 @@
 //! (create, delete, rename, write, truncate, device ioctl), best effort on older kernels; reading
 //! and executing stay free. Newer ABIs are not requested on purpose: ABI 9 would forbid connecting to
 //! unix sockets (X11, Wayland, D-Bus, ssh-agent), and signal scoping is misreported by RHEL 9.
-//! Landlock cannot restrict `chmod`, so the shell scripts send a typed `chmod` through [`guard`].
 //! Only Linux can confine; elsewhere [`confine`] fails and [`probe`] says no.
+//!
+//! # Known limits
+//!
+//! The isolation protects against mistakes, not against someone who tries to get around it.
+//!
+//! * Landlock cannot restrict changes of permissions, owners and timestamps. The shell script sends a
+//!   typed `chmod` through [`guard`], which refuses paths outside `/tmp`; `chmod` from a script, `find
+//!   -exec` or `command chmod`, and `chown` and `touch` on an existing file, still work.
+//! * On kernels older than 6.2 `truncate` can empty files outside `/tmp`.
+//! * The player's own files in `/tmp`, also those of other programs, can be deleted.
+//! * Programs that were already running outside the game keep their access, and other terminals are not
+//!   confined.
+//!
+//! Two things that players miss follow from it: Landlock forbids gaining privileges, so `sudo` and `su`
+//! do not work in the game shell, and `shellgame update`, which replaces the installed binary, has to
+//! run outside it.
 
 use std::ffi::OsStr;
 use std::fs;
