@@ -25,6 +25,7 @@ stderr; the shell reports `cd` and `pwd` back through hooks.
 | `src/files.rs` | path containment and the atomic write |
 | `src/session.rs`, `src/session/update.rs`, `src/cli.rs`, `src/env.rs` | every player command (including `resume`, `levels` and `update`) and the hook commands; clap definitions with Czech help; the process environment, read once in `main` |
 | `src/state.rs` | `state.json` v3 |
+| `src/launcher.rs` | whether the game shell may start, and what the player is told when it cannot |
 | `src/ui/` | terminal output: markdown, panels, prompts, screens |
 | `src/shell/` | `bash.sh`, `fish.fish`, shell detection, launching, the directive protocol (wire format: module docs of `src/shell/mod.rs`) |
 | `src/sandbox.rs` | Landlock confinement and the `chmod` guard |

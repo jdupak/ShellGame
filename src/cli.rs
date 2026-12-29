@@ -1,5 +1,4 @@
-//! The command line: clap definitions with Czech help, the hooks of the game shell, booting the
-//! game shell and dispatch.
+//! The command line: clap definitions with Czech help, the hooks of the game shell and dispatch.
 //!
 //! `cd-hook` and `guard` come from the game shell's functions and carry arbitrary text (a
 //! `cd` target can be `-`, `--` or a directory named `pre`), so they are parsed by hand before clap.
@@ -14,20 +13,10 @@ use clap::{Arg, ArgAction, CommandFactory, FromArgMatches, Parser, Subcommand};
 
 use crate::env::Env;
 use crate::game::Pos;
-use crate::sandbox;
-use crate::session::{BLOCKED, FAILURE, Flow, Halt, OK, Session};
-use crate::shell::{self, Directives, ENV_PENDING, LaunchOptions};
-use crate::ui::{BOLD_RED, RED, Term, screens};
-
-const BUILD: &str = match option_env!("SHELLGAME_BUILD") {
-    Some(build) => build,
-    None => "dev",
-};
-
-/// `shellgame 0.2.0 (build-123)`
-pub fn version_line() -> String {
-    format!("shellgame {} ({BUILD})", env!("CARGO_PKG_VERSION"))
-}
+use crate::session::{BLOCKED, Flow, Halt, OK, Session};
+use crate::shell::{Directives, ENV_PENDING};
+use crate::ui::{RED, Term, screens};
+use crate::{launcher, sandbox, version_line};
 
 const ROOT_TEMPLATE: &str = r#"{about}
 
@@ -259,47 +248,6 @@ fn pending(command: &Option<Command>) -> Option<String> {
     Some(words.join("\u{1f}"))
 }
 
-/// `shellgame` outside the game shell starts it, with the command that was typed (if any) left for
-/// the new shell in `SHELLGAME_PENDING`. Its own exit status is not a failure. The game
-/// shell is confined where Landlock works, unconfined only when the player asked for it with
-/// `--unsafe` (then the probe is not even run), otherwise it does not start at all.
-fn boot(cli: &Cli, env: &Env) -> i32 {
-    let term = Term::stdout();
-    let Some(binary) = env.exe.clone() else {
-        term.print(&screens::say(&term, BOLD_RED, "CHYBA: Nelze zjistit cestu k programu."));
-        return FAILURE;
-    };
-    let confined = !cli.unsafe_mode;
-    if confined && !sandbox::probe(&binary, &env.state_dir) {
-        term.print(&screens::refusal(&term));
-        return FAILURE;
-    }
-    let shell = shell::detect(cli.shell.as_deref(), env.shell.as_deref());
-    let options = LaunchOptions {
-        shell,
-        binary,
-        state_dir: env.state_dir.clone(),
-        fish_homes: [env.config_home.clone(), env.data_home.clone()],
-        sandbox: confined,
-    };
-    let pending = pending(&cli.command);
-    let configure = |command: &mut std::process::Command| match pending {
-        Some(pending) => drop(command.env(ENV_PENDING, pending)),
-        None => drop(command.env_remove(ENV_PENDING)),
-    };
-    match shell::launch_with(&options, configure) {
-        Ok(_) => OK,
-        Err(error) => {
-            term.print(&screens::say(
-                &term,
-                BOLD_RED,
-                &format!("CHYBA: Nepodařilo se spustit herní shell ({error})"),
-            ));
-            FAILURE
-        }
-    }
-}
-
 fn dispatch(session: &mut Session, command: Option<Command>) -> Flow {
     match command {
         None => session.current(),
@@ -337,7 +285,8 @@ pub fn main() -> i32 {
         return session.finish(Err(Halt::Fail(why)));
     }
     if env.sandbox.is_none() && starts_game_shell(&cli.command) {
-        return boot(&cli, &env);
+        let confined = !cli.unsafe_mode;
+        return launcher::start(&env, cli.shell.as_deref(), confined, pending(&cli.command));
     }
     let mut command = cli.command;
     // The autostart of a game shell that was started for a command: run it once, as if typed here.

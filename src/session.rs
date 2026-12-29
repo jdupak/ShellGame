@@ -15,7 +15,6 @@ use std::path::{Path, PathBuf};
 
 use anstyle::Style;
 
-use crate::cli::version_line;
 use crate::env::Env;
 use crate::files::canonical;
 use crate::game::{self, CdMove, Ctx, Pos, cd, dedent, messages};
@@ -26,7 +25,7 @@ use crate::state::{self, Progress, Saved, State};
 use crate::ui::{
     DIM, DIM_VIOLET, GREEN, Line, RED, Term, YELLOW, markdown, prompt, screens, span, words,
 };
-use crate::workspace;
+use crate::{version_line, workspace};
 
 pub const OK: i32 = 0;
 /// A command that could not do what was asked: no game, an unknown level, an error, a declined `remove`.
