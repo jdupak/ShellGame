@@ -8,8 +8,8 @@ use std::path::PathBuf;
 use std::process::{Command, ExitStatus, Stdio};
 
 use super::{ENV_AUTO_STARTED, ENV_BIN, ENV_INIT, ENV_SANDBOX, ENV_STATE_DIR, ShellKind};
+use crate::files;
 use crate::sandbox::{self, Isolation};
-use crate::state;
 
 #[derive(Debug, Clone)]
 pub struct LaunchOptions {
@@ -46,7 +46,7 @@ pub fn launch_with(
     // starting at the same time never sees a partial file. In the state directory it is never left
     // behind in /tmp when a terminal closes.
     let name = format!("init.{}", options.shell.name());
-    let init = state::replace(&options.state_dir, &name, options.shell.script().as_bytes())?;
+    let init = files::write_atomic(&options.state_dir, &name, options.shell.script().as_bytes())?;
 
     let isolation = if options.sandbox { Isolation::Landlock } else { Isolation::Off };
     let mut command = Command::new(options.shell.name());

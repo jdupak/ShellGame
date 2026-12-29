@@ -21,7 +21,6 @@ pub mod answer;
 pub mod cd;
 pub mod check;
 pub mod messages;
-pub mod paths;
 pub mod setup;
 
 use std::fmt;
@@ -36,6 +35,7 @@ pub use cd::CdMove;
 pub use check::*;
 pub use setup::*;
 
+use crate::files;
 use crate::levels::COURSE;
 
 pub const PWD_USED: &str = ".pwd_used";
@@ -124,7 +124,7 @@ impl Pos {
 
     /// `level-S` below the workspace.
     pub fn section_dir(self, workspace: &Path) -> PathBuf {
-        paths::join(workspace, &self.rel())
+        files::join(workspace, &self.rel())
     }
 
     fn rel(self) -> String {
@@ -186,7 +186,7 @@ impl<'a> Ctx<'a> {
     /// A declared path below the section root; refused (with the player's text) when it passes
     /// through a symlink.
     fn path(&self, rel: &str, leaf_link_ok: bool) -> Result<PathBuf, String> {
-        paths::resolve(&self.section_root, rel, leaf_link_ok)
+        files::resolve(&self.section_root, rel, leaf_link_ok)
             .map_err(|_| messages::PATH_ESCAPES_WORKSPACE.to_owned())
     }
 }
@@ -195,7 +195,7 @@ impl<'a> Ctx<'a> {
 /// symlink in its place is removed, a directory the player locked is made usable) and apply the
 /// setup. Refuses a workspace that is a symlink; the caller makes sure it is a usable directory.
 pub fn prepare(pos: Pos, workspace: &Path) -> io::Result<()> {
-    let root = paths::resolve(workspace, &pos.rel(), true)?;
+    let root = files::resolve(workspace, &pos.rel(), true)?;
     // A workspace that does not exist yet has no markers.
     for entry in fs::read_dir(workspace).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -209,7 +209,7 @@ pub fn prepare(pos: Pos, workspace: &Path) -> io::Result<()> {
 
 /// Where the player is placed when the level starts.
 pub fn start_dir(pos: Pos, workspace: &Path) -> PathBuf {
-    paths::join(&pos.section_dir(workspace), pos.level().start)
+    files::join(&pos.section_dir(workspace), pos.level().start)
 }
 
 /// Undo the indentation of a raw string written in code: its first line (after the opening

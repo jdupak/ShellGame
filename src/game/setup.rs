@@ -15,7 +15,7 @@ use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 
 use super::file_text;
-use super::paths::{absent, join, split};
+use crate::files::{absent, join, split};
 
 #[derive(Clone, Copy)]
 enum Body {

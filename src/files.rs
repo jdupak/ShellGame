@@ -1,8 +1,8 @@
-//! Declared paths are relative to the section root and cannot leave it; paths the player is at
-//! or is going to are compared after resolving symlinks.
+//! Paths the game may touch, and the atomic write. Declared paths are relative to the section root
+//! and cannot leave it; paths the player is at or is going to are compared after resolving symlinks.
 
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Component, Path, PathBuf};
 
 /// Nothing there (a missing path or parent), as opposed to a real error.
@@ -78,7 +78,7 @@ pub fn canonical(path: &Path) -> PathBuf {
     }
 }
 
-pub fn same(a: &Path, b: &Path) -> bool {
+pub fn same_dir(a: &Path, b: &Path) -> bool {
     canonical(a) == canonical(b)
 }
 
@@ -87,6 +87,19 @@ pub fn same(a: &Path, b: &Path) -> bool {
 pub fn inside_tmp(path: &Path) -> bool {
     let (tmp, real) = (canonical(Path::new("/tmp")), canonical(path));
     real != tmp && real.starts_with(&tmp)
+}
+
+/// Writes `<dir>/<name>` (mode 0600), creating `dir`, and returns its path. Atomic: a temporary file
+/// in the same directory (Landlock ABI 1 forbids cross-directory renames), synced, then renamed over
+/// the old one, so a reader never sees a partial file.
+pub fn write_atomic(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf> {
+    fs::create_dir_all(dir)?;
+    let mut staged = tempfile::Builder::new().prefix(".staged-").tempfile_in(dir)?;
+    staged.write_all(bytes)?;
+    staged.as_file().sync_all()?;
+    let target = dir.join(name);
+    staged.persist(&target).map_err(|error| error.error)?;
+    Ok(target)
 }
 
 #[cfg(test)]
@@ -122,8 +135,10 @@ mod tests {
         let (real, link) = (tmp.path().join("real"), tmp.path().join("link"));
         fs::create_dir(&real).unwrap();
         symlink(&real, &link).unwrap();
-        assert!(same(&link, &real) && same(&link.join("missing/../new"), &real.join("new")));
-        assert!(!same(&real, tmp.path()));
+        assert!(
+            same_dir(&link, &real) && same_dir(&link.join("missing/../new"), &real.join("new"))
+        );
+        assert!(!same_dir(&real, tmp.path()));
         assert_eq!(normalize(Path::new("/a/b/../c/./d")), Path::new("/a/c/d"));
         assert_eq!(normalize(Path::new("a/../../b")), Path::new("../b"));
     }

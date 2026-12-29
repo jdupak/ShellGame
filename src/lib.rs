@@ -3,6 +3,7 @@
 
 pub mod cli;
 pub mod env;
+pub mod files;
 pub mod game;
 pub mod levels;
 pub mod sandbox;

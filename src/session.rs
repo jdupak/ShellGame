@@ -18,7 +18,7 @@ use anstyle::Style;
 
 use crate::cli::version_line;
 use crate::env::Env;
-use crate::game::paths::{canonical, inside_tmp};
+use crate::files::{canonical, inside_tmp};
 use crate::game::{self, CdMove, Ctx, Pos, cd, dedent, messages};
 use crate::levels::COURSE;
 use crate::sandbox::Isolation;

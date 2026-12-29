@@ -20,7 +20,8 @@ stderr; the shell reports `cd` and `pwd` back through hooks.
 | Path | Holds |
 | --- | --- |
 | `src/levels/` | the course. `mod.rs` is the only registry (`COURSE`); one file per section, named by position: `s00_welcome.rs` … `s11_search.rs` (moving a section means renaming its file and its line in `COURSE`), each opening with a `//!` goals block |
-| `src/game/` | the engine: `Level` and `Section`, setup, answers, checks, `cd` policies, path containment (`paths.rs`), shared messages |
+| `src/game/` | the engine: `Level` and `Section`, setup, answers, checks, `cd` policies, shared messages |
+| `src/files.rs` | path containment and the atomic write |
 | `src/session.rs`, `src/session/update.rs`, `src/cli.rs`, `src/env.rs` | every player command (including `resume`, `levels` and `update`) and the hook commands; clap definitions with Czech help; the process environment, read once in `main` |
 | `src/state.rs` | `state.json` v3 |
 | `src/ui/` | terminal output: markdown, panels, prompts, screens |
@@ -170,8 +171,8 @@ pub const SECTION: Section = Section {
    from 3.4 or 4). bash starts with `--rcfile`, fish with `--no-config`; never `--norc` or
    `--noprofile`.
 3. **Workspace containment.** All game file operations (setup, checks, `reset`, `remove`) go through the
-   containment helpers in `src/game/paths.rs`: declared paths stay inside the section directory,
-   symlinks are never followed, `remove` deletes only a workspace strictly inside `/tmp` (`paths::inside_tmp`,
+   containment helpers in `src/files.rs`: declared paths stay inside the section directory,
+   symlinks are never followed, `remove` deletes only a workspace strictly inside `/tmp` (`files::inside_tmp`,
    which the `chmod` guard shares). Do not write a second implementation.
 4. **`reset` always rescues the player.** It repairs the level's setup whatever the player did (the
    workspace and the section directory included: lost permissions, a file or a symlink in their place)

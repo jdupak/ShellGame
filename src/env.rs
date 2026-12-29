@@ -9,7 +9,7 @@ use std::io::{self, IsTerminal};
 use std::os::unix::ffi::OsStringExt;
 use std::path::{self, PathBuf};
 
-use crate::game::paths::canonical;
+use crate::files::canonical;
 use crate::sandbox::Isolation;
 use crate::shell::{ENV_PENDING, ENV_SANDBOX, ENV_STATE_DIR, ENV_WORKSPACE};
 

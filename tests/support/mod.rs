@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
-use shellgame::game::paths::inside_tmp;
+use shellgame::files::inside_tmp;
 use shellgame::game::remove_tree;
 use shellgame::sandbox;
 use shellgame::shell::{self, ShellKind};

@@ -4,12 +4,13 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{self, ErrorKind, Write};
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
 
+use crate::files;
 use crate::game::Pos;
 
 pub const FILE: &str = "state.json";
@@ -83,21 +84,8 @@ impl State {
     pub fn save(&self, dir: &Path) -> io::Result<()> {
         let mut json = serde_json::to_vec_pretty(self)?;
         json.push(b'\n');
-        replace(dir, FILE, &json).map(drop)
+        files::write_atomic(dir, FILE, &json).map(drop)
     }
-}
-
-/// Writes `<dir>/<name>` (mode 0600), creating `dir`, and returns its path. Atomic: a temporary file
-/// in the same directory (Landlock ABI 1 forbids cross-directory renames), synced, then renamed over
-/// the old one, so a reader never sees a partial file.
-pub fn replace(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf> {
-    fs::create_dir_all(dir)?;
-    let mut staged = tempfile::Builder::new().prefix(".staged-").tempfile_in(dir)?;
-    staged.write_all(bytes)?;
-    staged.as_file().sync_all()?;
-    let target = dir.join(name);
-    staged.persist(&target).map_err(|error| error.error)?;
-    Ok(target)
 }
 
 pub enum Saved {

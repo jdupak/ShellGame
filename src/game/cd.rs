@@ -15,8 +15,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::paths::{canonical, join, normalize, same, split};
 use super::{CD_DONE, Ctx, Pos, start_dir};
+use crate::files::{canonical, join, normalize, same_dir, split};
 
 /// One attempted (or completed) `cd`.
 #[derive(Clone, Copy)]
@@ -109,8 +109,8 @@ pub fn after(pos: Pos, mv: &CdMove) {
 }
 
 fn decide(clauses: &[Cd], start: &Path, mv: &CdMove) -> Result<(), String> {
-    let lifted =
-        mv.ctx.marker(CD_DONE).exists() || mv.destination().is_some_and(|dest| same(&dest, start));
+    let lifted = mv.ctx.marker(CD_DONE).exists()
+        || mv.destination().is_some_and(|dest| same_dir(&dest, start));
     if !in_scope(clauses, mv) || lifted {
         return Ok(());
     }
@@ -130,7 +130,7 @@ fn record(clauses: &[Cd], mv: &CdMove) {
     }
     let arrived = clauses.iter().all(|clause| match clause.0 {
         Kind::Arrive(path) => {
-            dir(mv.ctx, path).zip(mv.destination()).is_some_and(|(dir, dest)| same(&dest, &dir))
+            dir(mv.ctx, path).zip(mv.destination()).is_some_and(|(dir, dest)| same_dir(&dest, &dir))
         }
         _ => true,
     });
@@ -146,7 +146,7 @@ fn dir(ctx: &Ctx, rel: &str) -> Option<PathBuf> {
 
 /// True when `pwd` (reported by the shell, so absolute) is this directory.
 fn at_dir(ctx: &Ctx, pwd: &Path, rel: &str) -> bool {
-    pwd.is_absolute() && dir(ctx, rel).is_some_and(|dir| same(pwd, &dir))
+    pwd.is_absolute() && dir(ctx, rel).is_some_and(|dir| same_dir(pwd, &dir))
 }
 
 fn in_scope(clauses: &[Cd], mv: &CdMove) -> bool {

@@ -56,7 +56,7 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::COURSE;
-    use crate::game::paths::split;
+    use crate::files::split;
     use crate::game::testing::World;
     use crate::game::{CD_DONE, CdMove, Level, Pos, cd, dedent};
 

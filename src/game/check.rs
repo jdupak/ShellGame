@@ -10,8 +10,8 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 use super::messages::{self as m, fill, or};
-use super::paths::{self, absent};
 use super::{CD_DONE, Ctx, PWD_USED, file_text};
+use crate::files::{absent, same_dir};
 
 #[derive(Clone, Copy)]
 enum Text {
@@ -129,13 +129,11 @@ impl Check {
             Kind::At(rel) => {
                 let (target, cwd) =
                     (ctx.path(rel, false)?, ctx.cwd.as_ref().ok_or(m::CWD_MISSING)?);
-                paths::same(cwd, &target)
-                    .then_some(())
-                    .ok_or_else(|| msg(m::WRONG_DIRECTORY.into()))
+                same_dir(cwd, &target).then_some(()).ok_or_else(|| msg(m::WRONG_DIRECTORY.into()))
             }
             Kind::AtHome => {
                 let cwd = ctx.cwd.as_ref().ok_or(m::CWD_MISSING)?;
-                paths::same(cwd, ctx.home)
+                same_dir(cwd, ctx.home)
                     .then_some(())
                     .ok_or_else(|| msg(fill(m::NOT_AT_HOME, cwd.display())))
             }

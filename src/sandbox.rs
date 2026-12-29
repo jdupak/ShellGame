@@ -14,7 +14,7 @@ use std::io;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use crate::game::paths::inside_tmp;
+use crate::files::inside_tmp;
 
 /// Whether a game shell is confined; the launcher tells it by name in `SHELLGAME_SANDBOX`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
