@@ -49,7 +49,7 @@ pub const SECTION: Section = Section {
 
         ### Pracovní adresář (working directory)
 
-        V každé chvíli se v terminálu nacházíte v určitém adresáři, který se nazývá "pracovní adresář" (working directory). Je to stejné, jako když máte v grafickém rozhraní otevřenou složku a vidíte její obsah. V terminálu však musíte vědět, kde jste, abyste mohli správně zadávat příkazy.
+        V každé chvíli se v terminálu nacházíte v určitém adresáři, který se nazývá „pracovní adresář“ (working directory). Je to stejné, jako když máte v grafickém rozhraní otevřenou složku a vidíte její obsah. V terminálu však musíte vědět, kde jste, abyste mohli správně zadávat příkazy.
 
         Představte si strom z obrázku výše a na něm šipku, která vždy ukazuje na váš aktuální pracovní adresář. Pokaždé, když se příkazem `cd` přesunete jinam, šipka se posune s vámi.
 
@@ -64,7 +64,7 @@ pub const SECTION: Section = Section {
         V této sekci se zaměříme na tři klíčové dovednosti:
         1. **Orientace**: Jak zjistit, kde se právě nacházíte. V grafickém rozhraní to vidíte v záhlaví okna, v terminálu se musíte zeptat.
         2. **Průzkum**: Jak zjistit, co se nachází ve vašem okolí. Naučíte se vypisovat obsah adresářů a rozpoznávat různé typy položek.
-        3. **Pohyb**: Jak se přesouvat mezi adresáři. Naučíte se chodit "dovnitř" do podadresářů, vracet se "zpět" a skákat na konkrétní místa.
+        3. **Pohyb**: Jak se přesouvat mezi adresáři. Naučíte se chodit „dovnitř“ do podadresářů, vracet se „zpět“ a skákat na konkrétní místa.
 
         ### Příkazy, které si osvojíte
 
@@ -182,7 +182,7 @@ pub const SECTION: Section = Section {
                 "Odevzdejte název tohoto souboru, ale vynechejte část '.txt'.",
                 "Příklad: Pokud je soubor 'data.csv', odevzdejte 'data'.",
             ],
-            setup: &[file("alpha/inside.txt", "first step")],
+            setup: &[file("alpha/inside.txt", "first step\n")],
             answer: exact("inside")
                 .mistakes(&[
                     ("alpha", "'alpha' je adresář, ve kterém stojíte. Odevzdejte název souboru, který v něm vypíše 'ls', bez přípony."),
@@ -218,7 +218,7 @@ pub const SECTION: Section = Section {
                 "Spusťte 'pwd' a odevzdejte jen název posledního adresáře (část za posledním '/').",
             ],
             start: "alpha",
-            setup: &[file("alpha/inside.txt", "first step")],
+            setup: &[file("alpha/inside.txt", "first step\n")],
             answer: exact("level-1"),
             check: &[at(""), cd_done("Použijte pro návrat přesně příkaz 'cd ..'.")],
             cd: &[cd::exact("..", "Použijte přesně příkaz 'cd ..'.")],
@@ -301,7 +301,7 @@ pub const SECTION: Section = Section {
                 - `GO_TO_DIR_x` → `cd x`
                 - `GO_UP_N` → jděte pomocí `cd ..` o N úrovní výše
                 - `GO_UP_N_THEN_GO_TO_x` → jděte o N úrovní výše a potom do `x`
-                - Během bludiště nemůžete odejít mimo `maze/`
+                - Dokud bludiště nedokončíte, nemůžete opustit `maze/`
 
                 ### Úkol
                 1. Ze startu sledujte názvy souborů `GO_…`
@@ -436,7 +436,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Zjistěte cestu k domovu pomocí 'echo $HOME'.",
                 "Začněte v / a vstupujte do každého adresáře v cestě jeden po druhém (bez přeskakování).",
-                "Tip: pokud je HOME třeba /home/ada, udělejte: cd / ; cd home ; cd ada.",
+                "Tip: pokud je HOME třeba /home/ada, spusťte postupně 'cd /', 'cd home' a 'cd ada'.",
                 "V tomhle levelu neodevzdáváte textovou odpověď – důležitá je správná sekvence 'cd'.",
             ],
             check: &[

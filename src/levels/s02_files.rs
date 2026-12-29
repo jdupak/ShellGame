@@ -158,7 +158,7 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Pro přechod do jiné větve stromu musíte nejprve vystoupat nahoru přes '..' a pak sestoupit dolů.",
-                "Ze 'start' vystoupejte o dvě úrovně ('../..') a zadejte 'cd ../../other/target'.",
+                "Ze 'start' vedou o dvě úrovně výš dvě '..' a za nimi pokračuje cesta dolů, vše v jednom příkazu: 'cd ../../other/target'.",
                 "Po přesunu ověřte polohu příkazem 'pwd' a spusťte jen 'shellgame submit'.",
             ],
             start: "deep/structure/start",
@@ -185,7 +185,7 @@ pub const SECTION: Section = Section {
                 - `cat <soubor>` (vypíše obsah souboru do terminálu)
 
                 ### ⚠️ Bezpečnostní pojistka: Ctrl+C
-                Kdybyste omylem spustili `cat` bez názvu souboru, příkaz neví, co číst,
+                Když omylem spustíte `cat` bez názvu souboru, příkaz neví, co číst,
                 a začne čekat na vstup z klávesnice (terminál se zdánlivě „zasekne“).
                 Kdykoliv se vám to stane, stiskněte **Ctrl+C** — to běžící příkaz okamžitě přeruší.
 
@@ -298,7 +298,7 @@ pub const SECTION: Section = Section {
                 ### Úkol
                 1. Spusťte `ls --help` nebo otevřete manuál `man ls`.
                 2. Podle popisů najděte krátký přepínač, který výpis **seřadí podle velikosti souborů**
-                   (anglicky *sort by size*), od největšího.
+                   (v angličtině hledejte slova *sort* a *size*), od největšího.
                 3. Vyzkoušejte ho spolu s `-l`. Pozor, u přepínačů záleží na velikosti písmen.
                 4. Odevzdejte ho i s pomlčkou (přepínač pro dlouhý výpis byste odevzdali jako `-l`).
 
@@ -365,7 +365,7 @@ pub const SECTION: Section = Section {
                 cd ../room2
                 shellgame submit "$(cat password.txt)"
             "#,
-            success: "Výborně! Dokončili jste Sekci 2 a umíte propojit navigaci se čtením souborů.",
+            success: "Výborně! Dokončili jste sekci 2 a umíte propojit navigaci se čtením souborů.",
             ..LEVEL
         },
     ],

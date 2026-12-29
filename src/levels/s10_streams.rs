@@ -166,7 +166,7 @@ pub const SECTION: Section = Section {
 
                 ### Proč je to užitečné
                 Při ladění skriptů nebo automatizaci často potřebujete kompletní log
-                všeho, co program vypsal - ať už to byla informace nebo chyba.
+                všeho, co program vypsal - ať už to byla informace, nebo chyba.
 
                 ### Úkol
                 Spusťte `buggy.sh` a přesměrujte OBOJÍ (stdout i stderr) do `all_output.log`.
@@ -248,9 +248,9 @@ pub const SECTION: Section = Section {
             ..LEVEL
         },
         Level {
-            title: "Souhrn Sekce 10",
+            title: "Souhrn sekce 10",
             text: r#"
-                ### Výzva: Oddělení streamů
+                ### Výzva: Oddělení proudů
 
                 Ukažte, že umíte uložit stdout a stderr odděleně.
 
@@ -316,7 +316,7 @@ pub const SECTION: Section = Section {
                 ./mixed.sh > output.log 2> errors.log
                 shellgame submit "$(wc -l < errors.log),$(wc -l < output.log)"
             "#,
-            success: "Perfektní! Dokončili jste Sekci 10. Stdout a stderr jsou pro vás jako otevřená kniha!",
+            success: "Perfektní! Dokončili jste sekci 10. Stdout a stderr jsou pro vás jako otevřená kniha!",
             ..LEVEL
         },
     ],

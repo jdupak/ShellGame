@@ -105,7 +105,7 @@ pub const SECTION: Section = Section {
 - **Positions, not ids.** "S.L" is the L-th level of the S-th section in `COURSE`; section S works in
   `<workspace>/level-S`. Saves store positions, so inserting, moving or removing a level or section
   shifts later saved games (accepted; say so in the commit message). Texts, hints, answers and
-  solutions may mention only their own section's number (`level-N`, `Sekce N`; a test enforces it for
+  solutions may mention only their own section's number (`level-N`, `sekce N`; a test enforces it for
   texts) and it must match the section's position, so never blind search-and-replace after a move.
   Name another section in a text, and a level in a comment, by its title, never by number. No ids,
   macros, builders or data formats; ask the maintainer before changing the level format.

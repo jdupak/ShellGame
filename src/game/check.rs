@@ -281,8 +281,8 @@ mod tests {
             assert_eq!(w.run(check), err(m::PATH_ESCAPES_WORKSPACE));
         }
         assert!(w.run(is_file("real/file.txt")).is_ok() && w.run(is_dir("real")).is_ok());
-        assert_eq!(w.run(is_file("real")), err("Soubor 'real' neexistuje"));
-        assert_eq!(w.run(no_file("real/file.txt")), err("Soubor 'real/file.txt' stále existuje"));
+        assert_eq!(w.run(is_file("real")), err("Soubor 'real' neexistuje."));
+        assert_eq!(w.run(no_file("real/file.txt")), err("Soubor 'real/file.txt' stále existuje."));
         assert!(w.run(no_file("real")).is_err(), "a directory is something too");
         symlink(w.root().join("nowhere"), w.root().join("dangling")).unwrap();
         assert!(w.run(no_file("dangling")).is_err());
@@ -360,7 +360,7 @@ mod tests {
                 && !mode(mode_lacks("new.txt", 0o004))
                 && !mode(mode_is("dir", 0o755))
         );
-        assert_eq!(w.run(mode_is("nothing", 0o755)), err("Soubor 'nothing' neexistuje"));
+        assert_eq!(w.run(mode_is("nothing", 0o755)), err("Soubor 'nothing' neexistuje."));
         assert_eq!(w.run(mode_is("nothing", 0o755).missing("none")), err("none"));
     }
 }

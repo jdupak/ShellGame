@@ -60,7 +60,7 @@ named by its title).
 Positions shift, so re-read the texts that mention them:
 
 ```bash
-grep -nE 'level-[0-9]+|Sekc[ei] [0-9]+' src/levels/*.rs
+grep -nE 'level-[0-9]+|[Ss]ekc[ei] [0-9]+' src/levels/*.rs
 ```
 
 Every hit, in texts, hints, answers (an answer can be `level-1`) and solutions, must match the position

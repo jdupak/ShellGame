@@ -40,7 +40,7 @@ pub const SECTION: Section = Section {
         *.txt           → všechny .txt soubory
         data?.csv       → data1.csv, data2.csv, ale NE data10.csv
         file_[ab].md    → file_a.md, file_b.md, ale NE file_c.md
-        [[:lower:]]*.py → soubory začínající malým písmenem
+        [[:lower:]]*.py → .py soubory začínající malým písmenem
         ```
 
         > ⚠️ **Pozor na rozsahy:** `[a-z]` a `[A-Z]` mohou vycházet z pořadí znaků
@@ -68,6 +68,7 @@ pub const SECTION: Section = Section {
             text: r#"
                 Hvězdička `*` nahradí JAKOUKOLIV sekvenci znaků (včetně prázdné).
                 Je velmi užitečná pro výběr souborů se specifickou příponou.
+                Výjimka: skryté soubory (název začíná tečkou) vzor začínající hvězdičkou nevybere.
 
                 Potkali jste ji už dříve (`file *`, `mv *.log logs/`); tady si její pravidla poprvé pojmenujeme přesně.
 
@@ -125,7 +126,7 @@ pub const SECTION: Section = Section {
                 NEKOPÍRUJTE `data10.txt` (má dvouciferné číslo).
 
                 ### Příkazy
-                - `cp VZOR short_data/` - VZOR sestavte sami z `data`, žolíku a `.txt`
+                - `cp VZOR short_data/` - VZOR sestavte sami z `data`, žolíka a `.txt`
 
                 Vzor nejdřív ověřte pomocí `ls VZOR`: vypsat se smějí jen soubory, které
                 chcete zkopírovat.
@@ -259,7 +260,7 @@ pub const SECTION: Section = Section {
             ..LEVEL
         },
         Level {
-            title: "Souhrn Sekce 7",
+            title: "Souhrn sekce 7",
             text: r#"
                 ### Výzva: Tři druhy žolíků
 
@@ -287,13 +288,13 @@ pub const SECTION: Section = Section {
                 dir("challenge/logs"),
                 dir("challenge/short_data"),
                 dir("challenge/selected_reports"),
-                file("challenge/app.log", "log1"),
-                file("challenge/error.log", "log2"),
-                file("challenge/debug.log", "log3"),
-                file("challenge/notes.txt", "txt"),
-                file("challenge/data1.txt", "short1"),
-                file("challenge/data2.txt", "short2"),
-                file("challenge/data10.txt", "long"),
+                file("challenge/app.log", "log1\n"),
+                file("challenge/error.log", "log2\n"),
+                file("challenge/debug.log", "log3\n"),
+                file("challenge/notes.txt", "txt\n"),
+                file("challenge/data1.txt", "short1\n"),
+                file("challenge/data2.txt", "short2\n"),
+                file("challenge/data10.txt", "long\n"),
                 file("challenge/report_a.csv", "a\n"),
                 file("challenge/report_b.csv", "b\n"),
                 file("challenge/report_c.csv", "c\n"),
@@ -323,7 +324,7 @@ pub const SECTION: Section = Section {
                 cp report_[ab].csv selected_reports/
                 shellgame submit "$(ls logs | wc -l),$(ls short_data | wc -l),$(ls selected_reports | wc -l)"
             "#,
-            success: "Výborně! Dokončili jste Sekci 7: jeden vzor nahradí dlouhý seznam jmen a 'ls' vám předem ukáže, co vybere.",
+            success: "Výborně! Dokončili jste sekci 7: jeden vzor nahradí dlouhý seznam jmen a 'ls' vám předem ukáže, co vybere.",
             ..LEVEL
         },
     ],

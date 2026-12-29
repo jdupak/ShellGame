@@ -45,7 +45,7 @@ pub const SECTION: Section = Section {
         cat seznam.txt | wc -l
         ```
 
-        Má-li text nebo název souboru mezery, uzavřete každou takovou část zvlášť:
+        Má-li text nebo název souboru mezery, uzavřete každou takovou část zvlášť do uvozovek:
 
         ```bash
         echo "Ahoj svete" > "muj pozdrav.txt"
@@ -53,7 +53,7 @@ pub const SECTION: Section = Section {
 
         ---
 
-        # Klávesnicový vstup a stav příkazu
+        ### Klávesnicový vstup a stav příkazu
 
         `cat > soubor` čte řádky z klávesnice. **Ctrl+D** oznámí EOF, tedy konec vstupu,
         a `cat` řádně skončí. **Ctrl+C** je interrupt: běžící příkaz přeruší.
@@ -68,7 +68,7 @@ pub const SECTION: Section = Section {
         ### Co se naučíte
 
         - ukládat a přidávat výstup pomocí `>` a `>>`
-        - správně citovat víceslovný text i názvy souborů
+        - uzavírat víceslovný text i názvy souborů do uvozovek
         - zapisovat interaktivní vstup přes `cat` a ukončit jej pomocí EOF
         - propojovat příkazy pomocí `|`
         - filtrovat a zpracovávat text přes `grep`, `head`, `tail`, `wc`, `sort` a `uniq`
@@ -120,7 +120,8 @@ pub const SECTION: Section = Section {
                 pomocí příkazu `echo`.
 
                 ### Příkazy
-                - `echo "Text" >> soubor`
+                - `echo "Text"` - vypíše zadaný text na obrazovku
+                - `echo "Text" >> soubor` - připojí ho na konec souboru
 
                 ### Odevzdání
                 Po přidání textu spusťte:
@@ -143,7 +144,7 @@ pub const SECTION: Section = Section {
                     Zaznam 1
                     Konec logu
                 "#)
-                    .msg("Soubor musí zachovat původní obsah a přidat nový řádek přesně na konec. Zmizely-li původní řádky, použili jste jednoduchou šipku '>', která soubor přepíše; připojení zajistí až zdvojená šipka. Původní stav vrátí 'shellgame reset'.")
+                    .msg("Soubor si musí zachovat původní obsah a nový řádek musí být přesně na jeho konci. Zmizely-li původní řádky, použili jste jednoduchou šipku '>', která soubor přepíše; připojení zajistí až zdvojená šipka. Původní stav vrátí 'shellgame reset'.")
                     .missing("Soubor log.txt chybí. Původní stav vrátí 'shellgame reset'."),
             ],
             solution: r#"
@@ -314,7 +315,7 @@ pub const SECTION: Section = Section {
             ])
                 .format("Formát: slovo_z_prvního_řádku,slovo_z_posledního_řádku (např. AHOJ,SVET)"),
             solution: r#"shellgame submit "$(head -n 1 long_file.txt | cut -d' ' -f1),$(tail -n 1 long_file.txt | cut -d' ' -f1)""#,
-            success: "Správně! Head a tail jsou skvělé pro rychlý náhled do souborů.",
+            success: "Správně! Příkazy head a tail jsou skvělé pro rychlý náhled do souborů.",
             ..LEVEL
         },
         Level {
@@ -408,7 +409,7 @@ pub const SECTION: Section = Section {
                     ("3", "Spočítali jste jen jména, která přišla jedinkrát (to dělá uniq -u). Hledáme počet všech různých jmen."),
                 ]),
             solution: r#"shellgame submit "$(sort visitors.txt | uniq | wc -l)""#,
-            success: "Správně! Sort | uniq je klasická kombinace pro práci s daty.",
+            success: "Správně! Kombinace 'sort | uniq' je klasika pro práci s daty.",
             ..LEVEL
         },
         Level {
@@ -433,7 +434,7 @@ pub const SECTION: Section = Section {
                 "Počet položek zjistíte příkazem 'ls | wc -l'.",
             ],
             start: "challenge",
-            setup: &[clean("challenge"), file("challenge/sample1.txt", "sample"), file("challenge/sample2.txt", "sample")],
+            setup: &[clean("challenge"), file("challenge/sample1.txt", "sample\n"), file("challenge/sample2.txt", "sample\n")],
             answer: int(3)
                 .mistakes(&[("2", "Dvě položky tu byly před vytvořením message.txt a dva řádky má i samotný message.txt. Spočítejte znovu všechny položky adresáře.")])
                 .error("Počet položek není správný. Vypište si adresář pomocí 'ls': není v něm soubor, který jste vytvořili navíc? Smažte ho, nebo začněte znovu po 'shellgame reset'. Přepínače jako '-l' nebo '-a' přidávají do výpisu další řádky."),
@@ -549,7 +550,7 @@ pub const SECTION: Section = Section {
                 false || echo "stav: neuspech" >> status.txt
                 shellgame submit
             "#,
-            success: "Výborně! Dokončili jste Sekci 9 a umíte reagovat na stav příkazu.",
+            success: "Výborně! Dokončili jste sekci 9 a umíte reagovat na stav příkazu.",
             ..LEVEL
         },
     ],

@@ -157,7 +157,8 @@ mod tests {
     #[test]
     fn mentions_of_levels_and_sections_match_their_position() {
         let mentions = |text: &str| -> Vec<usize> {
-            let found = ["level-", "Sekce ", "Sekci "]
+            let text = text.to_lowercase();
+            let found = ["level-", "sekce ", "sekci "]
                 .iter()
                 .flat_map(|prefix| text.match_indices(prefix).map(|(at, _)| at + prefix.len()));
             found

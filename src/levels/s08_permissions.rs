@@ -28,7 +28,7 @@ pub const SECTION: Section = Section {
         ### Proč je to důležité?
 
         ### Bezpečnost systému
-        - **Hesla**: Soubor `/etc/shadow` obsahuje hesla - smí ho číst jen root!
+        - **Hesla**: Soubor `/etc/shadow` obsahuje otisky (hashe) hesel - běžný uživatel ho číst nesmí
         - **Konfigurace**: Webový server nesmí měnit vlastní konfiguraci (jen číst)
         - **Sdílení**: Spolužáci nevidí vaše soukromé soubory v domovském adresáři
 
@@ -60,7 +60,7 @@ pub const SECTION: Section = Section {
         ### Tři skupiny uživatelů
         ```
         u (user)   → Vlastník souboru (vy)
-        g (group)  → Členové skupiny vlastníka
+        g (group)  → Členové skupiny souboru
         o (other)  → Všichni ostatní
         ```
 
@@ -113,8 +113,8 @@ pub const SECTION: Section = Section {
             ],
             start: "executables",
             setup: &[
-                file("executables/test.sh", "#!/bin/bash").mode(0o654),
-                file("executables/data.sh", "#!/bin/bash").mode(0o645),
+                file("executables/test.sh", "#!/bin/bash\n").mode(0o654),
+                file("executables/data.sh", "#!/bin/bash\n").mode(0o645),
                 file("executables/script.sh", r#"
                     #!/bin/bash
                     echo Hi
@@ -143,7 +143,7 @@ pub const SECTION: Section = Section {
                 4. Nyní funguje: `./muj_skript.sh` ✓
 
                 ### Úkol
-                Soubor `run_me.sh` nejde spustit. Přidejte mu právo pro spuštění pro vlastníka (`u`).
+                Soubor `run_me.sh` nejde spustit. Přidejte jeho vlastníkovi (`u`) právo spuštění.
 
                 ### Příkazy
                 - `chmod u+x <soubor>`: Přidá právo spuštění (execute) vlastníkovi (u = user)
@@ -178,7 +178,7 @@ pub const SECTION: Section = Section {
         Level {
             title: "Odebrání práva zápisu",
             text: r#"
-                Někdy chcete zabránit nechtěnému přepsání souboru. Můžete mu odebrat právo pro zápis (`w`).
+                Někdy chcete zabránit nechtěnému přepsání souboru. Můžete mu odebrat právo zápisu (`w`).
 
                 ### Úkol
                 Odeberte souboru `config.readonly` právo zápisu pro všechny: vlastníka, skupinu i ostatní.
@@ -198,7 +198,7 @@ pub const SECTION: Section = Section {
                 "Spusťte 'chmod a-w config.readonly'.",
             ],
             start: "permissions",
-            setup: &[file("permissions/config.readonly", "Do not touch").mode(0o644)],
+            setup: &[file("permissions/config.readonly", "Do not touch\n").mode(0o644)],
             check: &[
                 mode_lacks("permissions/config.readonly", 0o222)
                     .msg("Někde právo zápisu zůstalo. V 'ls -l config.readonly' projděte všechny tři trojice po řadě: 'w' nesmí být ani u vlastníka, ani u skupiny, ani u ostatních."),
@@ -219,7 +219,7 @@ pub const SECTION: Section = Section {
                 - 1 = execute (x)
 
                 Součet dává kombinaci (např. 7 = 4+2+1 = rwx, 5 = 4+1 = r-x).
-                Zadávají se tři čísla: pro vlastníka, skupinu a ostatní.
+                Zadávají se tři číslice: pro vlastníka, skupinu a ostatní.
                 Např. `755` znamená `rwx` pro vlastníka, `r-x` pro skupinu, `r-x` pro ostatní.
 
                 ### Úkol
@@ -270,7 +270,7 @@ pub const SECTION: Section = Section {
                 3. `shared.txt` - nastavte oprávnění **644** (rw-r--r--)
                 4. `team.txt` - přidejte skupině právo čtení, ostatní práva neměňte
 
-                ### Shrnutí příkazů Sekce 8
+                ### Shrnutí příkazů sekce 8
                 ```
                 ls -l            → Zobrazí oprávnění
                 chmod u+x soubor → Přidá vlastníkovi právo spuštění
@@ -309,7 +309,8 @@ pub const SECTION: Section = Section {
                 mode_has("challenge/script.sh", 0o100).msg("Vlastník stále nemůže spustit script.sh."),
                 mode_lacks("challenge/secret.txt", 0o222).msg("secret.txt má stále alespoň jedno právo zápisu."),
                 mode_is("challenge/shared.txt", 0o644).msg("shared.txt nemá přesně oprávnění rw-r--r--."),
-                mode_is("challenge/team.txt", 0o640).msg("team.txt nemá právo čtení pro skupinu při zachování ostatních práv."),
+                mode_has("challenge/team.txt", 0o040).msg("Skupina stále nemůže číst team.txt."),
+                mode_is("challenge/team.txt", 0o640).msg("Skupina už team.txt číst může, ale změnila se i jiná práva. Na začátku měl soubor -rw------- a přibýt mělo jen čtení pro skupinu."),
             ],
             solution: r#"
                 chmod u+x script.sh
@@ -390,7 +391,7 @@ pub const SECTION: Section = Section {
                 Hlášku, kterou shell vypíše, čtěte pozorně: právě ona je odpovědí, ne překážkou.
 
                 1. Příkazem `chmod a-x ..` odeberte všem právo průchodu nadřazeným adresářem.
-                2. Zkuste `cd ..` a porovnejte výsledek se svou předpovědí.
+                2. Zkuste `ls ..` a potom `cd ..`; výsledek porovnejte se svou předpovědí.
                 3. Příkazem `chmod u+x ..` vraťte průchod jen vlastníkovi.
                 4. Zopakujte `cd ..`, nyní musí uspět.
 
@@ -419,11 +420,12 @@ pub const SECTION: Section = Section {
             ],
             solution: r#"
                 chmod a-x ..
+                ls ..
                 chmod u+x ..
                 cd ..
                 shellgame submit
             "#,
-            success: "Výborně! Dokončili jste Sekci 8 a rozumíte právům souborů i adresářů.",
+            success: "Výborně! Dokončili jste sekci 8 a rozumíte právům souborů i adresářů.",
             ..LEVEL
         },
     ],

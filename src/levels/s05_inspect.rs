@@ -22,7 +22,7 @@ use crate::game::*;
 pub const SECTION: Section = Section {
     title: "Zkoumání souborů",
     intro: r#"
-        V této sekci se naučíte, jak zjistit více informací o souborech, než jen jejich název.
+        V této sekci se naučíte, jak zjistit o souborech více informací než jen jejich název.
 
         ### Proč je to důležité?
 
@@ -32,10 +32,10 @@ pub const SECTION: Section = Section {
         Nejde však o antivirovou ani úplnou bezpečnostní kontrolu.
 
         #### Praktická práce
-        - **Vývojář**: "Proč mi nefunguje import? Ten soubor vypadá prázdný..." → `ls -l` ukáže, že má 0 bajtů
-        - **Admin**: "Který log zabírá místo na disku?" → `ls -lh` ukáže velikosti čitelně
-        - **Admin**: "Kde je chyba v dlouhém logu?" → `less` umožní soubor procházet a prohledávat
-        - **Student**: "Je tohle textový soubor nebo binární?" → `file` řekne přesný typ
+        - **Vývojář**: „Proč mi nefunguje import? Ten soubor vypadá prázdný...“ → `ls -l` ukáže, že má 0 bajtů
+        - **Admin**: „Který log zabírá místo na disku?“ → `ls -lh` ukáže velikosti čitelně
+        - **Admin**: „Kde je chyba v dlouhém logu?“ → `less` umožní soubor procházet a prohledávat
+        - **Student**: „Je tohle textový soubor, nebo binární?“ → `file` řekne přesný typ
 
         ### Výstup `ls -l` vysvětlen
         ```
@@ -79,8 +79,9 @@ pub const SECTION: Section = Section {
                 Zjistěte přesnou velikost souboru v bajtech.
 
                 Příkaz `ls -l` (long listing) zobrazí podrobné informace o souborech včetně jejich
-                velikosti v bajtech (5. sloupec). Přepínač `-h` ji zaokrouhlí a zapíše s příponou
-                `K`, `M` nebo `G` (kilobajty, megabajty, gigabajty), takže přesný počet bajtů s ním neuvidíte.
+                velikosti v bajtech (5. sloupec). Přepínač `-h` větší velikosti zaokrouhlí nahoru
+                a zapíše s příponou `K`, `M` nebo `G` (kilobajty, megabajty, gigabajty), takže u nich přesný počet
+                bajtů neuvidíte.
 
                 ### Příkazy
                 - `ls -l` (zobrazí detaily; velikost je v pátém sloupci)
@@ -179,7 +180,7 @@ pub const SECTION: Section = Section {
             ],
             start: "types",
             setup: &[
-                file("types/file1", "This is a text file."),
+                file("types/file1", "This is a text file.\n"),
                 binary("types/file2", b"\x00\x01\x02\x03"),
                 binary("types/file3", JPEG),
             ],
@@ -237,7 +238,7 @@ pub const SECTION: Section = Section {
                 write(root, "logs/server.log", server_log("CRITICAL: System failure detected - Code 42"))
             })],
             answer: int(42)
-                .mistakes(&[("137", "137 je číslo řádku, ne kód na konci. Přečtěte celý CRITICAL řádek.")])
+                .mistakes(&[("137", "137 je číslo řádku, ne kód na konci. Přečtěte celý řádek s textem CRITICAL.")])
                 .error("Tohle není správný kód. Najděte řádek s 'CRITICAL' a přečtěte číslo na konci."),
             solution: r#"shellgame submit "$(grep CRITICAL server.log | grep -o '[0-9]*$')""#,
             success: "Správně! 'less' usnadňuje hledání ve velkých souborech: '/' hledá, 'n' skočí na další výskyt a 'q' ho ukončí.",
@@ -330,15 +331,16 @@ pub const SECTION: Section = Section {
                 ### Cíl
                 Rozpoznejte skript v Pythonu mezi různými typy souborů.
 
-                Příkaz `file` dokáže podle obsahu spolehlivě rozpoznat skript v Pythonu bez ohledu na jeho název.
+                Příkaz `file` často pozná skript v Pythonu podle obsahu, hlavně podle prvního řádku `#!` (shebang),
+                bez ohledu na jeho název.
                 Popis `Python script` ale neříká, zda má soubor právo ke spuštění (`x`) — typ zjišťuje `file`,
                 kdežto oprávnění zobrazuje `ls -l` a mění `chmod` (tomu se věnuje sekce „Oprávnění“).
 
                 ### 💡 Pozor na slovo `executable`
                 U skriptu vypíše `file` například `Python script, ASCII text executable`. Slovo `executable`
-                tu znamená jen to, že soubor začíná řádkem `#!` (shebang), který říká, jakým programem se má
-                skript spustit. O oprávněních nic neříká: když spustíte `ls -l`, uvidíte, že žádný soubor
-                v tomto adresáři právo `x` nemá.
+                tu znamená jen to, že `file` považuje soubor za skript, například podle řádku `#!`, který říká,
+                jakým programem se má skript spustit. O oprávněních nic neříká: když spustíte `ls -l`, uvidíte,
+                že žádný soubor v tomto adresáři právo `x` nemá.
 
                 ### Příkazy
                 - `file *` (vypíše typy všech souborů v aktuálním adresáři)
@@ -359,7 +361,7 @@ pub const SECTION: Section = Section {
             ],
             start: "bin",
             setup: &[
-                file("bin/readme.txt", "Just text."),
+                file("bin/readme.txt", "Just text.\n"),
                 file("bin/run.sh", r#"
                     #!/bin/bash
                     echo hello
@@ -379,11 +381,11 @@ pub const SECTION: Section = Section {
                 ])
                 .error("To není skript v Pythonu. Rozhoduje přesný popis z 'file *', ne přípona názvu."),
             solution: r#"shellgame submit "$(file * | grep 'Python script' | cut -d: -f1)""#,
-            success: "Správně! 'file' určí typ souboru podle obsahu; slovo 'executable' znamená jen řádek '#!', právo ke spuštění ukáže až 'ls -l'.",
+            success: "Správně! 'file' určí typ souboru podle obsahu; slovo 'executable' znamená jen to, že jde o skript, právo ke spuštění ukáže až 'ls -l'.",
             ..LEVEL
         },
         Level {
-            title: "Souhrn Sekce 5",
+            title: "Souhrn sekce 5",
             text: r#"
                 ### Výzva: Detektiv souborů
 
@@ -402,11 +404,13 @@ pub const SECTION: Section = Section {
 
                 Skript počítejte samostatně, i když jeho popis také obsahuje `ASCII text`.
 
-                ### Shrnutí příkazů Sekce 5
+                ### Shrnutí příkazů sekce 5
                 ```
-                file soubor     → Zjistí typ souboru
-                file *          → Typy všech souborů
-                file -b soubor  → Jen typ bez názvu
+                ls -l          → Velikost v bajtech (5. sloupec)
+                ls -lh         → Velikost čitelně, zaokrouhlená
+                less soubor    → Prohlížení; / hledá, n další výskyt, q ukončí
+                file soubor    → Zjistí typ souboru
+                file *         → Typy všech souborů
                 ```
 
                 ### Odevzdání
@@ -439,7 +443,7 @@ pub const SECTION: Section = Section {
             ])
                 .format("Formát: počet_textových,počet_obrázků,název_skriptu"),
             solution: r#"shellgame submit "$(file -b * | grep -c '^ASCII text'),$(file -b * | grep -c image),$(file * | grep 'Python script' | cut -d: -f1)""#,
-            success: "Skvělá detektivní práce! Dokončili jste Sekci 5. Příponám se už nedáte zmást!",
+            success: "Skvělá detektivní práce! Dokončili jste sekci 5. Příponám se už nedáte zmást!",
             ..LEVEL
         },
     ],

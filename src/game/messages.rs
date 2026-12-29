@@ -8,15 +8,15 @@ pub const INCORRECT: &str = "Nesprávně.";
 pub const WRONG_DIRECTORY: &str =
     "Nejste v cílovém adresáři. Dokončete přesun podle zadání a ověřte svou polohu příkazem 'pwd'.";
 pub const NOT_AT_HOME: &str = "Nejste doma. Jste v: {}";
-pub const FILE_NOT_EXISTS: &str = "Soubor '{}' neexistuje";
-pub const FILE_STILL_EXISTS: &str = "Soubor '{}' stále existuje";
-pub const DIR_NOT_EXISTS: &str = "Adresář '{}' neexistuje";
-pub const FILE_CONTENT_MISMATCH: &str = "Obsah souboru neodpovídá očekávání";
+pub const FILE_NOT_EXISTS: &str = "Soubor '{}' neexistuje.";
+pub const FILE_STILL_EXISTS: &str = "Soubor '{}' stále existuje.";
+pub const DIR_NOT_EXISTS: &str = "Adresář '{}' neexistuje.";
+pub const FILE_CONTENT_MISMATCH: &str = "Obsah souboru neodpovídá očekávání.";
 pub const FILE_READ_ERROR: &str =
     "Nelze přečíst soubor: {}. Obnovte level příkazem 'shellgame reset'.";
 pub const FILESYSTEM_ERROR: &str = "Chyba při práci se soubory: {}";
 pub const COPY_SOURCE_MISSING: &str =
-    "Zdrojový soubor '{}' chybí (možná jste ho přesunuli místo zkopírování?).";
+    "Zdroj '{}' chybí (možná jste ho přesunuli místo zkopírování?).";
 pub const DEST_MISSING: &str = "Cílový soubor '{}' neexistuje.";
 pub const COPY_CONTENT_MISMATCH: &str = "Obsah zkopírovaného souboru neodpovídá originálu.";
 pub const MOVE_SOURCE_EXISTS: &str =

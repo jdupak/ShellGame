@@ -246,7 +246,7 @@ pub const SECTION: Section = Section {
                 - `>` - uloží výsledek
 
                 ### Úkol
-                Vytvořte `python_files.txt` se seřazenými cestami nalezených souborů, jednou na řádek,
+                Vytvořte `python_files.txt` se seřazenými cestami nalezených souborů, každou na vlastním řádku,
                 tak jak je vypíše `find` spuštěný na adresář `src_code` (cesty tedy začínají `src_code/`).
 
                 ### Odevzdání
@@ -295,7 +295,7 @@ pub const SECTION: Section = Section {
                 V `level-11/final`:
 
                 1. Najděte **všechny soubory** s příponou `.sh` rekurzivně pomocí `find`.
-                2. Jeden z nich obsahuje tajný kód — najděte ho pomocí `grep`.
+                2. Jeden z nich obsahuje tajný kód na řádku se slovem `SECRET` — najděte ho pomocí `grep`.
                 3. Skript s kódem zkopírujte do `found/secret.txt`.
                 4. Spočítejte soubory `.sh`. Kopie má příponu `.txt`, takže se do počtu nezapočítá.
 

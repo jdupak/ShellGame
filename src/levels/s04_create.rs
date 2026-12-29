@@ -44,7 +44,7 @@ pub const SECTION: Section = Section {
         $ mkdir a/b/c
         mkdir: cannot create directory 'a/b/c': No such file or directory
         ```
-        ❌ **Chyba**: nadřazené složky `a` ani `b` ještě neexistují.
+        ❌ **Chyba**: nadřazené adresáře `a` ani `b` ještě neexistují.
 
         S přepínačem **`-p`** (parents) vytvoří `mkdir` celou cestu najednou:
 
@@ -145,7 +145,7 @@ pub const SECTION: Section = Section {
                 Přepínač `-p` (parents) vytvoří celou cestu včetně chybějících rodičovských adresářů.
 
                 ### Příkazy
-                - `mkdir -p <cesta>` (vytvoří adresář včetně všech chybějících nadřazených složek)
+                - `mkdir -p <cesta>` (vytvoří adresář včetně všech chybějících nadřazených adresářů)
 
                 ### Úkol
                 Vytvořte strukturu adresářů `projekt/src/tests`.
@@ -184,7 +184,8 @@ pub const SECTION: Section = Section {
                 ### ⚠️ Důležité varování
                 Příkaz `rm` nepřesouvá soubory do koše jako grafické prostředí — maže je okamžitě a nevratně.
                 - `rm -i <soubor>` se před smazáním zeptá na potvrzení.
-                - Před hromadným mazáním (např. `rm *.log`) si obsah zkontrolujte pomocí `ls *.log`.
+                - Před hromadným mazáním, např. `rm *.log` (všechny soubory s příponou `.log`), si pomocí `ls *.log`
+                  zkontrolujte, které soubory se smažou.
 
                 ### Úkol
                 Smažte soubor `stary_log.txt`, který se nachází v aktuálním adresáři.
@@ -199,7 +200,7 @@ pub const SECTION: Section = Section {
                 "Použijte 'rm stary_log.txt' a spusťte 'shellgame submit'.",
             ],
             start: "cleanup",
-            setup: &[file("cleanup/stary_log.txt", "old data")],
+            setup: &[file("cleanup/stary_log.txt", "stará data\n")],
             check: &[
                 no_file("cleanup/stary_log.txt")
                     .msg("Soubor stary_log.txt tu pořád je. Zkontrolujte pomocí 'ls', že mažete ve správném adresáři a že jste název napsali bez překlepu."),
@@ -222,7 +223,7 @@ pub const SECTION: Section = Section {
                 - `rm -r <adresář>` (recursive — rekurzivně smaže adresář i s obsahem)
 
                 ### Úkol
-                Smažte adresář `temp`, který obsahuje nějaké dočasné soubory.
+                Smažte adresář `temp`, který obsahuje dočasný soubor.
 
                 ### Odevzdání
                 Až bude adresář smazaný, spusťte:
@@ -234,7 +235,7 @@ pub const SECTION: Section = Section {
                 "Použijte 'rm -r temp' pro smazání adresáře včetně obsahu a spusťte 'shellgame submit'.",
             ],
             start: "cleanup",
-            setup: &[file("cleanup/temp/junk.txt", "junk")],
+            setup: &[file("cleanup/temp/junk.txt", "junk\n")],
             check: &[
                 no_file("cleanup/temp")
                     .msg("Zadaný adresář tu pořád je. Pokud rmdir skončil hláškou 'Directory not empty', pracoval přesně podle očekávání: umí odstranit jen prázdný adresář a nesmí se dotknout obsahu. Adresář s obsahem proto smažte až rekurzivní variantou příkazu rm."),
@@ -314,13 +315,13 @@ pub const SECTION: Section = Section {
                 file("mess/error.log", ""),
                 file("mess/temp.dat", ""),
                 file("mess/junk.tmp", ""),
-                file("mess/keep_me.txt", "important"),
+                file("mess/keep_me.txt", "important\n"),
             ],
             check: &[
                 no_file("mess/error.log").msg("Soubor error.log stále existuje. Smažte ho příkazem 'rm'."),
                 no_file("mess/temp.dat").msg("Soubor temp.dat stále existuje. Smažte ho příkazem 'rm'."),
                 no_file("mess/junk.tmp").msg("Soubor junk.tmp stále existuje. Smažte ho příkazem 'rm'."),
-                content_is("mess/keep_me.txt", "important")
+                content_is("mess/keep_me.txt", "important\n")
                     .msg("Soubor keep_me.txt se změnil, a ten měl zůstat netknutý. Level obnovíte příkazem 'shellgame reset'.")
                     .missing("Soubor keep_me.txt zmizel, a ten měl zůstat. Typickou příčinou je příliš široký argument jako 'rm *', který smaže všechno v adresáři. Příště si nejdřív vypište, co by takový příkaz zasáhl. Level obnovíte příkazem 'shellgame reset'."),
             ],
@@ -332,7 +333,7 @@ pub const SECTION: Section = Section {
             ..LEVEL
         },
         Level {
-            title: "Souhrn Sekce 4",
+            title: "Souhrn sekce 4",
             text: r#"
                 ### Výzva: Stavitel souborového systému
 
@@ -346,7 +347,7 @@ pub const SECTION: Section = Section {
                 3. Smažte existující soubor `delete_me.txt`
                 4. Smažte existující prázdný adresář `empty_dir`
 
-                ### Shrnutí příkazů Sekce 4
+                ### Shrnutí příkazů sekce 4
                 ```
                 mkdir adresar       → Nový adresář
                 mkdir -p a/b/c      → Celá cesta najednou
@@ -361,7 +362,7 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Rozdělte úkol na výsledky: dva adresáře a jeden soubor vytvořit, dvě existující položky odstranit.",
-                "Vnořené adresáře vytvoří 'mkdir -p'; prázdný soubor 'touch'. Soubor a prázdný adresář se mažou různými příkazy.",
+                "Zanořené adresáře vytvoří 'mkdir -p'; prázdný soubor 'touch'. Soubor a prázdný adresář se mažou různými příkazy.",
                 "Použijte 'mkdir -p myproject/src myproject/docs', 'touch myproject/README.md', 'rm delete_me.txt' a 'rmdir empty_dir'.",
             ],
             start: "challenge",
@@ -380,7 +381,7 @@ pub const SECTION: Section = Section {
                 rmdir empty_dir
                 shellgame submit
             "#,
-            success: "Brilantní! Dokončili jste Sekci 4. Umíte vytvářet i bourat!",
+            success: "Brilantní! Dokončili jste sekci 4. Umíte vytvářet i bourat!",
             ..LEVEL
         },
     ],

@@ -27,7 +27,7 @@ pub const SECTION: Section = Section {
         V této sekci se naučíte manipulovat se soubory a adresáři - vytvářet jejich kopie a přesouvat je na jiná místa.
 
         ### Proč je to důležité?
-        „Před úpravou konfigurace si udělej zálohu.“ — rada, kterou uslyšíte všude,
+        „Před úpravou konfigurace si udělej zálohu.“ — rada, kterou uslyšíte všude
         a která se v terminálu vejde do jednoho příkazu.
 
         `cp` a `mv` jsou zároveň první příkazy, které doopravdy přepisují vaše data.
@@ -99,7 +99,7 @@ pub const SECTION: Section = Section {
                 "Použijte 'cp dulezite.txt dulezite.bak'.",
             ],
             start: "copying",
-            setup: &[clean("copying/dulezite.bak"), file("copying/dulezite.txt", "Very important data.")],
+            setup: &[clean("copying/dulezite.bak"), file("copying/dulezite.txt", "Very important data.\n")],
             check: &[same("copying/dulezite.txt", "copying/dulezite.bak")],
             solution: r#"
                 cp dulezite.txt dulezite.bak
@@ -130,7 +130,7 @@ pub const SECTION: Section = Section {
                 "Spusťte 'cp -r projekt projekt_zaloha'.",
             ],
             start: "copying",
-            setup: &[clean("copying/projekt_zaloha"), file("copying/projekt/main.py", "print('hello')")],
+            setup: &[clean("copying/projekt_zaloha"), file("copying/projekt/main.py", "print('hello')\n")],
             check: &[
                 same("copying/projekt", "copying/projekt_zaloha")
                     .msg("'projekt_zaloha' není přesná kopie adresáře 'projekt'. Když cíl už existuje, 'cp -r' vloží kopii dovnitř něj; podívejte se pomocí 'ls projekt_zaloha'. Začněte znovu po 'shellgame reset' a kopírujte jen jednou.")
@@ -165,7 +165,7 @@ pub const SECTION: Section = Section {
                 "Spusťte 'mv spatne_jmeno.txt spravne_jmeno.txt'.",
             ],
             start: "moving",
-            setup: &[clean("moving/spravne_jmeno.txt"), file("moving/spatne_jmeno.txt", "content")],
+            setup: &[clean("moving/spravne_jmeno.txt"), file("moving/spatne_jmeno.txt", "content\n")],
             check: &[moved("moving/spatne_jmeno.txt", "moving/spravne_jmeno.txt")],
             solution: r#"
                 mv spatne_jmeno.txt spravne_jmeno.txt
@@ -200,7 +200,7 @@ pub const SECTION: Section = Section {
                 "Spusťte 'mv report.pdf dokumenty/'. Lomítko na konci značí adresář.",
             ],
             start: "moving",
-            setup: &[clean("moving/dokumenty/report.pdf"), dir("moving/dokumenty"), file("moving/report.pdf", "report data")],
+            setup: &[clean("moving/dokumenty/report.pdf"), dir("moving/dokumenty"), file("moving/report.pdf", "report data\n")],
             check: &[
                 moved("moving/report.pdf", "moving/dokumenty/report.pdf")
                     .msg("report.pdf je stále na původním místě. Kopie originál ponechává, přesun ho odtud odebere.")
@@ -225,7 +225,7 @@ pub const SECTION: Section = Section {
                 - `mv <adresář> <cílový_adresář>/`
 
                 ### Odevzdání
-                Až bude `projekt` uvnitř `archiv`, spusťte:
+                Až bude `projekt` uvnitř adresáře `archiv`, spusťte:
                 `shellgame submit`
             "#,
             hints: &[
@@ -238,13 +238,13 @@ pub const SECTION: Section = Section {
                 clean("moving/projekt"),
                 clean("moving/archiv"),
                 dir("moving/archiv"),
-                file("moving/projekt/data/file.txt", "content"),
+                file("moving/projekt/data/file.txt", "content\n"),
             ],
             check: &[
                 moved("moving/projekt", "moving/archiv/projekt")
                     .msg("Adresář projekt je stále na původním místě. Přesunout se má celý, ne jen jeho obsah nebo kopie. Začít znovu můžete příkazem 'shellgame reset'.")
                     .missing("Projekt z původního místa zmizel, ale v archivu není. Když cílový adresář neexistuje, 'mv' zdroj jen přejmenuje - porovnejte 'ls' a 'ls archiv/'."),
-                content_is("moving/archiv/projekt/data/file.txt", "content").msg("Přesunutý adresář nemá původní obsah."),
+                content_is("moving/archiv/projekt/data/file.txt", "content\n").msg("Přesunutý adresář nemá původní obsah."),
             ],
             solution: r#"
                 mv projekt archiv/
@@ -281,9 +281,9 @@ pub const SECTION: Section = Section {
             setup: &[
                 clean("organize/logs"),
                 dir("organize/logs"),
-                file("organize/app.log", "log1"),
-                file("organize/error.log", "log2"),
-                file("organize/other.txt", "keep me"),
+                file("organize/app.log", "log1\n"),
+                file("organize/error.log", "log2\n"),
+                file("organize/other.txt", "keep me\n"),
             ],
             check: &[
                 moved("organize/app.log", "organize/logs/app.log"),
@@ -399,7 +399,7 @@ pub const SECTION: Section = Section {
                 mv misplaced.log logs/
                 shellgame submit
             "#,
-            success: "Výborně! Dokončili jste Sekci 6 — kopírování, přesun i přejmenování máte pod kontrolou.",
+            success: "Výborně! Dokončili jste sekci 6 — kopírování, přesun i přejmenování máte pod kontrolou.",
             ..LEVEL
         },
     ],

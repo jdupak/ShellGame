@@ -33,7 +33,7 @@ pub const SECTION: Section = Section {
         Dokud o nich nevíte, vypadá adresář prázdně — i když prázdný není.
 
         ### Proč existují skryté soubory?
-        V Linuxu soubory začínající tečkou (`.`) jsou "skryté" - nezobrazí se při běžném `ls`.
+        V Linuxu soubory začínající tečkou (`.`) jsou „skryté“ — nezobrazí se při běžném `ls`.
         Používají se pro konfigurační soubory, které nechcete mít na očích při běžné práci.
 
         ### Běžné skryté soubory
@@ -121,7 +121,7 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Skryté soubory začínají tečkou. Jak je zobrazíte pomocí ls?",
-                "Příkaz 'cat' funguje i na skryté soubory - stačí zadat správný název včetně tečky.",
+                "Příkaz 'cat' funguje i na skryté soubory — stačí zadat správný název včetně tečky.",
                 "Zkuste: cat .secret_config",
             ],
             setup: &[file(".secret_config", "mode=stealth\n")],
@@ -148,7 +148,7 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Jak byste vstoupili do běžného adresáře? Stejně to funguje i se skrytými.",
-                "Skrytý adresář .vault - jak se do něj dostanete pomocí cd?",
+                "Skrytý adresář .vault — jak se do něj dostanete pomocí cd?",
                 "Jděte do .vault pomocí 'cd .vault', pak přečtěte key.txt.",
             ],
             start: "hub",
@@ -169,7 +169,7 @@ pub const SECTION: Section = Section {
                 Identifikujte skrytý soubor podle přípony.
 
                 ### Úkol
-                V adresáři `level-3/backup` je několik skrytých souborů.
+                V adresáři `level-3/backup` jsou dva skryté soubory.
                 Najděte ten, který má příponu `.bak` (záloha).
                 Odevzdejte jeho celý název.
 
@@ -194,7 +194,7 @@ pub const SECTION: Section = Section {
             ..LEVEL
         },
         Level {
-            title: "Souhrn Sekce 3",
+            title: "Souhrn sekce 3",
             text: r#"
                 ### Výzva: Mistři skrytých souborů
 
@@ -206,9 +206,9 @@ pub const SECTION: Section = Section {
                 1. Pomocí `ls -la` spočítejte **skryté adresáře** (název začíná tečkou, řádek znakem `d`; bez `.` a `..`)
                 2. Najděte skrytý soubor `.secret_code`
                 3. Přečtěte jeho obsah
-                4. Odevzdejte dvojici ve schématu `POČET,KÓD`
+                4. Odevzdejte dvojici ve formátu `POČET,KÓD`
 
-                ### Shrnutí příkazů Sekce 3
+                ### Shrnutí příkazů sekce 3
                 ```
                 ls -a         → Zobrazí vše včetně skrytých
                 ls -la        → Přidá podrobnosti; adresář má na začátku řádku d
@@ -231,9 +231,9 @@ pub const SECTION: Section = Section {
                 dir("final_test/.hidden_dir2"),
                 dir("final_test/visible_dir"),
                 file("final_test/.secret_code", "hidden_master\n"),
-                file("final_test/.config", "not this one\n"),
+                file("final_test/.config", "Tohle není ono.\n"),
                 file("final_test/.notes", "Poznámky nejsou adresář.\n"),
-                file("final_test/readme.txt", "Look for hidden items!\n"),
+                file("final_test/readme.txt", "Hledejte skryté položky!\n"),
             ],
             answer: parts(",", &[
                 int(2)
@@ -241,12 +241,12 @@ pub const SECTION: Section = Section {
                     .error("Počet skrytých adresářů není správný. V 'ls -la' sledujte první znak řádku a název."),
                 exact("hidden_master")
                     .nocase()
-                    .mistakes(&[("not this one", "To je obsah .config, ne .secret_code.")])
+                    .mistakes(&[("Tohle není ono.", "To je obsah .config, ne .secret_code.")])
                     .error("Kód není správný. Přečtěte .secret_code."),
             ])
                 .format("Formát odpovědi je: POČET,KÓD"),
             solution: r#"shellgame submit "$(ls -la | grep -c '^d.* \.[^.]'),$(cat .secret_code)""#,
-            success: "Výborně! Dokončili jste Sekci 3. Skryté soubory před vámi nic neskryjí!",
+            success: "Výborně! Dokončili jste sekci 3. Skryté soubory před vámi nic neskryjí!",
             ..LEVEL
         },
     ],
