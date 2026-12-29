@@ -318,7 +318,7 @@ pub const SECTION: Section = Section {
                 .error("Tento přepínač neřadí podle velikosti. V nápovědě hledejte popis se slovy 'sort' a 'size'."),
             // GNU has the option on the line of its description or on the one above it.
             solution: r#"
-                shellgame submit "$(bash -c 'export LC_ALL=C; ls --help 2>/dev/null || man ls | col -b' | grep -i -B 1 'sort by.* size' | grep -o '^ *-[a-zA-Z]' | tail -n 1 | tr -d ' ')"
+                shellgame submit "$( (export LC_ALL=C; ls --help 2>/dev/null || man ls | col -b) | grep -i -B 1 'sort by.* size' | grep -o '^ *-[a-zA-Z]' | tail -n 1 | tr -d ' ')"
             "#,
             success: "Správně! Teď víte, jak najít pomoc: přepínač '--help' a příkaz 'man' jsou vaši nejlepší přátelé.",
             ..LEVEL

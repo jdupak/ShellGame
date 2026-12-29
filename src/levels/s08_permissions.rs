@@ -138,7 +138,7 @@ pub const SECTION: Section = Section {
 
                 ### Běžný pracovní postup
                 1. Napíšete skript: `nano muj_skript.sh`
-                2. Pokusíte se spustit: `./muj_skript.sh` → "Permission denied" (ve fish "exists but is not an executable file")
+                2. Pokusíte se spustit: `./muj_skript.sh` → "Permission denied"
                 3. Přidáte právo: `chmod u+x muj_skript.sh`
                 4. Nyní funguje: `./muj_skript.sh` ✓
 

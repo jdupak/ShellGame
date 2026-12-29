@@ -47,8 +47,7 @@ pub const SECTION: Section = Section {
 
         Uvozovky kolem `"*.py"` jsou důležité: zabrání shellu, aby hvězdičku
         rozbalil předem. Doslovný vzor tak dostane příkaz `find`, který ho vyhodnotí
-        v každém prohledávaném adresáři. Ve fish navíc vzor bez uvozovek, který
-        v aktuálním adresáři nic nenajde, skončí chybou a příkaz se vůbec nespustí.
+        v každém prohledávaném adresáři.
 
         ### Proč je to důležité?
         ```

@@ -65,8 +65,6 @@ pub const SECTION: Section = Section {
         - `první && druhý` pokračuje jen po úspěchu,
         - `první || druhý` pokračuje jen po neúspěchu.
 
-        `&&` a `||` fungují stejně v Bashi i ve fish.
-
         ### Co se naučíte
 
         - ukládat a přidávat výstup pomocí `>` a `>>`
@@ -508,7 +506,7 @@ pub const SECTION: Section = Section {
             title: "Návratový kód: && a ||",
             text: r#"
                 Každý příkaz skončí návratovým kódem (exit code): **0 znamená úspěch**, nenulová
-                hodnota neúspěch. V Bashi i ve fish podle něj můžete spojovat příkazy:
+                hodnota neúspěch. Podle něj můžete spojovat příkazy:
 
                 - `první && druhý` spustí druhý jen po úspěchu prvního,
                 - `první || druhý` spustí druhý jen po neúspěchu prvního.

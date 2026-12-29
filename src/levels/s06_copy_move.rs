@@ -9,8 +9,8 @@
 //!   target decides which happens; move a directory with `mv`, which needs no `-r`;
 //! - move a set of files with one pattern (`mv *.log logs/`), previewed with `ls`;
 //! - choose copy or move per file in a small tidy-up task;
-//! - define an alias (`alias hra='shellgame'`; fish: `alias hra shellgame`), check it with
-//!   `type hra`, and ask `type` what a name is to the shell (`shellgame` itself is a function).
+//! - define an alias (`alias hra='shellgame'`), check it with `type hra`, and ask `type` what a name
+//!   is to the shell (`shellgame` itself is a function).
 //!
 //! **Introduces:** `cp`, `cp -r`, `mv`, `alias`, `type`, and a first `*`.\
 //! **Relies on:** [navigation](super::s01_navigation) (`ls`, relative paths); `-r` was met in
@@ -304,13 +304,10 @@ pub const SECTION: Section = Section {
                 Zkraťte si časté psaní příkazu `shellgame` pomocí aliasu `hra`.
 
                 ### Nastavení
-                Použijte příkaz pro svůj shell:
-                - **Bash:** `alias hra='shellgame'`
-                - **Fish:** `alias hra shellgame`
+                Spusťte `alias hra='shellgame'`. Kolem `=` nesmí být mezery.
 
                 Alias ověřte příkazem `type hra`. Příkaz `type` prozradí, čím je dané jméno pro shell:
-                například alias, vestavěný příkaz nebo program uložený na disku. Ve fish je alias
-                ve skutečnosti funkce, proto u něj `type hra` vypíše, že jde o funkci.
+                například alias, vestavěný příkaz nebo program uložený na disku.
 
                 Alias platí jen v aktuálním herním shellu. Po jeho ukončení zmizí,
                 a když hru spustíte znovu, musíte ho zadat znovu.
@@ -326,7 +323,7 @@ pub const SECTION: Section = Section {
                 V dalších levelech můžete místo dlouhého `shellgame` používat kratší `hra`.
             "#,
             hints: &[
-                "Alias dává dlouhému příkazu kratší jméno. Vyberte syntaxi pro svůj shell a ověřte ji pomocí 'type hra'.",
+                "Alias dává dlouhému příkazu kratší jméno. Nastavte ho a ověřte pomocí 'type hra'.",
                 "Spusťte 'type shellgame'. První řádek výpisu má tvar 'shellgame is a <slovo>' (česky 'shellgame je <slovo>').",
                 "Odevzdejte to slovo přes alias: 'hra submit <slovo>'. Vypisuje-li váš systém hlášky jiným jazykem než česky, slovensky nebo anglicky, odevzdejte slovo, které vypíše 'type -t shellgame'.",
             ],
@@ -335,7 +332,7 @@ pub const SECTION: Section = Section {
                 .error("Nesprávně. Odevzdejte slovo, které 'type shellgame' vypíše po 'is a' (česky po 'je').")
                 .format("Odevzdejte slovo z výpisu 'type shellgame' přes alias: hra submit <slovo>"),
             solution: r#"
-                test -n "$BASH_VERSION" && shopt -s expand_aliases
+                shopt -s expand_aliases
                 alias hra='shellgame'
                 type hra
                 hra submit "$(type -t shellgame)"

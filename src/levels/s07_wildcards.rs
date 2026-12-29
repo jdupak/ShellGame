@@ -8,11 +8,9 @@
 //!   `data10.txt`) and `[ab]` (one of the listed characters);
 //! - use a POSIX class such as `[[:lower:]]` where a range like `[a-z]` may depend on the locale;
 //! - preview a pattern with `ls` before `cp` acts on it, to catch one that selects too much;
-//! - run a bash-only pattern from fish by wrapping the command, and its `ls` preview, in
-//!   `bash -c '...'`;
 //! - pick the right kind of pattern for each of three selections and check the resulting counts.
 //!
-//! **Introduces:** `*`, `?`, `[...]`, POSIX classes (`[[:lower:]]`, `[[:digit:]]`), `bash -c`.\
+//! **Introduces:** `*`, `?`, `[...]`, POSIX classes (`[[:lower:]]`, `[[:digit:]]`).\
 //! **Relies on:** [copy_move](super::s06_copy_move) (`cp`, and the first `*` met there),
 //! [inspect](super::s05_inspect) (`file *`).\
 //! **Leaves for later:** not in the course: deleting by pattern (only warned about in
@@ -28,18 +26,7 @@ pub const SECTION: Section = Section {
         V této sekci se naučíte pracovat s více soubory najednou pomocí žolíků (wildcards).
         Žolíky vám umožní definovat vzory názvů souborů.
 
-        ### Kdy potřebujete Bash?
-        Hvězdička `*` funguje v Bashi i ve fish. Otazník `?`, množiny `[...]` a třídy znaků
-        jako `[[:lower:]]` jsou ale syntaxe Bashe: fish hranaté závorky jako žolík nezná
-        a otazník od verze 4 také ne. Levely s nimi i souhrn sekce proto vyžadují Bash.
-
-        Pokud hrajete ve fish, každý z těchto levelů nabídne příkaz ve tvaru
-        `bash -c 'příkaz'`. Ten spustí pouze daný příkaz v Bashi a vrátí vás do hry.
-        Vnější jednoduché uvozovky zachovají žolíky pro Bash. Stejně si ověříte i výběr
-        vzoru: `bash -c 'ls VZOR'`.
-        `shellgame submit` pak zadejte jako obvykle ve svém herním shellu.
-
-        ### Přehled žolíků v Bashi
+        ### Přehled žolíků
         ```
         *           Jakýkoliv počet znaků (včetně nuly)
         ?           Právě jeden znak
@@ -48,7 +35,7 @@ pub const SECTION: Section = Section {
         [[:lower:]] Jeden znak klasifikovaný jako malé písmeno
         ```
 
-        ### Příklady pro Bash
+        ### Příklady
         ```
         *.txt           → všechny .txt soubory
         data?.csv       → data1.csv, data2.csv, ale NE data10.csv
@@ -129,10 +116,6 @@ pub const SECTION: Section = Section {
                 Otazník `?` nahradí PRÁVĚ JEDEN znak.
                 Je užitečný, když chcete být přesnější než s hvězdičkou.
 
-                ### Požadavek: Bash
-                Tento level vyžaduje **Bash**. Ve fish použijte variantu s `bash -c` níže.
-                Ta spustí pouze daný příkaz v Bashi; odevzdávejte dál ve svém herním shellu.
-
                 ### Rozdíl od hvězdičky
                 - `*` = libovolný počet znaků (0 nebo více)
                 - `?` = přesně jeden znak
@@ -142,11 +125,10 @@ pub const SECTION: Section = Section {
                 NEKOPÍRUJTE `data10.txt` (má dvouciferné číslo).
 
                 ### Příkazy
-                - V Bashi: `cp VZOR short_data/` - VZOR sestavte sami z `data`, žolíku a `.txt`
-                - Z fish: `bash -c 'cp VZOR short_data/'` - uvozovky ponechte
+                - `cp VZOR short_data/` - VZOR sestavte sami z `data`, žolíku a `.txt`
 
-                Vzor nejdřív ověřte pomocí `ls VZOR` (z fish `bash -c 'ls VZOR'`):
-                vypsat se smějí jen soubory, které chcete zkopírovat.
+                Vzor nejdřív ověřte pomocí `ls VZOR`: vypsat se smějí jen soubory, které
+                chcete zkopírovat.
 
                 ### Odevzdání
                 Po splnění úkolu odevzdejte: `shellgame submit`
@@ -154,7 +136,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Otazník nahradí právě jeden znak. Kolik znaků je mezi 'data' a '.txt' v data1.txt?",
                 "data?.txt zachytí data1.txt a data2.txt, ale ne data10.txt (tam jsou dva znaky).",
-                r#"V Bashi spusťte "cp data?.txt short_data/", z fish "bash -c 'cp data?.txt short_data/'"."#,
+                "Spusťte 'cp data?.txt short_data/'.",
             ],
             start: "question",
             setup: &[
@@ -170,7 +152,7 @@ pub const SECTION: Section = Section {
                 no_file("question/short_data/data10.txt").msg("V short_data/ je i data10.txt: '?' zastupuje právě jeden znak. Soubor odstraňte, nebo začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
-                bash -c 'cp data?.txt short_data/'
+                cp data?.txt short_data/
                 shellgame submit
             "#,
             success: "Správně! Otazník zastupuje právě jeden znak, proto se dvouciferný název do výběru nedostal.",
@@ -182,10 +164,6 @@ pub const SECTION: Section = Section {
                 Hranaté závorky `[...]` nahradí JEDEN ze znaků uvnitř.
                 Například `[abc]` odpovídá znaku 'a', 'b' nebo 'c'.
 
-                ### Požadavek: Bash
-                Tento level vyžaduje **Bash**. Ve fish použijte variantu s `bash -c` níže.
-                Ta spustí pouze daný příkaz v Bashi; odevzdávejte dál ve svém herním shellu.
-
                 ### Příklady
                 - `zprava_[xy].txt` → zprava_x.txt, zprava_y.txt
                 - `log[123].txt` → log1.txt, log2.txt, log3.txt
@@ -195,11 +173,10 @@ pub const SECTION: Section = Section {
                 NEKOPÍRUJTE `file_c.txt`.
 
                 ### Příkazy
-                - V Bashi: `cp VZOR ab_files/` - VZOR sestavte sami z `file_`, závorek s povolenými znaky a `.txt`
-                - Z fish: `bash -c 'cp VZOR ab_files/'` - uvozovky ponechte
+                - `cp VZOR ab_files/` - VZOR sestavte sami z `file_`, závorek s povolenými znaky a `.txt`
 
-                Vzor nejdřív ověřte pomocí `ls VZOR` (z fish `bash -c 'ls VZOR'`):
-                vypsat se smějí jen soubory, které chcete zkopírovat.
+                Vzor nejdřív ověřte pomocí `ls VZOR`: vypsat se smějí jen soubory, které
+                chcete zkopírovat.
 
                 ### Odevzdání
                 Po splnění úkolu odevzdejte: `shellgame submit`
@@ -207,7 +184,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Hranaté závorky definují množinu povolených znaků na dané pozici.",
                 "[ab] znamená 'a nebo b', takže file_[ab].txt zachytí file_a.txt a file_b.txt.",
-                r#"V Bashi spusťte "cp file_[ab].txt ab_files/", z fish "bash -c 'cp file_[ab].txt ab_files/'"."#,
+                "Spusťte 'cp file_[ab].txt ab_files/'.",
             ],
             start: "brackets",
             setup: &[
@@ -223,7 +200,7 @@ pub const SECTION: Section = Section {
                 no_file("brackets/ab_files/file_c.txt").msg("V ab_files/ je i file_c.txt: závorky mají povolit jen 'a' a 'b'. Soubor odstraňte, nebo začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
-                bash -c 'cp file_[ab].txt ab_files/'
+                cp file_[ab].txt ab_files/
                 shellgame submit
             "#,
             success: "Správně! Závorky povolují na jedné pozici jen vyjmenované znaky, takže vzor vybral přesně požadovanou dvojici.",
@@ -239,20 +216,15 @@ pub const SECTION: Section = Section {
 
                 Podobně existují `[[:upper:]]` pro velká písmena a `[[:digit:]]` pro číslice.
 
-                ### Požadavek: Bash
-                Tento level vyžaduje **Bash**. Ve fish použijte variantu s `bash -c` níže.
-                Ta spustí pouze daný příkaz v Bashi; odevzdávejte dál ve svém herním shellu.
-
                 ### Úkol
                 Zkopírujte všechny soubory `.txt` začínající malým písmenem do adresáře `lowercase/`.
                 NEKOPÍRUJTE soubory začínající velkým písmenem.
 
                 ### Příkazy
-                - V Bashi: `cp VZOR lowercase/` - VZOR sestavte sami z třídy znaků, `*` a `.txt`
-                - Z fish: `bash -c 'cp VZOR lowercase/'` - uvozovky ponechte
+                - `cp VZOR lowercase/` - VZOR sestavte sami z třídy znaků, `*` a `.txt`
 
-                Vzor nejdřív ověřte pomocí `ls VZOR` (z fish `bash -c 'ls VZOR'`):
-                vypsat se smějí jen soubory, které chcete zkopírovat.
+                Vzor nejdřív ověřte pomocí `ls VZOR`: vypsat se smějí jen soubory, které
+                chcete zkopírovat.
 
                 Přípona `.txt` vyloučí cílový adresář `lowercase`, který také začíná malým písmenem.
 
@@ -262,7 +234,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Třída [[:lower:]] vybere na dané pozici právě jedno malé písmeno bez závislosti na pořadí znaků v locale.",
                 "Vzor [[:lower:]]*.txt vybere názvy začínající malým písmenem a končící příponou .txt.",
-                r#"V Bashi spusťte "cp [[:lower:]]*.txt lowercase/", z fish "bash -c 'cp [[:lower:]]*.txt lowercase/'"."#,
+                "Spusťte 'cp [[:lower:]]*.txt lowercase/'.",
             ],
             start: "ranges",
             setup: &[
@@ -280,7 +252,7 @@ pub const SECTION: Section = Section {
                 no_file("ranges/lowercase/Date.txt").msg("V lowercase/ je i soubor začínající velkým písmenem. Odstraňte ho, nebo začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
-                bash -c 'cp [[:lower:]]*.txt lowercase/'
+                cp [[:lower:]]*.txt lowercase/
                 shellgame submit
             "#,
             success: "Správně! Třída znaků vybírá podle klasifikace písmene, takže výsledek nezávisí na řazení znaků v nastaveném locale.",
@@ -301,16 +273,13 @@ pub const SECTION: Section = Section {
 
                 Originály nechte na místě. Nakonec odevzdejte počty souborů v těchto třech cílových adresářích.
 
-                `?` a `[...]` zde používají syntaxi Bashe. Ve fish spouštějte kopírování
-                i náhled `ls` přes `bash -c '...'`.
-
                 ### Odevzdání
                 `shellgame submit <logy>,<data>,<reporty>`
             "#,
             hints: &[
                 "Každý krok má procvičit jiný vzor. Nejdřív si pomocí 'ls' ověřte, že vzor nevybírá žádný z klamných souborů.",
                 "Logy potřebují žolík pro libovolný zbytek názvu, krátká data žolík pro právě jeden znak a reporty množinu se dvěma povolenými písmeny; každý sestavený vzor ověřte pomocí 'ls'.",
-                r#"Bash: "cp *.log logs/; cp data?.txt short_data/; cp report_[ab].csv selected_reports/". Fish: "bash -c 'cp *.log logs/; cp data?.txt short_data/; cp report_[ab].csv selected_reports/'"."#,
+                "Spusťte postupně 'cp *.log logs/', 'cp data?.txt short_data/' a 'cp report_[ab].csv selected_reports/'. Soubory v adresáři spočítáte z výpisu 'ls'.",
             ],
             start: "challenge",
             setup: &[
@@ -349,9 +318,9 @@ pub const SECTION: Section = Section {
                 no_file("challenge/selected_reports/report_c.csv").msg("V selected_reports/ je i report_c.csv: množina má povolit jen 'a' a 'b'. Soubor odstraňte, nebo začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
-                bash -c 'cp *.log logs/'
-                bash -c 'cp data?.txt short_data/'
-                bash -c 'cp report_[ab].csv selected_reports/'
+                cp *.log logs/
+                cp data?.txt short_data/
+                cp report_[ab].csv selected_reports/
                 shellgame submit "$(ls logs | wc -l),$(ls short_data | wc -l),$(ls selected_reports | wc -l)"
             "#,
             success: "Výborně! Dokončili jste Sekci 7: jeden vzor nahradí dlouhý seznam jmen a 'ls' vám předem ukáže, co vybere.",
