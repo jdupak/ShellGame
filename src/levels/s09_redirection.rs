@@ -436,7 +436,9 @@ pub const SECTION: Section = Section {
             ],
             start: "challenge",
             setup: &[clean("challenge"), file("challenge/sample1.txt", "sample"), file("challenge/sample2.txt", "sample")],
-            answer: int(3).mistakes(&[("2", "Spočítali jste jen sample1.txt a sample2.txt. Vytvořili jste message.txt?")]),
+            answer: int(3)
+                .mistakes(&[("2", "Spočítali jste jen sample1.txt a sample2.txt. Vytvořili jste message.txt?")])
+                .error("Počet položek není správný. Vypište si adresář pomocí 'ls': není v něm soubor, který jste vytvořili navíc? Smažte ho, nebo začněte znovu po 'shellgame reset'. Přepínače jako '-l' nebo '-a' přidávají do výpisu další řádky."),
             check: &[
                 content_is("challenge/message.txt", r#"
                     Hello World

@@ -131,7 +131,11 @@ pub const SECTION: Section = Section {
             ],
             start: "copying",
             setup: &[clean("copying/projekt_zaloha"), file("copying/projekt/main.py", "print('hello')")],
-            check: &[same("copying/projekt", "copying/projekt_zaloha")],
+            check: &[
+                same("copying/projekt", "copying/projekt_zaloha")
+                    .msg("'projekt_zaloha' není přesná kopie adresáře 'projekt'. Když cíl už existuje, 'cp -r' vloží kopii dovnitř něj; podívejte se pomocí 'ls projekt_zaloha'. Začněte znovu po 'shellgame reset' a kopírujte jen jednou.")
+                    .missing("Adresář 'projekt_zaloha' zatím neexistuje. Zkopírujte do něj celý adresář 'projekt'."),
+            ],
             solution: r#"
                 cp -r projekt projekt_zaloha
                 shellgame submit
@@ -324,9 +328,9 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Alias dává dlouhému příkazu kratší jméno. Vyberte syntaxi pro svůj shell a ověřte ji pomocí 'type hra'.",
                 "Spusťte 'type shellgame'. První řádek výpisu má tvar 'shellgame is a <slovo>' (česky 'shellgame je <slovo>').",
-                "Odevzdejte to slovo přes alias: 'hra submit <slovo>'.",
+                "Odevzdejte to slovo přes alias: 'hra submit <slovo>'. Vypisuje-li váš systém hlášky jiným jazykem než česky, slovensky nebo anglicky, odevzdejte slovo, které vypíše 'type -t shellgame'.",
             ],
-            answer: one_of(&["function", "funkce", "funkci", "a function"])
+            answer: one_of(&["function", "funkce", "funkci", "funkcia", "funkciu", "a function"])
                 .nocase()
                 .error("Nesprávně. Odevzdejte slovo, které 'type shellgame' vypíše po 'is a' (česky po 'je').")
                 .format("Odevzdejte slovo z výpisu 'type shellgame' přes alias: hra submit <slovo>"),

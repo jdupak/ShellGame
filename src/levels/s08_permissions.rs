@@ -413,7 +413,7 @@ pub const SECTION: Section = Section {
             ],
             check: &[
                 at("directory-traverse/parent"),
-                mode_has("directory-traverse/parent", 0o100).msg("Adresář parent, ve kterém stojíte, nemá právo 'x' pro vlastníka. Přidejte mu ho příkazem 'chmod u+x .'."),
+                mode_has("directory-traverse/parent", 0o100).msg("Adresář parent, ve kterém stojíte, nemá právo 'x' pro vlastníka. Přejděte o úroveň výš ('cd ..'), spusťte 'chmod u+x parent' a vraťte se příkazem 'cd parent', nebo začněte znovu po 'shellgame reset'."),
                 mode_lacks("directory-traverse/parent", 0o011).msg("Právo 'x' k adresáři parent, ve kterém stojíte, má mít jen vlastník. Skupině a ostatním ho odeberte příkazem 'chmod go-x .', nebo začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"

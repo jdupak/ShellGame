@@ -126,7 +126,7 @@ pub const SECTION: Section = Section {
             ],
             start: "location-A",
             setup: &[dir("location-A"), dir("location-B")],
-            check: &[at("location-A"), cd_done("Nejdřív přejděte do 'location-B' a vraťte se příkazem 'cd -'.")],
+            check: &[at("location-A"), cd_done("Z 'location-A' přejděte jedním příkazem 'cd ../location-B' a hned se odtud vraťte příkazem 'cd -'. Ten vrací jen do adresáře, ze kterého jste právě přišli.")],
             cd: &[
                 cd::when_in("location-B"),
                 cd::exact("-", "Z adresáře location-B se vraťte příkazem 'cd -'."),

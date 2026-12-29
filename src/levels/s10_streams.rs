@@ -102,7 +102,7 @@ pub const SECTION: Section = Section {
             ],
             check: &[
                 content_is("errors.log", "This is an error message\n")
-                    .msg("Soubor má obsahovat jen chybovou hlášku skriptu, jednou a bez normálního výstupu (použili jste &> nebo chybí 2?).")
+                    .msg("Soubor má obsahovat jen jednu chybovou hlášku skriptu a nic dalšího. Podívejte se do něj pomocí 'cat errors.log': normální výstup v něm znamená, že jste použili '>' nebo '&>' místo '2>', hláška navíc, že do něj zapsal ještě jiný příkaz nebo '2>>'.")
                     .missing("Soubor errors.log zatím neexistuje."),
             ],
             solution: r#"
