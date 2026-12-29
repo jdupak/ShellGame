@@ -11,7 +11,7 @@ use std::process::Command;
 
 use shellgame::game::dedent;
 use shellgame::shell::protocol::encode;
-use shellgame::shell::{LaunchOptions, ShellKind, launch_with};
+use shellgame::shell::{LaunchOptions, ShellKind, launch};
 use support::{Run, World, have};
 
 macro_rules! shell_test {
@@ -398,7 +398,7 @@ shell_test!(launch_starts_the_game_shell, |sh| {
     };
     let (out, err, log) = (h.root.join("stdout"), h.root.join("stderr"), h.root.join("mock.log"));
 
-    let status = launch_with(&options, |command| {
+    let status = launch(&options, |command| {
         command.stdin(File::open(&input).unwrap()).current_dir(&h.cwd);
         command.stdout(File::create(&out).unwrap()).stderr(File::create(&err).unwrap());
         command.env("HOME", &h.home).env("MOCK_LOG", &log);

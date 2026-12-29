@@ -2,7 +2,7 @@
 //! one to a directory name) -> literal mistakes -> correct? -> `error` or "Nesprávně." The default
 //! wrong text never contains the answer; a hint about it belongs in the level's hints.
 
-use super::messages::{self, or};
+use super::messages::{self, text_or};
 
 #[derive(Clone, Copy)]
 enum Kind {
@@ -70,7 +70,7 @@ impl Answer {
         match (self.kind, answer) {
             (Kind::None, _) => Ok(()),
             (_, Some(text)) => self.verdict(text),
-            (_, None) => Err(or(self.format, messages::ANSWER_REQUIRED)),
+            (_, None) => Err(text_or(self.format, messages::ANSWER_REQUIRED)),
         }
     }
 
@@ -90,7 +90,7 @@ impl Answer {
             Kind::Parts(separator, parts) => {
                 let values: Vec<&str> = text.split(separator).collect();
                 if values.len() != parts.len() {
-                    return Err(or(self.format, messages::ANSWER_FORMAT));
+                    return Err(text_or(self.format, messages::ANSWER_FORMAT));
                 }
                 return parts.iter().zip(values).try_for_each(|(rule, value)| rule.verdict(value));
             }
@@ -107,7 +107,7 @@ impl Answer {
             return Ok(());
         }
         let message = known.map(|(_, message)| (*message).to_owned());
-        Err(message.unwrap_or_else(|| or(self.error, messages::INCORRECT)))
+        Err(message.unwrap_or_else(|| text_or(self.error, messages::INCORRECT)))
     }
 
     #[cfg(test)]

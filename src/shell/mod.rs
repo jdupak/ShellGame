@@ -1,7 +1,7 @@
 //! The game shell: how the game runs inside a wrapped bash or fish and changes that shell.
 //!
 //! A process cannot change the directory or environment of its parent, so the game starts a *game
-//! shell* of its own ([`launch_with`](fn@launch_with), confined by [`crate::sandbox`]) and sources
+//! shell* of its own ([`launch`](fn@launch), confined by [`crate::sandbox`]) and sources
 //! an integration script into it (`bash.sh`, `fish.fish`; [`ShellKind::script`]). The scripts hold no
 //! game logic and know no paths: they forward events to the binary and replay what it asks for.
 //!
@@ -90,7 +90,7 @@ pub mod launch;
 pub mod protocol;
 
 pub use detect::{ShellKind, detect};
-pub use launch::{LaunchOptions, launch_with};
+pub use launch::{LaunchOptions, launch};
 pub use protocol::Directives;
 
 pub const ENV_BIN: &str = "SHELLGAME_BIN";

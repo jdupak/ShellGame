@@ -1,5 +1,5 @@
 //! Starting the game from an ordinary shell: whether the game shell may start, and what the player is
-//! told when it cannot. The start itself is [`crate::shell::launch`].
+//! told when it cannot. The start itself is [`shell::launch`](fn@crate::shell::launch).
 
 use std::process::Command;
 
@@ -36,7 +36,7 @@ pub fn start(env: &Env, forced: Option<&str>, confined: bool, pending: Option<St
         Some(pending) => drop(command.env(ENV_PENDING, pending)),
         None => drop(command.env_remove(ENV_PENDING)),
     };
-    match shell::launch_with(&options, configure) {
+    match shell::launch(&options, configure) {
         Ok(_) => OK,
         Err(error) => fail(&format!("CHYBA: Nepodařilo se spustit herní shell ({error})")),
     }

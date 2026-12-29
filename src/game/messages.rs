@@ -35,6 +35,6 @@ pub fn fill(template: &str, value: impl std::fmt::Display) -> String {
 }
 
 /// The text a level wrote, or the default when it wrote none (an empty text).
-pub fn or(custom: &str, default: impl Into<String>) -> String {
+pub fn text_or(custom: &str, default: impl Into<String>) -> String {
     if custom.is_empty() { default.into() } else { custom.to_owned() }
 }

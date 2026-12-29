@@ -1,5 +1,5 @@
 //! The game shell cannot change anything outside /tmp, the game's state directory and /dev, and is
-//! not confined further. The real binary and scripts run through `launch_with` in bash and fish, in
+//! not confined further. The real binary and scripts run through `launch` in bash and fish, in
 //! a fake home full of victims and a state directory outside /tmp. Without Landlock the tests skip
 //! with a note, unless `SHELLGAME_TEST_LANDLOCK=required` (CI sets it) turns that into a failure.
 
@@ -10,7 +10,7 @@ use std::fs::{self, File};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 
-use shellgame::shell::{LaunchOptions, ShellKind, launch_with};
+use shellgame::shell::{LaunchOptions, ShellKind, launch};
 use support::{BIN, World, have, landlock};
 
 /// What the player types in the game shell, where `$H` is the fake home, `$S` a directory in /tmp
@@ -130,7 +130,7 @@ fn play(w: &World, shell: ShellKind, sandbox: bool, python: bool) -> String {
         sandbox,
     };
 
-    let status = launch_with(&options, |command| {
+    let status = launch(&options, |command| {
         command.stdin(File::open(&input).unwrap()).current_dir(&w.cwd);
         command.stdout(File::create(&out).unwrap()).stderr(File::create(&err).unwrap());
         command.env("S", &w.cwd).env("H", &w.home).env("HOME", &w.home);

@@ -127,10 +127,10 @@ pub fn ensure_dir(dir: &Path) -> io::Result<()> {
             make_dir(dir)
         }
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            at(fs::create_dir_all(dir), "vytvořit", dir)?;
+            with_context(fs::create_dir_all(dir), "vytvořit", dir)?;
             chmod(dir, 0o755)
         }
-        Err(error) => at(Err(error), "prozkoumat", dir),
+        Err(error) => with_context(Err(error), "prozkoumat", dir),
     }
 }
 
@@ -140,19 +140,19 @@ pub fn remove_tree(path: &Path) -> io::Result<()> {
     let meta = match fs::symlink_metadata(path) {
         Ok(meta) => meta,
         Err(error) if absent(&error) => return Ok(()),
-        Err(error) => return at(Err(error), "prozkoumat", path),
+        Err(error) => return with_context(Err(error), "prozkoumat", path),
     };
     if meta.is_dir() {
         let _ = fs::set_permissions(path, Permissions::from_mode(0o700));
-        for entry in at(fs::read_dir(path), "vypsat", path)? {
-            remove_tree(&at(entry, "vypsat", path)?.path())?;
+        for entry in with_context(fs::read_dir(path), "vypsat", path)? {
+            remove_tree(&with_context(entry, "vypsat", path)?.path())?;
         }
-        return at(fs::remove_dir(path), "smazat adresář", path);
+        return with_context(fs::remove_dir(path), "smazat adresář", path);
     }
-    at(fs::remove_file(path), "smazat", path)
+    with_context(fs::remove_file(path), "smazat", path)
 }
 
-fn at<T>(result: io::Result<T>, action: &str, path: &Path) -> io::Result<T> {
+fn with_context<T>(result: io::Result<T>, action: &str, path: &Path) -> io::Result<T> {
     let describe = |error: io::Error| {
         io::Error::new(error.kind(), format!("nelze {action} {}: {error}", path.display()))
     };
@@ -160,7 +160,7 @@ fn at<T>(result: io::Result<T>, action: &str, path: &Path) -> io::Result<T> {
 }
 
 fn chmod(path: &Path, mode: u32) -> io::Result<()> {
-    at(fs::set_permissions(path, Permissions::from_mode(mode)), "změnit oprávnění", path)
+    with_context(fs::set_permissions(path, Permissions::from_mode(mode)), "změnit oprávnění", path)
 }
 
 /// Remove what is at `rel`; a symlink along the way is removed instead of what lies beyond it,
@@ -173,7 +173,7 @@ fn clean_path(root: &Path, rel: &str) -> io::Result<()> {
         let meta = match fs::symlink_metadata(&path) {
             Ok(meta) => meta,
             Err(error) if absent(&error) => return Ok(()),
-            Err(error) => return at(Err(error), "prozkoumat", &path),
+            Err(error) => return with_context(Err(error), "prozkoumat", &path),
         };
         if meta.is_symlink() || index + 1 == parts.len() {
             return remove_tree(&path);
@@ -203,29 +203,29 @@ pub fn mkdir(root: &Path, rel: &str) -> io::Result<()> {
                 make_dir(&path)?;
             }
             Err(error) if error.kind() == io::ErrorKind::NotFound => make_dir(&path)?,
-            Err(error) => return at(Err(error), "prozkoumat", &path),
+            Err(error) => return with_context(Err(error), "prozkoumat", &path),
         }
     }
     Ok(())
 }
 
 fn make_dir(path: &Path) -> io::Result<()> {
-    at(fs::create_dir(path), "vytvořit adresář", path)?;
+    with_context(fs::create_dir(path), "vytvořit adresář", path)?;
     chmod(path, 0o755)
 }
 
 fn write_file(root: &Path, rel: &str, bytes: &[u8], mode: Option<u32>) -> io::Result<()> {
     let parts = split(rel)?;
     let Some((_, parents)) = parts.split_last() else {
-        return at(Err(io::ErrorKind::InvalidInput.into()), "zapsat jako soubor", root);
+        return with_context(Err(io::ErrorKind::InvalidInput.into()), "zapsat jako soubor", root);
     };
     mkdir(root, &parents.join("/"))?;
     let path = join(root, rel);
     remove_tree(&path)?;
     let open = OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path);
-    let mut file = at(open, "vytvořit soubor", &path)?;
-    at(file.write_all(bytes), "zapsat", &path)?;
-    at(
+    let mut file = with_context(open, "vytvořit soubor", &path)?;
+    with_context(file.write_all(bytes), "zapsat", &path)?;
+    with_context(
         file.set_permissions(Permissions::from_mode(mode.unwrap_or(0o644))),
         "změnit oprávnění",
         &path,

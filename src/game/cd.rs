@@ -159,7 +159,9 @@ fn in_scope(clauses: &[Cd], mv: &CdMove) -> bool {
 fn first_failure(clauses: &[Cd], mv: &CdMove) -> Option<String> {
     clauses.iter().find_map(|clause| {
         let msg = match clause.0 {
-            Kind::Exact(command, msg) => (compare(mv.target) != compare(command)).then_some(msg),
+            Kind::Exact(command, msg) => {
+                (normalized(mv.target) != normalized(command)).then_some(msg)
+            }
             Kind::Absolute(msg) => (!mv.target.starts_with('/')).then_some(msg),
             Kind::Within(path, msg) => {
                 // A destination nobody can know (`cd -` without history) is the shell's to refuse.
@@ -177,7 +179,7 @@ fn first_failure(clauses: &[Cd], mv: &CdMove) -> Option<String> {
 }
 
 /// A target without spacing or trailing slashes (but `/` stays `/`).
-fn compare(target: &str) -> &str {
+fn normalized(target: &str) -> &str {
     let target = target.trim();
     match target.trim_end_matches('/') {
         "" if target.len() > 1 => "/",

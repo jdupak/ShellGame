@@ -250,7 +250,7 @@ fn pending(command: &Option<Command>) -> Option<String> {
 
 fn dispatch(session: &mut Session, command: Option<Command>) -> Flow {
     match command {
-        None => session.current(),
+        None => session.play(),
         Some(Command::Hint { repeat }) => session.hint(repeat),
         Some(Command::Submit { answer }) => {
             session.submit((!answer.is_empty()).then(|| answer.join(" ")))

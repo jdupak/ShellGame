@@ -38,7 +38,7 @@ fn locale_is_missing() -> bool {
 /// Starts the game shell and waits for it. The shell's own exit status is data, not an error.
 /// `configure` may still adjust the command (stdio, extra environment) before the shell starts;
 /// tests use it to run the real launch path without a terminal.
-pub fn launch_with(
+pub fn launch(
     options: &LaunchOptions,
     configure: impl FnOnce(&mut Command),
 ) -> io::Result<ExitStatus> {

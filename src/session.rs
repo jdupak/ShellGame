@@ -59,7 +59,7 @@ impl From<String> for Halt {
 pub type Flow<T = ()> = Result<T, Halt>;
 
 /// The nearest level at or after a saved position that no longer exists; the last level if none follows.
-fn resolve(saved: &str) -> Pos {
+fn nearest_level(saved: &str) -> Pos {
     let number = |digits: &str| digits.parse().ok();
     let (section, level) =
         saved.split_once('.').and_then(|(s, l)| Some((number(s)?, number(l)?))).unwrap_or((0, 0));
@@ -160,7 +160,7 @@ impl<'a> Session<'a> {
     }
 
     /// The saved game of a command that needs one.
-    fn game(&mut self) -> Flow<State> {
+    fn require_game(&mut self) -> Flow<State> {
         match self.load()? {
             Some(state) => Ok(state),
             None => self.stop(YELLOW, "Hra ještě nezačala. Spusťte: shellgame", FAILURE),
@@ -169,13 +169,13 @@ impl<'a> Session<'a> {
 
     /// The game of a command that needs one, at a level that exists: a finished game is inert (the
     /// completion screen), a stale position shows the level it was moved to instead of the command.
-    fn active(&mut self) -> Flow<(State, Pos)> {
-        let state = self.game()?;
+    fn require_playable(&mut self) -> Flow<(State, Pos)> {
+        let state = self.require_game()?;
         if state.finished {
             self.print(screens::complete(&self.term, &state));
             return Err(Halt::Exit(OK));
         }
-        match self.restore(state, false)? {
+        match self.make_playable(state, false)? {
             (state, pos, false) => Ok((state, pos)),
             (state, pos, true) => self.enter(state, pos).and(Err(Halt::Exit(OK))),
         }
@@ -184,11 +184,11 @@ impl<'a> Session<'a> {
     /// Makes a loaded game playable: a position that no longer exists becomes the nearest following
     /// level (with a notice), a vanished workspace (a cleared `/tmp`) is rebuilt, and so is a level
     /// the player is `entering` whose start directory is gone. True when the position changed.
-    fn restore(&mut self, mut state: State, entering: bool) -> Flow<(State, Pos, bool)> {
+    fn make_playable(&mut self, mut state: State, entering: bool) -> Flow<(State, Pos, bool)> {
         let missing = !fs::symlink_metadata(&state.workspace).is_ok_and(|meta| meta.is_dir());
         workspace::ensure(&state.workspace)?;
         let (pos, moved) =
-            state.pos().map_or_else(|| (resolve(&state.level), true), |pos| (pos, false));
+            state.pos().map_or_else(|| (nearest_level(&state.level), true), |pos| (pos, false));
         if moved {
             self.notices.extend(screens::stale(&self.term, &state.level, pos));
             state.level = pos.to_string();
@@ -247,7 +247,7 @@ impl<'a> Session<'a> {
     }
 
     /// The export of the workspace and the teleport to the start of the level.
-    fn arrive(&mut self, state: &State, pos: Pos) -> Option<PathBuf> {
+    fn move_player(&mut self, state: &State, pos: Pos) -> Option<PathBuf> {
         self.shell.export(ENV_WORKSPACE, &state.workspace);
         self.teleport(pos, &state.workspace)
     }
@@ -259,7 +259,7 @@ impl<'a> Session<'a> {
     }
 
     /// Pages of a section's intro, Enter between them. Ctrl-C stops paging.
-    fn intro(&self, section: usize, then_level: bool) {
+    fn show_intro(&self, section: usize, then_level: bool) {
         let text = dedent(COURSE[section].intro);
         let pages = markdown::pages(&text);
         for (index, page) in pages.iter().enumerate() {
@@ -281,9 +281,9 @@ impl<'a> Session<'a> {
     /// The screens of a level the player has arrived at, the section's intro first when entering one,
     /// after which the level's clock starts. The game is read again for that: while the intro waited
     /// for Enter, another terminal may have played on.
-    fn present(&self, pos: Pos, notice: Option<PathBuf>, intro: bool) -> Flow {
+    fn show_arrival(&self, pos: Pos, notice: Option<PathBuf>, intro: bool) -> Flow {
         if intro {
-            self.intro(pos.section, true);
+            self.show_intro(pos.section, true);
         }
         if let Saved::Game(mut state) = state::load(&self.env.state_dir)?
             && state.pos() == Some(pos)
@@ -300,12 +300,12 @@ impl<'a> Session<'a> {
 
     /// Puts the player at the saved level: the shell is moved, the screens are shown.
     fn enter(&mut self, state: State, pos: Pos) -> Flow {
-        let notice = self.arrive(&state, pos);
-        self.present(pos, notice, state.intro_due(pos))
+        let notice = self.move_player(&state, pos);
+        self.show_arrival(pos, notice, state.intro_due(pos))
     }
 
     /// `shellgame` inside the game shell: the current level, a new game on the first run.
-    pub fn current(&mut self) -> Flow {
+    pub fn play(&mut self) -> Flow {
         let Some(state) = self.load()? else {
             return self.first_run();
         };
@@ -313,7 +313,7 @@ impl<'a> Session<'a> {
             self.print(screens::complete(&self.term, &state));
             return Ok(());
         }
-        let (state, pos, _) = self.restore(state, true)?;
+        let (state, pos, _) = self.make_playable(state, true)?;
         self.enter(state, pos)
     }
 
@@ -330,9 +330,9 @@ impl<'a> Session<'a> {
     /// The hints unlocked so far and the next one, if there is one left; with `repeat` only the
     /// unlocked ones.
     pub fn hint(&mut self, repeat: bool) -> Flow {
-        let (mut state, pos) = self.active()?;
+        let (mut state, pos) = self.require_playable()?;
         let texts = pos.level().hints;
-        let mut shown = (state.at(pos).hints as usize).min(texts.len());
+        let mut shown = (state.progress_mut(pos).hints as usize).min(texts.len());
         if repeat && shown == 0 {
             self.say(YELLOW, "Zatím jste v tomto levelu žádnou nápovědu neodemkli.");
             self.print(screens::cmd_note(
@@ -345,7 +345,7 @@ impl<'a> Session<'a> {
         }
         if !repeat && shown < texts.len() {
             shown += 1;
-            state.at(pos).hints += 1;
+            state.progress_mut(pos).hints += 1;
             self.save(&state)?;
         }
         self.print(screens::hints(&self.term, texts, shown));
@@ -354,23 +354,23 @@ impl<'a> Session<'a> {
 
     /// A wrong answer is counted and explained; a right one is recorded and the game moves on.
     pub fn submit(&mut self, answer: Option<String>) -> Flow {
-        let (mut state, pos) = self.active()?;
+        let (mut state, pos) = self.require_playable()?;
         let ctx = Ctx::new(&state.workspace, pos, self.cwd.clone(), &self.env.home);
         if let Err(message) = pos.level().judge(&ctx, answer.as_deref()) {
             let intro = state.intro_due(pos);
-            state.at(pos).attempts += 1;
+            state.progress_mut(pos).attempts += 1;
             self.save(&state)?;
             if self.env.pending.is_some() {
                 // Typed outside the game shell: the new one knows no workspace and showed no level.
                 self.shell.export(ENV_WORKSPACE, &state.workspace);
-                self.present(pos, None, intro)?;
+                self.show_arrival(pos, None, intro)?;
             }
             self.print(screens::failure(&self.term, &message));
             return Ok(());
         }
         // A level solved again after `resume` keeps the time of its first completion.
-        state.at(pos).done.get_or_insert_with(state::now);
-        let done = state.at(pos).clone();
+        state.progress_mut(pos).done.get_or_insert_with(state::now);
+        let done = state.progress_mut(pos).clone();
         self.advance(state, pos, done)
     }
 
@@ -391,22 +391,22 @@ impl<'a> Session<'a> {
         state.level = next.to_string();
         self.save(&state)?;
         let ready = self.prepare_or_report(next, &state.workspace);
-        let notice = if ready { self.arrive(&state, next) } else { None };
+        let notice = if ready { self.move_player(&state, next) } else { None };
         self.show_success(pos, &done);
         prompt::pause(&self.term);
         if ready {
-            self.present(next, notice, next.section != pos.section)?;
+            self.show_arrival(next, notice, next.section != pos.section)?;
         }
         Ok(())
     }
 
     /// Rebuilds the level and puts the player back at its start, wherever they wandered off to.
     pub fn reset(&mut self) -> Flow {
-        let (state, pos) = self.active()?;
+        let (state, pos) = self.require_playable()?;
         if let Err(error) = self.prepare(pos, &state.workspace) {
             return self.stop(RED, &format!("Chyba při obnově levelu: {error}"), FAILURE);
         }
-        let notice = self.arrive(&state, pos);
+        let notice = self.move_player(&state, pos);
         self.show_level(pos);
         self.say(GREEN, &format!("✓ Level {pos} byl resetován."));
         if let Some(dir) = notice {
@@ -429,16 +429,16 @@ impl<'a> Session<'a> {
     /// game is not touched.
     pub fn show(&mut self, target: Option<&str>) -> Flow {
         let Some(target) = target else {
-            let (_, current) = self.active()?;
+            let (_, current) = self.require_playable()?;
             self.show_level(current);
             return Ok(());
         };
-        self.game()?;
+        self.require_game()?;
         let pos = self.position(target)?;
         if target.contains('.') {
             self.show_level(pos);
         } else {
-            self.intro(pos.section, false);
+            self.show_intro(pos.section, false);
         }
         Ok(())
     }
@@ -467,8 +467,8 @@ impl<'a> Session<'a> {
             return Err(Halt::Exit(FAILURE));
         }
         self.save(&state)?;
-        let notice = self.arrive(&state, pos);
-        self.present(pos, notice, !target.contains('.'))?;
+        let notice = self.move_player(&state, pos);
+        self.show_arrival(pos, notice, !target.contains('.'))?;
         self.say(GREEN, &format!("✓ Pokračujete od levelu {pos}."));
         Ok(())
     }
@@ -481,7 +481,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn status(&mut self) -> Flow {
-        let state = self.game()?;
+        let state = self.require_game()?;
         self.print(screens::status(&self.term, &state));
         Ok(())
     }

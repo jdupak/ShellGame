@@ -64,7 +64,7 @@ impl State {
     }
 
     /// The progress of a level; its clock starts when it is first asked for.
-    pub fn at(&mut self, pos: Pos) -> &mut Progress {
+    pub fn progress_mut(&mut self, pos: Pos) -> &mut Progress {
         let progress = self.levels.entry(pos.to_string()).or_default();
         if progress.started == 0 {
             progress.started = now();
@@ -77,7 +77,7 @@ impl State {
         let key = pos.to_string();
         let changed = self.level != key || !self.levels.contains_key(&key);
         self.level = key;
-        self.at(pos);
+        self.progress_mut(pos);
         changed
     }
 
@@ -176,8 +176,8 @@ mod tests {
     fn a_game_survives_a_save_and_leaves_no_temporary_file() {
         let dir = tempfile::tempdir().unwrap();
         let mut state = State::new("/tmp/shellgame-ada".into(), AT);
-        state.at(AT).attempts = 2;
-        state.at(AT).done = Some(state.at(AT).started + 7);
+        state.progress_mut(AT).attempts = 2;
+        state.progress_mut(AT).done = Some(state.progress_mut(AT).started + 7);
         state.save(dir.path()).unwrap();
         state.finished = true;
         state.save(dir.path()).unwrap();

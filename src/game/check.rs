@@ -9,7 +9,7 @@ use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
-use super::messages::{self as m, fill, or};
+use super::messages::{self as m, fill, text_or};
 use super::{CD_DONE, Ctx, PWD_USED, file_text};
 use crate::files::{absent, same_dir};
 
@@ -123,8 +123,8 @@ impl Check {
     }
 
     pub fn run(&self, ctx: &Ctx) -> Result<(), String> {
-        let msg = |default: String| or(self.msg, default);
-        let missing = |default: String| or(self.missing, default);
+        let msg = |default: String| text_or(self.msg, default);
+        let missing = |default: String| text_or(self.missing, default);
         match self.kind {
             Kind::At(rel) => {
                 let (target, cwd) =
@@ -210,7 +210,7 @@ fn find(ctx: &Ctx, rel: &str, dir: bool) -> Result<Option<fs::Metadata>, String>
 fn read(ctx: &Ctx, rel: &str, missing: &str) -> Result<String, String> {
     let path = ctx.path(rel, false)?;
     if !probe(&path, true)?.is_some_and(|meta| meta.is_file()) {
-        return Err(or(missing, fill(m::FILE_NOT_EXISTS, rel)));
+        return Err(text_or(missing, fill(m::FILE_NOT_EXISTS, rel)));
     }
     let unreadable = |error: &dyn std::fmt::Display| fill(m::FILE_READ_ERROR, error);
     let bytes = fs::read(&path).map_err(|error| unreadable(&error))?;
