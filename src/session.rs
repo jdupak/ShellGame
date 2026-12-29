@@ -46,12 +46,7 @@ pub enum Halt {
 
 impl From<io::Error> for Halt {
     fn from(error: io::Error) -> Halt {
-        let damaged = error.kind() == io::ErrorKind::InvalidData;
-        Halt::Fail(if damaged {
-            error.to_string()
-        } else {
-            messages::fill(messages::FILESYSTEM_ERROR, error)
-        })
+        Halt::Fail(messages::fill(messages::FILESYSTEM_ERROR, error))
     }
 }
 

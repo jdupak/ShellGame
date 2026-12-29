@@ -11,7 +11,7 @@ use std::time::UNIX_EPOCH;
 use serde::{Deserialize, Serialize};
 
 use crate::files;
-use crate::game::Pos;
+use crate::game::{Pos, messages};
 
 pub const FILE: &str = "state.json";
 
@@ -96,21 +96,20 @@ pub enum Saved {
     Game(State),
 }
 
-/// A damaged file, or one of a newer version, is an error with a Czech message and is left alone.
-pub fn load(dir: &Path) -> io::Result<Saved> {
+/// A damaged file, or one of a newer version, is an error for the player and is left alone.
+pub fn load(dir: &Path) -> Result<Saved, String> {
     let path = dir.join(FILE);
     let bytes = match fs::read(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Saved::None),
         Err(error) => {
-            let message = format!("nelze přečíst {}: {error}", path.display());
-            return Err(io::Error::new(error.kind(), message));
+            let what = format!("nelze přečíst {}: {error}", path.display());
+            return Err(messages::fill(messages::FILESYSTEM_ERROR, what));
         }
     };
     let corrupt = |why: &dyn std::fmt::Display| {
         let hint = "Opravte ho, nebo hru odstraňte příkazem: shellgame remove";
-        let message = format!("Soubor {} je poškozený ({why}). {hint}", path.display());
-        io::Error::new(ErrorKind::InvalidData, message)
+        format!("Soubor {} je poškozený ({why}). {hint}", path.display())
     };
     let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| corrupt(&e))?;
     match value.get("version").and_then(|version| version.as_u64()) {
@@ -118,10 +117,7 @@ pub fn load(dir: &Path) -> io::Result<Saved> {
         Some(newer) if newer > 3 => {
             let what = format!("Soubor {} pochází z novější verze ShellGame", path.display());
             let fix = "Aktualizujte hru příkazem: shellgame update";
-            Err(io::Error::new(
-                ErrorKind::InvalidData,
-                format!("{what} (stav verze {newer}). {fix}"),
-            ))
+            Err(format!("{what} (stav verze {newer}). {fix}"))
         }
         _ if value.is_object() => Ok(Saved::Old(old_position(&value))),
         _ => Err(corrupt(&"není objekt JSON")),
