@@ -12,7 +12,7 @@ use crate::ui::{BOLD_RED, Term, screens};
 /// Runs the game shell until the player leaves it and returns the exit status of `shellgame`; the
 /// shell's own is not a failure. `confined`, it starts only where Landlock works; unconfined only
 /// because the player asked for it with `--unsafe`. `pending` is what the new shell runs first.
-pub fn start(env: &Env, forced: Option<&str>, confined: bool, pending: Option<String>) -> i32 {
+pub fn start(env: &Env, confined: bool, pending: Option<String>) -> i32 {
     let term = Term::stdout();
     let fail = |text: &str| {
         term.print(&screens::say(&term, BOLD_RED, text));
@@ -25,13 +25,7 @@ pub fn start(env: &Env, forced: Option<&str>, confined: bool, pending: Option<St
         term.print(&screens::refusal(&term));
         return FAILURE;
     }
-    let options = LaunchOptions {
-        shell: shell::detect(forced, env.shell.as_deref()),
-        binary,
-        state_dir: env.state_dir.clone(),
-        fish_homes: [env.config_home.clone(), env.data_home.clone()],
-        sandbox: confined,
-    };
+    let options = LaunchOptions { binary, state_dir: env.state_dir.clone(), sandbox: confined };
     let configure = |command: &mut Command| match pending {
         Some(pending) => drop(command.env(ENV_PENDING, pending)),
         None => drop(command.env_remove(ENV_PENDING)),

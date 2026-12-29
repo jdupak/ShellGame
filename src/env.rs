@@ -1,6 +1,7 @@
 //! The process environment, read once in `main` and passed down, so nothing below reads
 //! `std::env` or the working directory. An empty variable counts as unset.
 
+#[cfg(target_os = "macos")]
 use std::ffi::OsString;
 #[cfg(target_os = "macos")]
 use std::fs::File;
@@ -21,10 +22,8 @@ pub struct Env {
     /// The player's directory, canonical (every symlink resolved), also when a parent lacks `x`;
     /// `None` when it no longer exists.
     pub cwd: Option<PathBuf>,
-    /// `$XDG_CONFIG_HOME` or `~/.config`, and `$XDG_DATA_HOME` or `~/.local/share`.
-    pub config_home: PathBuf,
-    pub data_home: PathBuf,
-    /// Where `state.json` lives: `$SHELLGAME_STATE_DIR` or `<config_home>/shellgame`.
+    /// Where `state.json` lives: `$SHELLGAME_STATE_DIR`, or `shellgame` in `$XDG_CONFIG_HOME` or
+    /// `~/.config`.
     pub state_dir: PathBuf,
     /// The workspace of a new game: `$SHELLGAME_WORKSPACE` or `/tmp/shellgame-<user>`.
     pub workspace: PathBuf,
@@ -40,8 +39,6 @@ pub struct Env {
     /// A command typed outside the game shell, left by the launcher for the autostart: the subcommand
     /// and its arguments joined by U+001F.
     pub pending: Option<String>,
-    /// `$SHELL`, for shell detection.
-    pub shell: Option<OsString>,
     pub update_url: Option<String>,
     /// This binary, canonical.
     pub exe: Option<PathBuf>,
@@ -76,12 +73,8 @@ impl Env {
             .unwrap_or_else(|| "/".into());
         let user = text("USER").unwrap_or_else(|| "player".into());
         let absolute = |dir: PathBuf| path::absolute(&dir).unwrap_or(dir);
-        let config_home =
-            absolute(var("XDG_CONFIG_HOME").map_or_else(|| home.join(".config"), PathBuf::from));
-        let data_home =
-            absolute(var("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from));
-        let state_dir =
-            var(ENV_STATE_DIR).map_or_else(|| config_home.join("shellgame"), PathBuf::from);
+        let config = var("XDG_CONFIG_HOME").map_or_else(|| home.join(".config"), PathBuf::from);
+        let state_dir = var(ENV_STATE_DIR).map_or_else(|| config.join("shellgame"), PathBuf::from);
         let workspace = var(ENV_WORKSPACE)
             .map(PathBuf::from)
             .unwrap_or_else(|| format!("/tmp/shellgame-{user}").into());
@@ -92,14 +85,11 @@ impl Env {
         Env {
             cwd: current_dir(),
             state_dir: absolute(state_dir),
-            config_home,
-            data_home,
             workspace: absolute(workspace),
             sandbox,
             replayed: sandbox.is_some() && !io::stderr().is_terminal(),
             escapes: text("TERM").is_some_and(|term| term != "dumb"),
             pending: text(ENV_PENDING),
-            shell: var("SHELL"),
             update_url: text("SHELLGAME_UPDATE_URL"),
             exe: std::env::current_exe().ok().and_then(|exe| exe.canonicalize().ok()),
             home,

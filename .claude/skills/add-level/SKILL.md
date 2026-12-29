@@ -1,6 +1,6 @@
 ---
 name: add-level
-description: Write, change, move or remove a ShellGame level or section (a `Level { .. ..LEVEL }` struct literal in src/levels/sNN_<section>.rs) and verify it with the course validation and the bash and fish replay. Use when asked to add a level, fix a level's text, hints, answer, checks, cd policy or solution, reorder levels, or add a section.
+description: Write, change, move or remove a ShellGame level or section (a `Level { .. ..LEVEL }` struct literal in src/levels/sNN_<section>.rs) and verify it with the course validation and the replay in the game shell. Use when asked to add a level, fix a level's text, hints, answer, checks, cd policy or solution, reorder levels, or add a section.
 ---
 
 # Add or change a level
@@ -50,8 +50,7 @@ out: clippy rejects a needless one).
   permissions the level grades. It must survive `chmod 000` and similar, because `reset` re-applies it.
   Multi-line file contents are indented blocks like `text`; `file` adds the final newline.
 - Text: goal, numbered steps, how to submit. Commands in backticks, navigation relative to the start
-  directory, no user names. A level that teaches bash-only syntax says so, and offers fish players
-  `bash -c '...'`.
+  directory, no user names.
 - Hints (plain text, printed literally): the idea, then the shape of the command, then the command.
   Hint 1 is never the whole solution; for discovery tasks hints explain how to find the answer.
 - Replies (`.error`, `.mistakes`, `.format`, check messages): short, teach without revealing. Never
@@ -64,16 +63,14 @@ out: clippy rejects a needless one).
 
 What a student would type, one command per line, from the start directory, ending in
 `shellgame submit [answer]`. Derive the answer with the commands the level teaches. Keep it valid in bash
-and fish (`"$(...)"`, `"$PWD"`; no `[[ ]]`, `$'..'`, `local`, `export X=1`), non-interactive, and
-independent of umask (`chmod u+x`, not numbers). Bash-only syntax that the level teaches goes through
-`bash -c '...'`, so the solution still runs in fish.
+3.2, non-interactive, and independent of umask (`chmod u+x`, not numbers).
 
 ## 5. Verify
 
 ```bash
 cargo fmt
 cargo test                           # course validation over every level, plus all other suites
-cargo test --test e2e -- solutions::3.2::   # replay one level (here 3.2) in bash and fish, fresh and re-prepared
+cargo test --test e2e -- --exact solutions::3.2   # replay one level (here 3.2), fresh and re-prepared
 cargo clippy --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps   # the goals blocks and their links between sections
 ```

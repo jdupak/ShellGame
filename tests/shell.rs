@@ -1,6 +1,5 @@
-//! The shell integration in real shells with a mock game binary (support/mock_shellgame.sh). Each
-//! shell test exists as `<name>::bash` and `<name>::fish`; fish and shellcheck are skipped with a note
-//! when they are not installed.
+//! The shell integration in a real bash with a mock game binary (support/mock_shellgame.sh). The
+//! shellcheck test is skipped with a note when shellcheck is not installed.
 
 mod support;
 
@@ -11,31 +10,8 @@ use std::process::Command;
 
 use shellgame::game::dedent;
 use shellgame::shell::protocol::encode;
-use shellgame::shell::{LaunchOptions, ShellKind, launch};
+use shellgame::shell::{LaunchOptions, launch};
 use support::{Run, World, have};
-
-macro_rules! shell_test {
-    ($name:ident, |$sh:ident| $body:block) => {
-        mod $name {
-            use super::*;
-
-            #[test]
-            fn bash() {
-                let $sh = ShellKind::Bash;
-                $body
-            }
-
-            #[test]
-            fn fish() {
-                let $sh = ShellKind::Fish;
-                if !have("fish") {
-                    return eprintln!("SKIPPED: fish is not installed");
-                }
-                $body
-            }
-        }
-    };
-}
 
 fn lines(lines: &[&str]) -> String {
     lines.join("\n") + "\n"
@@ -60,18 +36,16 @@ fn mkdir(w: &World, relative: &str) -> PathBuf {
 }
 
 /// Sources the integration script, then runs `body` (a command, or an indented block of them) in
-/// the shell, where `$STATUS` is `$?` or `$status`: what it printed, and the status the shell
-/// exited with.
-fn play(w: &World, shell: ShellKind, body: &str) -> Run {
-    let status = if shell == ShellKind::Bash { "$?" } else { "$status" };
-    let run = w.shell(shell, "", &[dedent(body).replace("$STATUS", status)]);
+/// the shell: what it printed, and the status the shell exited with.
+fn play(w: &World, body: &str) -> Run {
+    let run = w.shell("", &[dedent(body)]);
     Run { code: run.code, out: run.steps[0].out.clone(), err: run.steps[0].err.clone() }
 }
 
-/// The values the body printed as `name:<value>` lines (fish rings a bell for `cd -` at the start).
+/// The values the body printed as `name:<value>` lines.
 fn tagged<'a>(run: &'a Run, name: &str) -> Vec<&'a str> {
-    let lines = run.out.lines().map(|line| line.trim_start_matches('\u{7}'));
-    lines.filter_map(|line| line.strip_prefix(&format!("{name}:"))).collect()
+    let prefix = format!("{name}:");
+    run.out.lines().filter_map(|line| line.strip_prefix(&prefix)).collect()
 }
 
 /// The argv of a `cd-hook` call: `a` and `b` are the directories before and after (`pre`: the
@@ -93,7 +67,8 @@ fn tmp_is_empty(w: &World) -> bool {
     fs::read_dir(&w.tmp).unwrap().next().is_none()
 }
 
-shell_test!(replay_runs_directives_and_passes_stderr, |sh| {
+#[test]
+fn replay_runs_directives_and_passes_stderr() {
     let mut h = mock();
     let dir = mkdir(&h, "dir with spaces/and; $(touch PWNED) `touch PWNED` 'q'");
     let foo = "bar baz; touch PWNED $(touch PWNED) `touch PWNED`";
@@ -125,7 +100,7 @@ shell_test!(replay_runs_directives_and_passes_stderr, |sh| {
         echo "here:$PWD"
     "#;
 
-    let run = play(&h, sh, body);
+    let run = play(&h, body);
 
     let out = format!("game output\nvars:World {foo} [] [] [1]\nhere:{}\n", dir.display());
     assert_eq!(run.out, out);
@@ -133,9 +108,10 @@ shell_test!(replay_runs_directives_and_passes_stderr, |sh| {
     assert_eq!(run.err, err);
     let clean = [&h.cwd, &dir, &h.home].iter().all(|place| !place.join("PWNED").exists());
     assert!(clean, "nothing but the directives ran");
-});
+}
 
-shell_test!(exit_directive_closes_the_shell, |sh| {
+#[test]
+fn exit_directive_closes_the_shell() {
     let mut h = mock();
     h.set("MOCK_STDERR", lines(&[&encode("exit", &[] as &[&str])]));
     let body = r#"
@@ -143,37 +119,39 @@ shell_test!(exit_directive_closes_the_shell, |sh| {
         echo SHOULD_NOT_RUN
     "#;
 
-    let run = play(&h, sh, body);
+    let run = play(&h, body);
 
     assert_eq!((run.code, run.out.as_str()), (0, ""));
     assert!(tmp_is_empty(&h), "no temporary file is left");
-});
+}
 
-shell_test!(arguments_arrive_verbatim_and_status_too, |sh| {
+#[test]
+fn arguments_arrive_verbatim_and_status_too() {
     let args: Vec<_> =
         "; touch PWNED|$(touch PWNED)|`touch PWNED`|a b||--|-x|*".split('|').collect();
     let quoted: Vec<_> = args.iter().map(|arg| format!("'{arg}'")).collect();
     let body = format!(
         r#"
             shellgame {}
-            echo "exit:$STATUS"
+            echo "exit:$?"
         "#,
         quoted.join(" ")
     );
     let mut h = mock();
     h.set("MOCK_EXIT", "3");
 
-    let run = play(&h, sh, &body);
+    let run = play(&h, &body);
 
     assert_eq!(tagged(&run, "exit"), ["3"]);
     assert_eq!(argvs(&h, "game"), std::slice::from_ref(&args));
     assert!(!h.cwd.join("PWNED").exists() && tmp_is_empty(&h));
-});
+}
 
-shell_test!(pwd_leaves_evidence_in_a_real_workspace, |sh| {
+#[test]
+fn pwd_leaves_evidence_in_a_real_workspace() {
     let body = r#"
         pwd
-        echo "exit:$STATUS"
+        echo "exit:$?"
     "#;
     for workspace in ["ws", "missing", "", "unset"] {
         let mut h = mock();
@@ -184,16 +162,17 @@ shell_test!(pwd_leaves_evidence_in_a_real_workspace, |sh| {
             _ => h.set("SHELLGAME_WORKSPACE", h.root.join(workspace)),
         };
 
-        let run = play(&h, sh, body);
+        let run = play(&h, body);
 
         assert_eq!(run.out, format!("{}exit:0\n", line(&h.cwd)));
         let stray = [&h.cwd, &h.home, &h.root].iter().any(|dir| dir.join(".pwd_used").exists());
         assert_eq!(ws.join(".pwd_used").exists(), workspace == "ws", "{workspace:?}");
         assert!(!stray, "the workspace is never guessed: {workspace:?}");
     }
-});
+}
 
-shell_test!(cd_hook_receives_every_argument, |sh| {
+#[test]
+fn cd_hook_receives_every_argument() {
     let h = mock();
     let (pre, a) = (mkdir(&h, "cwd/pre"), mkdir(&h, "cwd/a"));
     let spaced = mkdir(&h, "cwd/dir with spaces");
@@ -207,7 +186,7 @@ shell_test!(cd_hook_receives_every_argument, |sh| {
         cd -
     "#;
 
-    play(&h, sh, body);
+    play(&h, body);
 
     let (work, home) = (&h.cwd, &h.home);
     // `<prev>` is empty before the first move and the directory just left after it. A directory
@@ -231,9 +210,10 @@ shell_test!(cd_hook_receives_every_argument, |sh| {
             hook("post", &spaced, home, &["-"]),
         ]
     );
-});
+}
 
-shell_test!(cd_hook_blocks_on_3_and_fails_open, |sh| {
+#[test]
+fn cd_hook_blocks_on_3_and_fails_open() {
     let mut h = mock();
     let target = mkdir(&h, "target");
     mkdir(&h, "cwd/a");
@@ -241,14 +221,14 @@ shell_test!(cd_hook_blocks_on_3_and_fails_open, |sh| {
     h.set("MOCK_STDERR", encode("cd", &[target.to_str().unwrap()]) + "\n");
     let body = r#"
         cd a
-        echo "exit:$STATUS"
+        echo "exit:$?"
         pwd
         shellgame
         cd ..
         pwd
     "#;
 
-    let run = play(&h, sh, body);
+    let run = play(&h, body);
 
     assert_eq!(run.out, format!("exit:1\n{}{}", line(&h.cwd), line(&target)));
     assert!(run.err.contains("BLOCKED: stay"), "the player sees the explanation");
@@ -259,7 +239,7 @@ shell_test!(cd_hook_blocks_on_3_and_fails_open, |sh| {
     // Any other status, a missing binary and an empty one: the move happens.
     let body = r#"
         cd a
-        echo "exit:$STATUS"
+        echo "exit:$?"
         pwd
     "#;
     for (name, value) in
@@ -269,13 +249,14 @@ shell_test!(cd_hook_blocks_on_3_and_fails_open, |sh| {
         let a = mkdir(&h, "cwd/a");
         h.set(name, value);
 
-        let run = play(&h, sh, body);
+        let run = play(&h, body);
 
         assert_eq!(run.out, format!("exit:0\n{}", line(&a)), "{name}={value}");
     }
-});
+}
 
-shell_test!(teleport_keeps_cd_dash_working, |sh| {
+#[test]
+fn teleport_keeps_cd_dash_working() {
     let mut h = mock();
     let target = mkdir(&h, "target");
     h.set("MOCK_STDERR", encode("cd", &[target.to_str().unwrap()]) + "\n");
@@ -285,15 +266,16 @@ shell_test!(teleport_keeps_cd_dash_working, |sh| {
         echo "here:$PWD"
     "#;
 
-    let run = play(&h, sh, body);
+    let run = play(&h, body);
 
     assert_eq!(tagged(&run, "here"), [h.cwd.to_str().unwrap()]);
-});
+}
 
-shell_test!(chmod_runs_only_when_the_guard_allows, |sh| {
+#[test]
+fn chmod_runs_only_when_the_guard_allows() {
     let body = r#"
         chmod 600 'f g'
-        echo "exit:$STATUS"
+        echo "exit:$?"
     "#;
     for guard in ["3", "0", "broken"] {
         let mut h = mock();
@@ -305,7 +287,7 @@ shell_test!(chmod_runs_only_when_the_guard_allows, |sh| {
             status => h.set("MOCK_GUARD", status),
         };
 
-        let run = play(&h, sh, body);
+        let run = play(&h, body);
 
         let mode = fs::metadata(&file).unwrap().permissions().mode() & 0o777;
         let refused = guard == "3";
@@ -317,7 +299,7 @@ shell_test!(chmod_runs_only_when_the_guard_allows, |sh| {
             assert_eq!(argvs(&h, "guard"), [["guard", "--", "600", "f g"]]);
         }
     }
-});
+}
 
 #[test]
 fn bash_functions_survive_strict_options() {
@@ -340,15 +322,16 @@ fn bash_functions_survive_strict_options() {
         shellgame
         echo SHOULD_NOT_RUN
     "#;
-    let run = play(&h, ShellKind::Bash, body);
+    let run = play(&h, body);
 
     assert_eq!(run.out, format!("{}{}replayed:1\n", line(&a), line(&h.cwd)));
     assert_eq!((run.err.as_str(), run.code), ("plain\n", 1));
     assert!(tmp_is_empty(&h));
 }
 
-shell_test!(completions_offer_the_commands, |sh| {
-    let bash = r#"
+#[test]
+fn completions_offer_the_commands() {
+    let body = r#"
         COMP_WORDS=(shellgame '')
         COMP_CWORD=1
         _shellgame_completions
@@ -358,22 +341,13 @@ shell_test!(completions_offer_the_commands, |sh| {
         _shellgame_completions
         printf '%s\n' "${COMPREPLY[@]}"
     "#;
-    let fish = r#"
-        complete -C 'shellgame '
-        complete -C 'shellgame hint -'
-    "#;
-    let body = match sh {
-        ShellKind::Bash => bash,
-        ShellKind::Fish => fish,
-    };
 
-    let run = play(&mock(), sh, body);
+    let run = play(&mock(), body);
 
     for offered in ["resume", "-r", "--repeat"] {
-        let word = |line: &str| line.split('\t').next() == Some(offered);
-        assert!(run.out.lines().any(word), "{offered}: {run:?}");
+        assert!(run.out.lines().any(|line| line == offered), "{offered}: {run:?}");
     }
-});
+}
 
 #[test]
 fn the_bash_script_is_shellcheck_clean() {
@@ -385,28 +359,19 @@ fn the_bash_script_is_shellcheck_clean() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stdout));
 }
 
-shell_test!(launch_starts_the_game_shell, |sh| {
+#[test]
+fn launch_starts_the_game_shell() {
     let h = mock();
     let (state, input) = (h.root.join("state dir"), h.root.join("input"));
     fs::write(&input, "shellgame smoke-arg\n").unwrap();
-    let options = LaunchOptions {
-        shell: sh,
-        binary: h.bin.clone(),
-        state_dir: state,
-        fish_homes: ["CONFIG", "DATA"].map(|xdg| h.out.join(xdg)),
-        sandbox: false,
-    };
+    let options = LaunchOptions { binary: h.bin.clone(), state_dir: state, sandbox: false };
     let (out, err, log) = (h.root.join("stdout"), h.root.join("stderr"), h.root.join("mock.log"));
 
     let status = launch(&options, |command| {
         command.stdin(File::open(&input).unwrap()).current_dir(&h.cwd);
         command.stdout(File::create(&out).unwrap()).stderr(File::create(&err).unwrap());
-        command.env("HOME", &h.home).env("MOCK_LOG", &log);
-        // An interactive bash writes its history and fish makes its directories: in the test's.
-        command.env_remove("HISTFILE");
-        for xdg in ["CONFIG", "DATA", "STATE", "CACHE"] {
-            command.env(format!("XDG_{xdg}_HOME"), h.out.join(xdg));
-        }
+        // An interactive bash writes its history: in the test's home.
+        command.env("HOME", &h.home).env_remove("HISTFILE").env("MOCK_LOG", &log);
     })
     .unwrap();
 
@@ -414,4 +379,4 @@ shell_test!(launch_starts_the_game_shell, |sh| {
     assert!(status.success(), "{status:?}\n{stderr}");
     // Autostart ran the game; then the piped command ran it again.
     assert_eq!(argvs(&h, ""), [vec![], vec!["smoke-arg"]], "{stderr}");
-});
+}

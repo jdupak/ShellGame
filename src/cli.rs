@@ -48,9 +48,6 @@ Použití: {usage}
     next_help_heading = "Možnosti"
 )]
 struct Cli {
-    #[arg(long, value_name = "bash|fish", value_parser = ["bash", "fish"], ignore_case = true, hide_possible_values = true, help = "Spustit hru v daném shellu (bash/fish).")]
-    shell: Option<String>,
-
     #[arg(long = "unsafe", help = "Bez izolace, na vlastní riziko (když chybí Landlock).")]
     unsafe_mode: bool,
 
@@ -158,7 +155,7 @@ fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
 }
 
 /// Prints a command-line error and returns its status. Help and the version go out as clap writes
-/// them; a mistyped command, argument or value is told in Czech (clap's words are English).
+/// them; a mistyped command or argument is told in Czech (clap's words are English).
 fn usage(error: clap::Error) -> i32 {
     use clap::error::{ContextKind as K, ContextValue, ErrorKind};
     let value = |kind| match error.get(kind)? {
@@ -185,9 +182,6 @@ fn usage(error: clap::Error) -> i32 {
                 }
             }
         }),
-        ErrorKind::InvalidValue => value(K::InvalidValue)
-            .zip(value(K::ValidValue))
-            .map(|(given, valid)| format!("Neplatná hodnota '{given}'. Možnosti: {valid}.")),
         _ => None,
     };
     let Some(what) = what else {
@@ -291,8 +285,7 @@ pub fn main() -> i32 {
         return session.finish(Err(Halt::Fail(why)));
     }
     if env.sandbox.is_none() && starts_game_shell(&cli.command) {
-        let confined = !cli.unsafe_mode;
-        return launcher::start(&env, cli.shell.as_deref(), confined, pending(&cli.command));
+        return launcher::start(&env, !cli.unsafe_mode, pending(&cli.command));
     }
     let mut command = cli.command;
     // The autostart of a game shell that was started for a command: run it once, as if typed here.

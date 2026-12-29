@@ -6,12 +6,13 @@ repository; GitHub Copilot and Claude Code (2.1.277 or newer) both read it nativ
 ## What this is
 
 ShellGame is a Czech-language terminal course for first-semester students: filesystem navigation and
-basic shell work in short levels, played inside a wrapped bash or fish shell. One Rust binary (edition
-2024, toolchain pinned in `rust-toolchain.toml`, `Cargo.lock` committed, CI builds with `--locked`).
+basic shell work in short levels, played inside a wrapped bash. One Rust binary (edition 2024, toolchain
+pinned in `rust-toolchain.toml`, `Cargo.lock` committed, CI builds with `--locked`).
 Player-facing text is Czech; identifiers, comments, docs and commit messages are English.
 
-Outside the game shell, `shellgame` starts bash or fish, confined by Landlock, with an integration script
-sourced. Inside it, every `shellgame ...` command is a short-lived process started by a shell function.
+Outside the game shell, `shellgame` starts bash (whatever shell the player uses), confined by Landlock,
+with an integration script sourced. Inside it, every `shellgame ...` command is a short-lived process
+started by a shell function.
 The binary owns all rules (levels, grading, state) and tells the shell what to do with directives on
 stderr; the shell reports `cd` and `pwd` back through hooks.
 
@@ -27,7 +28,7 @@ stderr; the shell reports `cd` and `pwd` back through hooks.
 | `src/state.rs` | `state.json` v3 |
 | `src/launcher.rs` | whether the game shell may start, and what the player is told when it cannot |
 | `src/ui/` | terminal output: markdown, panels, prompts, screens |
-| `src/shell/` | `bash.sh`, `fish.fish`, shell detection, launching, the directive protocol (wire format: module docs of `src/shell/mod.rs`) |
+| `src/shell/` | `bash.sh`, launching, the directive protocol (wire format: module docs of `src/shell/mod.rs`) |
 | `src/sandbox.rs` | Landlock confinement and the `chmod` guard |
 | `tests/` | `support/` (sandboxed env, binary runner, single-process shell runner), `e2e.rs`, `cli.rs`, `launch.rs`, `shell.rs`, `sandbox.rs` |
 | `scripts/install.sh`, `.github/workflows/` | installer; CI and release (`ci.yml`), the docs site (`docs.yml`) |
@@ -36,9 +37,9 @@ stderr; the shell reports `cd` and `pwd` back through hooks.
 ## Commands
 
 ```bash
-cargo run                                   # play from source; add -- --shell fish for fish
-cargo test                                  # all suites; needs bash and file (fish, shellcheck, python3, curl, tar optional)
-cargo test --test e2e -- solutions::3.2::   # replay level 3.2's solution in bash and fish
+cargo run                                   # play from source
+cargo test                                  # all suites; needs bash and file (shellcheck, python3, curl, tar optional)
+cargo test --test e2e -- --exact solutions::3.2   # replay level 3.2's solution
 cargo clippy --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps   # the docs site: a broken link between sections fails it
 cargo fmt                                   # CI runs fmt --check, clippy and test with --locked
@@ -137,14 +138,12 @@ pub const SECTION: Section = Section {
     the drill only when the player lands in the given directory; `cd::custom(rule, track)` is for
     stateful drills.
 - **Solution (required).** The player's moves, one command per line, from the level's start
-  directory, ending in `shellgame submit [answer]`. Tests replay it through the real game shell in bash
-  (umask 077) and in fish, on a fresh level and again after a re-prepare (what `reset` meets); it must
-  run unchanged in both (bash-only syntax goes through `bash -c '...'`, as in the wildcards). Derive
-  answers with commands, not by typing them: the ones the level teaches (`grep`, `wc`, `file`), plus
-  plumbing (`cut`, `sed`) where the player would read the answer off the screen. Use `"$(...)"` and
-  `"$PWD"`; avoid `[[ ]]`, `$'..'`, `local`, `export X=1`; fish needs 3.4 for `$(...)`, older fish skips
-  the replay of such a solution. No `less`, prompts or `sleep`. Use explicit symbolic `chmod` (`u+x`,
-  `a-w`) so results do not depend on umask.
+  directory, ending in `shellgame submit [answer]`. Tests replay it through the real game shell (umask
+  077), on a fresh level and again after a re-prepare (what `reset` meets), line by line, so a line is a
+  complete command. Derive answers with commands, not by typing them: the ones the level teaches (`grep`,
+  `wc`, `file`), plus plumbing (`cut`, `sed`) where the player would read the answer off the screen. Only
+  syntax that bash 3.2 has; no `less`, prompts or `sleep`. Use explicit symbolic `chmod` (`u+x`, `a-w`)
+  so results do not depend on umask.
 - **Custom logic** is a plain `fn` next to the section, referenced from the literal: `build` and
   `cd::custom` (the maze, the home walk, the server log). Use it only where the vocabulary falls short;
   no validation reasons about it. Data stays in the literal (file contents, expectations, messages,
@@ -163,15 +162,14 @@ pub const SECTION: Section = Section {
    on older kernels; do not ask for newer ABIs (V9 breaks X11, Wayland, D-Bus and ssh-agent sockets) or
    signal scoping (RHEL 9 misreports it). The workspace (also `$SHELLGAME_WORKSPACE`) must resolve inside
    `/tmp` and belong to the user; the state directory must not be `$HOME` or an ancestor of it.
-2. **Thin shell.** `src/shell/bash.sh` and `fish.fish` only forward events and replay directives; all
-   logic lives in the binary. Directives (`__SHELLGAME_EXEC__v1 <verb> [base64...]`, a closed set of
+2. **Thin shell.** `src/shell/bash.sh` only forwards events and replays directives; all logic lives in the
+   binary. Directives (`__SHELLGAME_EXEC__v1 <verb> [base64...]`, a closed set of
    `cd`, `export` and `exit`, never `eval`) go to stderr only. Paths reach the shell through environment
    variables, never pasted into script text. The `cd` hook is one static function: `cd-hook pre` exiting
    3 blocks, anything else allows, so a broken hook never locks a player in. Autostart is the last block
-   of each script. Keep both shells in parity: change both scripts and test the change in both. bash 3.2
-   compatible (no associative arrays, `mapfile`, `${x,,}`, `&>>`, `|&`); fish 3.3 compatible (nothing
-   from 3.4 or 4). bash starts with `--rcfile`, fish with `--no-config`; never `--norc` or
-   `--noprofile`.
+   of the script. bash 3.2 compatible (no associative arrays, `mapfile`, `${x,,}`, `&>>`, `|&`). bash
+   starts with `--rcfile`, never with `--norc` or `--noprofile`. bash is the only game shell: fish was
+   dropped on purpose, since the course teaches bash.
 3. **Workspace containment.** All game file operations (setup, checks, `reset`, `remove`) go through the
    containment helpers in `src/files.rs`: declared paths stay inside the section directory,
    symlinks are never followed, `remove` deletes only a workspace strictly inside `/tmp` (`files::inside_tmp`,
@@ -211,12 +209,12 @@ solutions are typed commands (`cd dir`, `ls | grep`), not scripts, and are not s
 
 ## Tests
 
-Only tests that protect players: solution replay in real bash and fish (`tests/e2e.rs`: every level, a
-full playthrough per shell, strict `cd` scenarios), the sandbox (`tests/sandbox.rs`), CLI flows
-(`tests/cli.rs`), starting the game shell and the terminal (`tests/launch.rs`), the shell protocol and
-hooks (`tests/shell.rs`: both scripts in real shells, shellcheck),
-course validation (generic checks over every level), and a few unit tests for tricky pure
-code (setup repair, containment, answer order, `same`/`moved`, `cd` lifting, markdown widths). Prefer
+Only tests that protect players: solution replay in a real bash (`tests/e2e.rs`: every level, a full
+playthrough, strict `cd` scenarios), the sandbox (`tests/sandbox.rs`), CLI flows (`tests/cli.rs`),
+starting the game shell and the terminal (`tests/launch.rs`), the shell protocol and hooks
+(`tests/shell.rs`: the script in a real bash, shellcheck), course validation (generic checks over every
+level), and a few unit tests for tricky pure code (setup repair, containment, answer order,
+`same`/`moved`, `cd` lifting, markdown widths). Prefer
 one generic data-driven check to per-level cases. Do not add tests that pin wording or allowlists of
 current content, grep source text, or mock the thing under test. A new level needs no new test: its
 solution and the course validation are the test, and when validation fails it is usually right.

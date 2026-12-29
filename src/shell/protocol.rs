@@ -41,7 +41,7 @@ impl Directives {
         self.emit("cd", &[path.as_ref().as_os_str().as_bytes()]);
     }
 
-    /// Sets and exports `name=value`; the scripts drop a name that is not `[A-Za-z_][A-Za-z0-9_]*`.
+    /// Sets and exports `name=value`; the script drops a name that is not `[A-Za-z_][A-Za-z0-9_]*`.
     pub fn export(&self, name: &str, value: impl AsRef<OsStr>) {
         self.emit("export", &[name.as_bytes(), value.as_ref().as_bytes()]);
     }

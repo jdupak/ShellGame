@@ -431,10 +431,8 @@ fn a_mistyped_command_names_what_was_typed_and_what_was_meant() {
     let g = World::new();
     let r = g.run(&["sumbit", "x"]);
     assert!(r.code == 2 && r.err.contains("'sumbit'") && r.err.contains("'submit'"), "{r:#?}");
-    let r = g.run(&["--shell", "zsh"]);
-    assert!(r.code == 2 && r.err.contains("'zsh'") && r.err.contains("bash, fish"), "{r:#?}");
-    let r = g.run(&["resume", "1.1", "--shell", "fish"]);
-    assert!(r.code == 2 && r.err.contains("'--shell' patří před"), "{r:#?}");
+    let r = g.run(&["resume", "1.1", "--unsafe"]);
+    assert!(r.code == 2 && r.err.contains("'--unsafe' patří před"), "{r:#?}");
 }
 
 #[test]

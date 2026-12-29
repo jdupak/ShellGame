@@ -17,7 +17,7 @@ use serde_json::Value;
 use shellgame::files::inside_tmp;
 use shellgame::game::remove_tree;
 use shellgame::sandbox;
-use shellgame::shell::{self, ShellKind};
+use shellgame::shell;
 use tempfile::TempDir;
 
 pub const BIN: &str = env!("CARGO_BIN_EXE_shellgame");
@@ -103,11 +103,6 @@ impl World {
         let [home, state, tools] = ["home", "state", "tools"].map(|name| out.join(name));
         let [ws, cwd, tmp] = ["work space", "cwd", "tmp"].map(|name| root.join(name));
         [&home, &tools, &cwd, &tmp].iter().for_each(|dir| fs::create_dir(dir).unwrap());
-        // A fish player's home has fish's own directories (fish makes them on its first start).
-        // fish 3.3 warns on every start when it cannot create them, and the sandbox forbids that.
-        for dir in [".config/fish", ".local/share/fish"] {
-            fs::create_dir_all(home.join(dir)).unwrap();
-        }
         let (bin, env, _dirs) = (BIN.into(), vec![], [outside, inside]);
         World { out, home, state, tools, root, ws, cwd, tmp, bin, env, _dirs }
     }
@@ -182,24 +177,21 @@ impl World {
     /// the state directory and /dev when Landlock works (so no level may need more). Each step runs
     /// in the shell itself with stdout and stderr in files of its own; afterwards the shell records its
     /// status, `$PWD`, whether that directory still exists and the saved game. `prelude` runs first.
-    pub fn shell(&self, kind: ShellKind, prelude: &str, steps: &[impl AsRef<str>]) -> ShellRun {
-        let (dir, init) = (self.root.join("steps"), self.out.join(format!("init.{kind}")));
+    pub fn shell(&self, prelude: &str, steps: &[impl AsRef<str>]) -> ShellRun {
+        let (dir, init) = (self.root.join("steps"), self.out.join("init.bash"));
         drop(fs::remove_dir_all(&dir)); // a world may run more than one shell
         fs::create_dir_all(&dir).unwrap();
-        fs::write(&init, kind.script()).unwrap();
-        let (flags, template): (&[&str], _) = match kind {
-            ShellKind::Bash => (&["--noprofile", "--norc", "-c"], BASH_STEP),
-            ShellKind::Fish => (&["--no-config", "-c"], FISH_STEP),
-        };
+        fs::write(&init, shell::SCRIPT).unwrap();
         let step = |(n, step): (usize, &_)| {
-            template.replace("{n}", &n.to_string()).replace("{step}", AsRef::<str>::as_ref(step))
+            STEP.replace("{n}", &n.to_string()).replace("{step}", AsRef::<str>::as_ref(step))
         };
         let body: String = steps.iter().enumerate().map(step).collect();
         let script = SCRIPT.replace("{prelude}", prelude).replace("{body}", &body);
         // Landlock silently skips a directory that does not exist, and the game saves there.
         fs::create_dir_all(&self.state).unwrap();
-        let mut cmd = self.command(kind.name());
-        cmd.args(flags).arg(script).env("SG", &dir).env(shell::ENV_BIN, &self.bin);
+        let mut cmd = self.command("bash");
+        cmd.args(["--noprofile", "--norc", "-c"]).arg(script);
+        cmd.env("SG", &dir).env(shell::ENV_BIN, &self.bin);
         cmd.env(shell::ENV_INIT, init).env(shell::ENV_AUTO_STARTED, "1");
         self.apply_env(&mut cmd); // after the rest, so that a test may override any variable
         let confined = landlock();
@@ -241,11 +233,10 @@ source "$SHELLGAME_INIT"
 "#;
 
 /// A step, then its status, whether the directory the shell is in still exists, `$PWD` and the saved
-/// game. bash redirects with `exec`, not a group (a group parses an `alias` and its use together);
-/// fish has no aliases to expand and cannot redirect itself, so it uses a group. The directory
-/// exists when `$PWD` names it or, where `$PWD` cannot be resolved (`chmod a-x ..`), when it still
+/// game. It redirects with `exec`, not a group: a group parses an `alias` and its use together. The
+/// directory exists when `$PWD` names it or, where `$PWD` cannot be resolved (`chmod a-x ..`), when it still
 /// has a link: a deleted directory has none.
-const BASH_STEP: &str = r#"exec 3>&1 4>&2 >"$SG/{n}.out" 2>"$SG/{n}.err"
+const STEP: &str = r#"exec 3>&1 4>&2 >"$SG/{n}.out" 2>"$SG/{n}.err"
 {step}
 __rc=$?
 exec >&3 2>&4 3>&- 4>&-
@@ -253,15 +244,6 @@ __gone="$(command find . -maxdepth 0 -links 0 2>/dev/null)"
 command test . -ef "$PWD" || [ -z "$__gone" ] && __ok=1 || __ok=0
 printf '%s %s %s' "$__rc" "$__ok" "$PWD" >"$SG/{n}.info"
 command cp -- "$SHELLGAME_STATE_DIR/state.json" "$SG/{n}.state" 2>/dev/null || :
-"#;
-const FISH_STEP: &str = r#"begin
-{step}
-end >"$SG/{n}.out" 2>"$SG/{n}.err"
-set __rc $status
-set __gone (command find . -maxdepth 0 -links 0 2>/dev/null)
-command test . -ef "$PWD"; or test -z "$__gone"; and set __ok 1; or set __ok 0
-printf '%s %s %s' $__rc $__ok "$PWD" >"$SG/{n}.info"
-command cp -- "$SHELLGAME_STATE_DIR/state.json" "$SG/{n}.state" 2>/dev/null
 "#;
 
 impl Drop for World {

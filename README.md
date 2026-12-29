@@ -4,9 +4,9 @@ ShellGame is a terminal course for first-semester students; the game itself is i
 shell by doing: navigation (`pwd`, `ls`, `cd`, absolute and relative paths), creating, copying and
 removing files, hidden files, permissions, wildcards, redirection and pipes, `grep` and `find`.
 
-It is one Rust binary. `shellgame` starts a wrapped bash or fish shell with the game built in, so there
-is nothing to `source`. Everything you type there is a normal shell command; the game's own commands
-start with `shellgame`.
+It is one Rust binary. `shellgame` starts a wrapped bash with the game built in, whatever shell you use,
+so there is nothing to `source`. Everything you type there is a normal shell command; the game's own
+commands start with `shellgame`.
 
 The course outline with each section's learning goals is published with the code documentation:
 <https://jdupak.github.io/ShellGame/shellgame/levels/>.
@@ -25,8 +25,8 @@ and `tar`, no root, and runs in `sh` as well as `bash`. Another directory:
 Supported: Linux on x86_64 and aarch64 with Landlock (see [Isolation](#isolation)): Ubuntu 22.04 and
 newer, Debian 12 and newer, Fedora, Arch Linux, RHEL 9.6 and newer, and WSL 2 on Windows. macOS has no
 Landlock and no published builds; the tests pass there, so you can build from source and start with
-`--unsafe`. The game shell is bash 3.2 or newer, or fish 3.3 or newer. The levels use `file`, `less` and
-`man`, which minimal systems and containers may lack.
+`--unsafe`. The game needs bash 3.2 or newer; the levels use `file`, `less` and `man`, which minimal
+systems and containers may lack.
 
 ## Commands
 
@@ -43,7 +43,6 @@ Landlock and no published builds; the tests pass there, so you can build from so
 | `shellgame remove` | delete all game data and the workspace (asks first; `--yes` skips the question) |
 | `shellgame exit` | leave the game shell (`exit` works too) |
 | `shellgame update` | update to the latest release; run it outside the game shell, the way you start the game: `./shellgame update` |
-| `shellgame --shell bash` | start the game in bash (or `fish`) instead of the detected shell |
 | `shellgame --unsafe` | start without isolation, only for systems without Landlock (see below) |
 | `shellgame --version` | print the version and build |
 
@@ -104,8 +103,8 @@ The isolation protects against mistakes, not against someone trying to get aroun
 ## Development
 
 ```bash
-cargo run                                  # build and play from source; add -- --shell fish for fish
-cargo test                                 # needs bash and file; fish, shellcheck, python3, curl, tar optional
+cargo run                                  # build and play from source
+cargo test                                 # needs bash and file; shellcheck, python3, curl, tar optional
 cargo clippy --all-targets -- -D warnings
 cargo fmt
 ```

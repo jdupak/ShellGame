@@ -13,7 +13,7 @@ branch on the remote, so it needs their go-ahead too.
 
 | Job | Runs on | Does |
 | --- | --- | --- |
-| `test` | matrix: ubuntu-24.04 and ubuntu-22.04 | `cargo test --locked` with `SHELLGAME_TEST_LANDLOCK=required` on both legs; 22.04 has the oldest supported fish (3.3) and bash (5.1). Only the 24.04 leg also runs shellcheck of every tracked `*.sh`, `cargo fmt --check`, `cargo doc` (warnings denied) and clippy `-D warnings`, and replays the course in the Czech locale |
+| `test` | matrix: ubuntu-24.04 and ubuntu-22.04 | `cargo test --locked` with `SHELLGAME_TEST_LANDLOCK=required` on both legs; 22.04 is the oldest supported Ubuntu (bash 5.1). Only the 24.04 leg also runs shellcheck of every tracked `*.sh`, `cargo fmt --check`, `cargo doc` (warnings denied) and clippy `-D warnings`, and replays the course in the Czech locale |
 | `test-macos` | macos-latest | system bash 3.2 first on `PATH`; `cargo test --locked`, and the course again in the Czech locale; the sandbox tests skip (no Landlock). It holds back only `build-macos`. Look at it before a release: a red one does not stop the Linux archives |
 | `build` | Linux x86_64 and aarch64, after `test` (both legs) | on a push to the default branch and on `workflow_dispatch`: one archive per target, each holding exactly one file, `shellgame`; `SHELLGAME_BUILD=build-<run number>` is compiled in and shown by `--version`; the `Smoke test` step runs the built binary and checks that; on Linux, `Smoke test the game shell` checks that the binary is static and that it starts a confined game shell that runs a typed command, saves state and cannot write to the home |
 | `build-macos` | macos-latest, after `test` and `test-macos` | the steps of `build` for both macOS targets, non-blocking (x86_64 runs under Rosetta, and only prints a notice when it is missing) |
@@ -57,7 +57,7 @@ update the macOS sentence in `README.md`.
 
 1. `cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings`, then
    `SHELLGAME_TEST_LANDLOCK=required cargo test --locked`.
-2. Playtest in bash and fish (the `playtest` skill): resume, strict cd, reset, the sandbox.
+2. Playtest (the `playtest` skill): resume, strict cd, reset, the sandbox.
 3. Hosted runners have recent kernels, so old Landlock ABIs and kernels without Landlock (Debian 11,
    RHEL 8 and 9.0 to 9.5, Ubuntu 20.04 with its original kernel, WSL 1) are checked by hand: the game
    must isolate as far as the kernel allows, or refuse and explain, and `--unsafe` must start it.

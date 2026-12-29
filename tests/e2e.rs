@@ -1,12 +1,12 @@
 //! The course against the real game shell: the real binary, integration script and hooks in ONE bash
-//! or fish process per trial, confined by Landlock where the kernel has it (so no level may need to
-//! write outside /tmp). One trial per level and shell, named like `solutions::3.2::bash`; run one
-//! with `cargo test --test e2e -- solutions::3.2::bash`.
+//! process per trial, confined by Landlock where the kernel has it (so no level may need to write
+//! outside /tmp). One trial per level, named like `solutions::3.2`; run one with
+//! `cargo test --test e2e -- --exact solutions::3.2`.
 //!
 //! * `solutions`: `shellgame resume`, an empty submit must not complete the level, its solution must,
 //!   then the same again over the dirty workspace (what `reset` and `resume` meet). Each line of the
 //!   solution is a step of its own: it may fail, but never with 126 or 127 (a command that is not
-//!   there or cannot run). bash runs under `umask 077`.
+//!   there or cannot run). The shell runs under `umask 077`.
 //! * `playthrough`: a fresh game, every solution in course order, no resumes.
 //! * `strict_cd`: levels with a `cd` policy never lock the player in: a wrong move is refused, the
 //!   way back to the start is always open, the drill frees every move and `reset` restores the rule.
@@ -14,19 +14,15 @@
 //!   stand in or takes the `x` away from the one above it. Each finds its level in the course; a
 //!   level it cannot find fails that trial only.
 //! * `harness`: the replay itself fails a wrong solution.
-//!
-//! fish is optional; below fish 3.4 a trial whose solution uses `$(...)` is skipped with a note.
 
 mod support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::OnceLock;
 
-use libtest_mimic::{Arguments, Completion, Failed, Trial};
+use libtest_mimic::{Arguments, Failed, Trial};
 use shellgame::game::messages::{CD_RECOVERY_TIP, CWD_MISSING};
 use shellgame::game::{Ctx, Pos, dedent, prepare, start_dir};
-use shellgame::shell::ShellKind::{self, Bash, Fish};
 use support::{ShellRun, Step, World, landlock, squash};
 
 /// What a step of a scene must do. Everything but `Blocked` and `Runs` ends with status 0; a game
@@ -49,7 +45,7 @@ enum Want {
 
 type Scene = Vec<(String, Want)>;
 /// A regression scene for the level at `pos`, built in a world.
-type Build = fn(&World, ShellKind, Pos) -> Scene;
+type Build = fn(&World, Pos) -> Scene;
 /// Picks the level of a regression scene from the course.
 type Find = fn() -> Result<Pos, String>;
 
@@ -133,12 +129,12 @@ fn lacks(cmd: impl Into<String>, text: &'static str) -> (String, Want) {
     (cmd.into(), Want::Lacks(text))
 }
 
-/// Plays the scene in one shell of a new world (bash under `umask 077`) and judges every step.
-fn play(kind: ShellKind, pos: Pos, build: impl FnOnce(&World) -> Scene) -> Result<(), String> {
+/// Plays the scene in one shell of a new world (under `umask 077`) and judges every step.
+fn play(pos: Pos, build: impl FnOnce(&World) -> Scene) -> Result<(), String> {
     let world = World::new();
     let scene = build(&world);
     let cmds: Vec<&str> = scene.iter().map(|(cmd, _)| cmd.as_str()).collect();
-    let run = world.shell(kind, if kind == Bash { "umask 077" } else { "" }, &cmds);
+    let run = world.shell("umask 077", &cmds);
     run.check()?;
     let tip = squash(CD_RECOVERY_TIP);
     for (n, ((cmd, want), step)) in scene.iter().zip(&run.steps).enumerate() {
@@ -179,15 +175,15 @@ fn play(kind: ShellKind, pos: Pos, build: impl FnOnce(&World) -> Scene) -> Resul
     Ok(())
 }
 
-/// One shell word that bash and fish read alike (the world's paths have spaces, never quotes).
+/// One shell word (the world's paths have spaces, never quotes).
 fn quote(path: &Path) -> String {
     assert!(!path.to_str().unwrap().contains(['\'', '\\']));
     format!("'{}'", path.display())
 }
 
 /// Moves the shell without asking the game's `cd` hook, as the `shellgame` function teleports.
-fn teleport(kind: ShellKind, dir: &Path) -> String {
-    format!("{} -- {}", if kind == Bash { "builtin cd" } else { "__shellgame_cd" }, quote(dir))
+fn teleport(dir: &Path) -> String {
+    format!("builtin cd -- {}", quote(dir))
 }
 
 fn resume(pos: Pos) -> String {
@@ -211,7 +207,7 @@ fn walk(dir: &Path) -> String {
     ["cd /".to_owned()].into_iter().chain(steps).collect::<Vec<_>>().join("\n")
 }
 
-fn replay(kind: ShellKind, pos: Pos, solution: &str) -> Result<(), String> {
+fn replay(pos: Pos, solution: &str) -> Result<(), String> {
     // `resume` keeps the completion record, so the second round forgets it first: an empty submit must
     // not complete the re-prepared level either.
     let forget = r#"sed 's/"done": [0-9][0-9]*/"done": null/' "$SHELLGAME_STATE_DIR/state.json" > "$SHELLGAME_STATE_DIR/forget" && mv "$SHELLGAME_STATE_DIR/forget" "$SHELLGAME_STATE_DIR/state.json""#;
@@ -226,7 +222,7 @@ fn replay(kind: ShellKind, pos: Pos, solution: &str) -> Result<(), String> {
         scene.push(done(*submit, true));
         scene
     };
-    play(kind, pos, |_| {
+    play(pos, |_| {
         let mut scene = round();
         scene.push(done(forget, false));
         scene.extend(round());
@@ -236,12 +232,12 @@ fn replay(kind: ShellKind, pos: Pos, solution: &str) -> Result<(), String> {
 
 /// A fresh game, every solution in course order with no resumes: the game advances itself, and
 /// intros pass because stdin is not a terminal. In the end the game is finished.
-fn playthrough(kind: ShellKind) -> Result<(), String> {
+fn playthrough() -> Result<(), String> {
     let world = World::new();
     let all: Vec<Pos> = Pos::all().collect();
     let cmds: Vec<String> =
         ["shellgame".to_owned()].into_iter().chain(all.iter().map(|&pos| solution(pos))).collect();
-    let run = world.shell(kind, "", &cmds);
+    let run = world.shell("", &cmds);
     run.check()?;
     for (n, &pos) in all.iter().enumerate() {
         let (step, next) = (&run.steps[n + 1], all.get(n + 1));
@@ -267,8 +263,8 @@ fn playthrough(kind: ShellKind) -> Result<(), String> {
 /// refused, with the recovery tip; moving to the start directory is always allowed, from the
 /// workspace and the section root; once the drill is done the same move is allowed; `reset` makes
 /// the level strict again.
-fn strict_cd(kind: ShellKind, pos: Pos) -> Result<(), String> {
-    play(kind, pos, |world| {
+fn strict_cd(pos: Pos) -> Result<(), String> {
+    play(pos, |world| {
         let (start, section) = (start_dir(pos, &world.ws), pos.section_dir(&world.ws));
         // The binary's `cd-hook` tells which of these moves the level refuses at its start.
         assert_eq!(world.run(&["resume", &pos.to_string()]).code, 0);
@@ -298,12 +294,12 @@ fn strict_cd(kind: ShellKind, pos: Pos) -> Result<(), String> {
         lead_in(&mut scene);
         scene.push(blocked(&go_wrong, ""));
         for from in [&world.ws, &section] {
-            scene.extend([ok(teleport(kind, from)), at(&to_start, &start)]);
+            scene.extend([ok(teleport(from)), at(&to_start, &start)]);
         }
         lead_in(&mut scene);
         scene.push(ok(rest.join("\n")));
         if !lead.is_empty() {
-            scene.push(ok(teleport(kind, &start)));
+            scene.push(ok(teleport(&start)));
             lead_in(&mut scene);
         }
         scene.extend([ok(&go_wrong), at("shellgame reset", &start)]);
@@ -328,7 +324,7 @@ const ABSOLUTE_CD: &str = r#"cd "$PWD/"#;
 
 /// `cd /` is absolute but not the lesson, and relative moves from `/` stay refused: only arriving
 /// by an absolute `cd` from the start completes the level.
-fn absolute_path(world: &World, kind: ShellKind, pos: Pos) -> Scene {
+fn absolute_path(world: &World, pos: Pos) -> Scene {
     let start = start_dir(pos, &world.ws);
     let solution = solution(pos);
     let target =
@@ -337,22 +333,22 @@ fn absolute_path(world: &World, kind: ShellKind, pos: Pos) -> Scene {
         at(resume(pos), &start),
         at("cd /", Path::new("/")),
         blocked("cd etc", ""),
-        ok(teleport(kind, &start.join(target))),
+        ok(teleport(&start.join(target))),
         done("shellgame submit", false),
-        ok(teleport(kind, &start)),
+        ok(teleport(&start)),
         done(solution, true),
     ]
 }
 
 /// `cd -` back to the start is allowed because it returns to the start, and it still counts; being
 /// back by any other way does not.
-fn cd_dash(world: &World, kind: ShellKind, pos: Pos) -> Scene {
+fn cd_dash(world: &World, pos: Pos) -> Scene {
     let start = start_dir(pos, &world.ws);
     let away = solution(pos).lines().next().unwrap().to_owned();
     vec![
         at(resume(pos), &start),
         ok(&away),
-        ok(teleport(kind, &start)),
+        ok(teleport(&start)),
         done("shellgame submit", false),
         ok(&away),
         at("cd -", &start),
@@ -362,7 +358,7 @@ fn cd_dash(world: &World, kind: ShellKind, pos: Pos) -> Scene {
 
 /// A bare `cd` would leave the maze and is refused; `reset` inside the maze, which is rebuilt
 /// under the player, leaves them in the new entrance, twice.
-fn maze(world: &World, _: ShellKind, pos: Pos) -> Scene {
+fn maze(world: &World, pos: Pos) -> Scene {
     let entrance = start_dir(pos, &world.ws);
     let inside = solution(pos).lines().next().unwrap().to_owned();
     vec![
@@ -376,7 +372,7 @@ fn maze(world: &World, _: ShellKind, pos: Pos) -> Scene {
 
 /// Every shortcut home is refused, and a symlink to `$HOME` is a single step but no walk, since the
 /// shell's logical directory is not `$HOME`; a real walk completes the level.
-fn home_walk(world: &World, _: ShellKind, pos: Pos) -> Scene {
+fn home_walk(world: &World, pos: Pos) -> Scene {
     let (start, shortcut) = (start_dir(pos, &world.ws), world.ws.join("shortcut"));
     vec![
         at(resume(pos), &start),
@@ -407,9 +403,9 @@ fn locating_level() -> Result<Pos, String> {
 /// The player deletes the directory they stand in (one outside the level, which a strict `cd` rule
 /// would not let them enter): the game still runs there and tells them, `reset` brings them back to
 /// the start, and the level can be played.
-fn deleted_cwd(world: &World, kind: ShellKind, pos: Pos) -> Scene {
+fn deleted_cwd(world: &World, pos: Pos) -> Scene {
     let lost = world.tmp.join("lost");
-    let delete = format!("mkdir {0}\n{1}\nrmdir {0}", quote(&lost), teleport(kind, &lost));
+    let delete = format!("mkdir {0}\n{1}\nrmdir {0}", quote(&lost), teleport(&lost));
     vec![
         at(resume(pos), &start_dir(pos, &world.ws)),
         says(format!("{delete}\nshellgame submit\nshellgame reset"), CWD_MISSING),
@@ -419,13 +415,13 @@ fn deleted_cwd(world: &World, kind: ShellKind, pos: Pos) -> Scene {
 
 /// The player takes the `x` away from the directory above them (`chmod a-x ..`): `$PWD` cannot be
 /// resolved any more, but the directory is still there, and the game judges them where they are.
-fn locked_parent(world: &World, kind: ShellKind, pos: Pos) -> Scene {
+fn locked_parent(world: &World, pos: Pos) -> Scene {
     let start = start_dir(pos, &world.ws);
     let child = start.join("child");
     vec![
         at(resume(pos), &start),
         ok(format!("mkdir {}", quote(&child))),
-        at(teleport(kind, &child), &child),
+        at(teleport(&child), &child),
         ok("chmod a-x .."),
         lacks("shellgame submit", CWD_MISSING),
         ok("chmod u+x .."),
@@ -433,63 +429,27 @@ fn locked_parent(world: &World, kind: ShellKind, pos: Pos) -> Scene {
     ]
 }
 
-/// A trial in `kind` of the level `find` picks; a level it cannot pick fails this trial only.
+/// A trial of the level `find` picks; a level it cannot pick fails this trial only.
 fn trial(
     name: String,
-    kind: ShellKind,
     find: impl FnOnce() -> Result<Pos, String> + Send + 'static,
     run: impl FnOnce(Pos) -> Result<(), String> + Send + 'static,
 ) -> Trial {
-    Trial::ignorable_test(name, move || {
-        let pos = find().map_err(Failed::from)?;
-        judged(kind, &solution(pos), || run(pos))
-    })
+    Trial::test(name, move || find().and_then(run).map_err(Failed::from))
 }
 
-/// What `run` says, or ignored with a note when `kind` cannot run `script` here.
-fn judged(
-    kind: ShellKind,
-    script: &str,
-    run: impl FnOnce() -> Result<(), String>,
-) -> Result<Completion, Failed> {
-    match skip(kind, script) {
-        Some(why) => Ok(Completion::ignored_with(why)),
-        None => run().map(|()| Completion::Completed).map_err(Failed::from),
-    }
-}
-
-/// The first line of `tool --version`.
-fn version(tool: &str) -> String {
-    let output = Command::new(tool).arg("--version").output();
-    let text =
-        output.map(|o| String::from_utf8_lossy(&o.stdout).lines().next().unwrap_or("").to_owned());
-    text.unwrap_or_else(|_| format!("no {tool}"))
-}
-
-/// Why `kind` cannot run `script` here: fish is optional, and only fish 3.4 has `$(...)`.
-fn skip(kind: ShellKind, script: &str) -> Option<&'static str> {
-    static FISH: OnceLock<[bool; 2]> = OnceLock::new();
-    let runs = |script| {
-        let probe = Command::new("fish").args(["--no-config", "-c", script]).output();
-        probe.is_ok_and(|output| output.status.success())
-    };
-    let [installed, substitutes] = *FISH.get_or_init(|| [runs("true"), runs("echo $(echo)")]);
-    match kind {
-        Fish if !installed => Some("fish is missing"),
-        Fish if !substitutes && script.contains("$(") => {
-            Some("the solution uses `$(...)`, which fish has only from 3.4")
-        }
-        _ => None,
-    }
+/// The first line of `bash --version`.
+fn bash_version() -> String {
+    let output = Command::new("bash").arg("--version").output().expect("bash is needed");
+    String::from_utf8_lossy(&output.stdout).lines().next().unwrap_or_default().to_owned()
 }
 
 fn main() {
     let args = Arguments::from_args();
-    let (bash, fish) = (version("bash"), version("fish"));
-    eprintln!("e2e: {bash}; {fish}; Landlock {}", ["off", "on"][landlock() as usize]);
+    eprintln!("e2e: {}; Landlock {}", bash_version(), ["off", "on"][landlock() as usize]);
 
     // The long trials first: they run next to all the short ones instead of alone after them.
-    let mut trials = vec![];
+    let mut trials = vec![Trial::test("playthrough", || playthrough().map_err(Failed::from))];
     // Each finds its level when it runs, so a level that changed fails its own trial only.
     let regressions: [(&str, Find, Build); 6] = [
         ("absolute-path", || strict_level("absolute", |s| s.contains(ABSOLUTE_CD)), absolute_path),
@@ -504,31 +464,16 @@ fn main() {
         ("deleted-cwd", locating_level, deleted_cwd),
         ("locked-parent", locating_level, locked_parent),
     ];
-    let course: String = Pos::all().map(solution).collect();
-    for kind in [Bash, Fish] {
-        let course = course.clone();
-        trials.push(Trial::ignorable_test(format!("playthrough::{kind}"), move || {
-            judged(kind, &course, || playthrough(kind))
+    for (name, find, scene) in regressions {
+        trials.push(trial(format!("regression::{name}"), find, move |pos| {
+            play(pos, |world| scene(world, pos))
         }));
-        for (name, find, scene) in regressions {
-            trials.push(trial(format!("regression::{name}::{kind}"), kind, find, move |pos| {
-                play(kind, pos, |world| scene(world, kind, pos))
-            }));
-        }
     }
     for pos in Pos::all() {
-        for kind in [Bash, Fish] {
-            let name = format!("solutions::{pos}::{kind}");
-            trials.push(trial(
-                name,
-                kind,
-                move || Ok(pos),
-                move |pos| replay(kind, pos, &solution(pos)),
-            ));
-            if !pos.level().cd.is_empty() {
-                let name = format!("strict_cd::{pos}::{kind}");
-                trials.push(trial(name, kind, move || Ok(pos), move |pos| strict_cd(kind, pos)));
-            }
+        let find = move || Ok(pos);
+        trials.push(trial(format!("solutions::{pos}"), find, |pos| replay(pos, &solution(pos))));
+        if !pos.level().cd.is_empty() {
+            trials.push(trial(format!("strict_cd::{pos}"), find, strict_cd));
         }
     }
     trials.push(Trial::test("harness::a-wrong-solution-fails", || {
@@ -536,7 +481,7 @@ fn main() {
         let unknown = format!("no-such-command-in-the-replay\n{}", solution(pos));
         let wrong = [("does nothing", "true".to_owned()), ("runs an unknown command", unknown)];
         for (what, wrong) in wrong {
-            if replay(Bash, pos, &wrong).is_ok() {
+            if replay(pos, &wrong).is_ok() {
                 return Err(format!("a solution that {what} passed").into());
             }
         }

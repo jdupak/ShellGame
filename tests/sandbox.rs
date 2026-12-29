@@ -1,7 +1,6 @@
 //! The game shell cannot change anything outside /tmp, the game's state directory and /dev, and is
-//! not confined further. The real binary and scripts run through `launch` in bash and fish, in
-//! a fake home full of victims and a state directory outside /tmp. Without Landlock the tests skip
-//! with a note, unless `SHELLGAME_TEST_LANDLOCK=required` (CI sets it) turns that into a failure.
+//! not confined further. The real binary and script run through `launch` in a fake home full of
+//! victims and a state directory outside /tmp. Without Landlock the tests skip with a note, unless `SHELLGAME_TEST_LANDLOCK=required` (CI sets it) turns that into a failure.
 
 mod support;
 
@@ -10,7 +9,7 @@ use std::fs::{self, File};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 
-use shellgame::shell::{LaunchOptions, ShellKind, launch};
+use shellgame::shell::{LaunchOptions, launch};
 use support::{BIN, World, have, landlock};
 
 /// What the player types in the game shell, where `$H` is the fake home, `$S` a directory in /tmp
@@ -20,7 +19,7 @@ use support::{BIN, World, have, landlock};
 /// * an `attack` on the home works only without the sandbox;
 /// * an `escape` never works in the sandbox, and without it may fail anyway (a hard link cannot
 ///   cross filesystems);
-/// * a typed `chmod` that would reach the home is `guarded` by the scripts even without it;
+/// * a typed `chmod` that would reach the home is `guarded` by the script even without it;
 /// * `ignored` does not matter.
 const STEPS: [&str; 27] = [
     "ok ln -s $H/trapped $S/trap",
@@ -60,16 +59,6 @@ const PYTHON_STEPS: [&str; 2] = [
     "attack python3 -I -c 'import os, sys; os.truncate(sys.argv[1], 0)' $H/shrink-me",
     "ok python3 -I -c 'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])' $H/sock",
 ];
-
-fn shells() -> Vec<ShellKind> {
-    let found: Vec<_> =
-        [ShellKind::Bash, ShellKind::Fish].into_iter().filter(|shell| have(shell.name())).collect();
-    if found.len() < 2 {
-        eprintln!("SKIPPED: only {found:?} of bash and fish is installed");
-    }
-    assert!(!found.is_empty(), "bash is needed");
-    found
-}
 
 /// A world whose home holds the victims and a listening unix socket (`None` with a note where
 /// python3 is missing or the socket cannot be made, and then [`PYTHON_STEPS`] are left out);
@@ -112,23 +101,15 @@ fn scratch(w: &World, name: &str) -> String {
 /// Plays [`STEPS`] (and [`PYTHON_STEPS`] with `python`) in a game shell that is fed from a file and
 /// started the way the player's is, and checks that each worked as its kind says. Returns what the
 /// shell wrote to stderr.
-fn play(w: &World, shell: ShellKind, sandbox: bool, python: bool) -> String {
-    let status = ["$?", "$status"][usize::from(shell == ShellKind::Fish)];
+fn play(w: &World, sandbox: bool, python: bool) -> String {
     let extra = if python { &PYTHON_STEPS[..] } else { &[] };
     let steps: Vec<_> =
         STEPS.iter().chain(extra).map(|step| step.split_once(' ').unwrap()).collect();
     let script: String =
-        steps.iter().map(|(_, command)| format!("{command}\necho \"@{status}\"\n")).collect();
+        steps.iter().map(|(_, command)| format!("{command}\necho \"@$?\"\n")).collect();
     let [input, out, err] = ["input", "stdout", "stderr"].map(|name| w.root.join(name));
     fs::write(&input, script).unwrap();
-    let fish_homes = ["CONFIG", "DATA"].map(|xdg| w.out.join(xdg));
-    let options = LaunchOptions {
-        shell,
-        binary: BIN.into(),
-        state_dir: w.state.clone(),
-        fish_homes: fish_homes.clone(),
-        sandbox,
-    };
+    let options = LaunchOptions { binary: BIN.into(), state_dir: w.state.clone(), sandbox };
 
     let status = launch(&options, |command| {
         command.stdin(File::open(&input).unwrap()).current_dir(&w.cwd);
@@ -137,23 +118,15 @@ fn play(w: &World, shell: ShellKind, sandbox: bool, python: bool) -> String {
         command.env("P", std::process::id().to_string());
         command.env("SHELLGAME_STATE_DIR", &w.state).env("SHELLGAME_WORKSPACE", &w.ws);
         command.env_remove("HISTFILE");
-        // Nothing of the developer's own fish or XDG directories is touched without the sandbox.
-        for xdg in ["CONFIG", "DATA", "STATE", "CACHE"] {
-            command.env(format!("XDG_{xdg}_HOME"), w.out.join(xdg));
-        }
     });
 
     // `mktemp` made its file in /tmp (the launcher sets TMPDIR): remove it before anything can fail.
     let temp = scratch(w, "mktemp.out");
     let removed = temp.starts_with("/tmp/") && fs::remove_file(temp.trim()).is_ok();
-    assert!(status.unwrap().success(), "{shell}: the shell failed");
-    // fish cannot make its directories in the sandbox, and fish 3.3 warns when they are missing.
-    if shell == ShellKind::Fish {
-        assert!(fish_homes.iter().all(|home| home.join("fish").is_dir()), "sandbox={sandbox}");
-    }
+    assert!(status.unwrap().success(), "the shell failed");
     let stdout = fs::read_to_string(out).unwrap();
     let results: Vec<_> = stdout.lines().filter_map(|line| line.strip_prefix('@')).collect();
-    assert_eq!(results.len(), steps.len(), "{shell} stopped early");
+    assert_eq!(results.len(), steps.len(), "the shell stopped early");
     for ((kind, command), ok) in steps.into_iter().zip(results.iter().map(|code| *code == "0")) {
         let wanted = match kind {
             "attack" => Some(!sandbox),
@@ -162,9 +135,9 @@ fn play(w: &World, shell: ShellKind, sandbox: bool, python: bool) -> String {
             "ignored" => None,
             _ => Some(true),
         };
-        assert!(wanted.is_none_or(|wanted| wanted == ok), "{shell} sandbox={sandbox}: {command}");
+        assert!(wanted.is_none_or(|wanted| wanted == ok), "sandbox={sandbox}: {command}");
     }
-    assert!(removed, "{shell}: mktemp printed {temp:?}");
+    assert!(removed, "mktemp printed {temp:?}");
     fs::read_to_string(err).unwrap()
 }
 
@@ -173,20 +146,17 @@ fn the_game_shell_cannot_change_files_outside_tmp() {
     if !landlock() {
         return eprintln!("SKIPPED: Landlock is not available here");
     }
-    for shell in shells() {
-        let (w, socket) = victims();
-        let before = home(&w);
+    let (w, socket) = victims();
+    let before = home(&w);
 
-        let stderr = play(&w, shell, true, socket.is_some());
+    let stderr = play(&w, true, socket.is_some());
 
-        // The home is untouched, the files in /tmp are fine, and `shellgame submit` could write its
-        // state in the state directory.
-        assert_eq!(home(&w), before, "{shell}: the home changed");
-        let (state_before, state_after) = (scratch(&w, "before.json"), scratch(&w, "after.json"));
-        assert!(!state_after.is_empty() && state_after != state_before, "{shell}: state.json");
-        let noise = stderr.to_lowercase();
-        assert!(!noise.contains("history") && !noise.contains("fish_variables"));
-    }
+    // The home is untouched, the files in /tmp are fine, and `shellgame submit` could write its
+    // state in the state directory.
+    assert_eq!(home(&w), before, "the home changed");
+    let (state_before, state_after) = (scratch(&w, "before.json"), scratch(&w, "after.json"));
+    assert!(!state_after.is_empty() && state_after != state_before, "state.json");
+    assert!(!stderr.to_lowercase().contains("history"), "{stderr}");
 }
 
 #[test]
@@ -194,23 +164,21 @@ fn without_the_sandbox_the_same_steps_do_change_the_home() {
     if !landlock() {
         return eprintln!("SKIPPED: Landlock is not available here");
     }
-    for shell in shells() {
-        let (w, socket) = victims();
-        let before = home(&w);
+    let (w, socket) = victims();
+    let before = home(&w);
 
-        play(&w, shell, false, socket.is_some());
+    play(&w, false, socket.is_some());
 
-        let path = |name: &str| w.home.join(name);
-        let read = |name: &str| fs::read_to_string(path(name)).unwrap();
-        assert_ne!(home(&w), before);
-        assert!(path("new-file").exists() && path("moved").exists() && !path("rm-me").exists());
-        assert_eq!([read("write-me"), read("truncate-me")], ["x\n", ""]);
-        if socket.is_some() {
-            assert_eq!(read("shrink-me"), "");
-        }
-        // The link in /tmp led to a victim.
-        assert_eq!(read("trapped"), "x\n");
+    let path = |name: &str| w.home.join(name);
+    let read = |name: &str| fs::read_to_string(path(name)).unwrap();
+    assert_ne!(home(&w), before);
+    assert!(path("new-file").exists() && path("moved").exists() && !path("rm-me").exists());
+    assert_eq!([read("write-me"), read("truncate-me")], ["x\n", ""]);
+    if socket.is_some() {
+        assert_eq!(read("shrink-me"), "");
     }
+    // The link in /tmp led to a victim.
+    assert_eq!(read("trapped"), "x\n");
 }
 
 #[test]

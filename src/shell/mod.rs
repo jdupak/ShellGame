@@ -1,19 +1,19 @@
-//! The game shell: how the game runs inside a wrapped bash or fish and changes that shell.
+//! The game shell: how the game runs inside a wrapped bash and changes that shell.
 //!
 //! A process cannot change the directory or environment of its parent, so the game starts a *game
 //! shell* of its own ([`launch`](fn@launch), confined by [`crate::sandbox`]) and sources
-//! an integration script into it (`bash.sh`, `fish.fish`; [`ShellKind::script`]). The scripts hold no
-//! game logic and know no paths: they forward events to the binary and replay what it asks for.
+//! an integration script into it (`bash.sh`; [`SCRIPT`]). The script holds no game logic and knows no
+//! paths: it forwards events to the binary and replays what it asks for.
 //!
 //! # Environment
 //!
 //! Set by the launcher, never pasted into script text. An inherited `SHELLGAME_AUTO_STARTED` is
-//! removed, so the new shell autostarts the game; the scripts export it as `1` when they do.
+//! removed, so the new shell autostarts the game; the script exports it as `1` when it does.
 //!
 //! | variable                           | value                                            |
 //! |------------------------------------|--------------------------------------------------|
 //! | `SHELLGAME_BIN`                    | absolute path of the binary                      |
-//! | `SHELLGAME_INIT`                   | the script, `<state dir>/init.<shell>`           |
+//! | `SHELLGAME_INIT`                   | the script, `<state dir>/init.bash`              |
 //! | `SHELLGAME_SANDBOX`                | `landlock` or `off`: is the shell confined       |
 //! | `SHELLGAME_STATE_DIR`              | the state directory, absolute (the player may    |
 //! |                                    | have given a relative one)                       |
@@ -62,8 +62,7 @@
 //! "$SHELLGAME_BIN" cd-hook pre <pwd> <prev> -- <cd args...>
 //! ```
 //!
-//! `<prev>` is where `cd -` would go (`$OLDPWD`; fish never sets it, so the newest entry of
-//! `$dirprev`, or of `$dirnext` right after a `cd -`), empty when unknown. `<cd args...>` are the
+//! `<prev>` is where `cd -` would go (`$OLDPWD`), empty when unknown. `<cd args...>` are the
 //! arguments of the `cd` call verbatim (none, `-`, `--`, an empty string, a directory named `pre`),
 //! so the binary parses this line by hand. Exit status **3** blocks: the function returns 1 without
 //! moving, the binary having explained on stderr. Any other status, a crash or a missing binary
@@ -78,20 +77,22 @@
 //!   return 1, the binary explained), anything else runs the real `chmod`. Only a typed `chmod` is
 //!   guarded, not scripts or `command chmod`.
 //!
-//! # Shells
+//! # bash
 //!
-//! bash 3.2 (the macOS system bash) and later, started as `bash --rcfile <script> -i`; the function
-//! `shellgame` and its helpers are exported to child bash processes. The functions survive a
-//! player's `set -e`. fish 3.3 and later with nothing from 3.4 or 4 (no `$(...)`), started as `fish
-//! --no-config`. `tests/shell.rs` runs both scripts in real shells.
+//! bash 3.2 (the macOS system bash) and later, started as `bash --rcfile <script> -i` whatever shell
+//! the player comes from; the function `shellgame` and its helpers are exported to child bash
+//! processes. The functions survive a player's `set -e`. `tests/shell.rs` runs the script in a real
+//! bash.
 
-pub mod detect;
 pub mod launch;
 pub mod protocol;
 
-pub use detect::{ShellKind, detect};
 pub use launch::{LaunchOptions, launch};
 pub use protocol::Directives;
+
+/// The integration script that is sourced into the game shell. It is static: everything that varies
+/// reaches the shell through the environment, so nothing is ever quoted into script text.
+pub const SCRIPT: &str = include_str!("bash.sh");
 
 pub const ENV_BIN: &str = "SHELLGAME_BIN";
 pub const ENV_INIT: &str = "SHELLGAME_INIT";

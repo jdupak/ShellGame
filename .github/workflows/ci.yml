@@ -26,9 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest supported fish (3.3) comes with ubuntu-22.04; there the level replays whose
-        # solutions use `$(...)` (fish 3.4) are skipped. Formatting, docs and lints do not depend
-        # on the tools, so only the `lint` leg runs them.
+        # ubuntu-22.04 is the oldest supported Ubuntu, with bash 5.1 and older command line tools.
+        # Formatting, docs and lints do not depend on the tools, so only the `lint` leg runs them.
         include:
           - runner: ubuntu-24.04
             lint: true
@@ -50,7 +49,7 @@ jobs:
           key: ${{ matrix.runner }}
 
       - name: Install shell tooling
-        run: sudo apt-get update && sudo apt-get install --yes fish shellcheck
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck
 
       # The sandbox needs Landlock. Print what the runner offers so a failure is easy to read.
       - name: Show environment
@@ -58,7 +57,6 @@ jobs:
           uname -r
           cat /sys/kernel/security/lsm || true
           bash --version | sed -n '1p'
-          fish --version
           shellcheck --version | sed -n '1,2p'
 
       # Every tracked script, including scripts/install.sh and tests/support/mock_shellgame.sh,
@@ -118,7 +116,7 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
       - name: Install shell tooling
-        run: brew install fish shellcheck
+        run: brew install shellcheck
 
       # Runner images (and Homebrew) can put a bash 5 first on PATH, which would hide bash 3.2
       # incompatibilities, so shadow it with /bin/bash. $GITHUB_PATH entries apply to the following
@@ -133,7 +131,6 @@ jobs:
         run: |
           version="$(bash -c 'echo "$BASH_VERSION"')"
           echo "bash: $(command -v bash) ($version)"
-          fish --version
           shellcheck --version | sed -n '1,2p'
           case "$version" in
             3.2.*) ;;
@@ -233,7 +230,7 @@ jobs:
           printf '%s\n' 'touch "$SHELLGAME_WORKSPACE/typed"' 'echo x > "$HOME/escaped"' exit |
             env -i PATH="$PATH" HOME="$smoke/home" USER=smoke LC_ALL=C.UTF-8 \
               SHELLGAME_STATE_DIR="$smoke/state" SHELLGAME_WORKSPACE="$ws" \
-              "$bin" "$@" --shell bash
+              "$bin" "$@"
           test -f "$ws/typed" ||
             { echo "::error::the game shell did not run the typed command"; exit 1; }
           grep -q '"version": 3' "$smoke/state/state.json" ||

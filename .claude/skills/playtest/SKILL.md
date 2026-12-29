@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: Play ShellGame by hand in a throwaway environment (fake HOME, state directory and workspace) in bash and fish, checking intro paging, hints, wrong answers, strict cd levels, resume, levels, reset and the sandbox. Use after changing levels, the UI, the shell scripts, the sandbox or the CLI, before a release, or to see a level the way a student does.
+description: Play ShellGame by hand in a throwaway environment (fake HOME, state directory and workspace), checking intro paging, hints, wrong answers, strict cd levels, resume, levels, reset and the sandbox. Use after changing levels, the UI, the shell script, the sandbox or the CLI, before a release, or to see a level the way a student does.
 ---
 
 # Playtest in a throwaway environment
@@ -26,17 +26,17 @@ Do not use `cargo run` with a changed `HOME`: cargo and rustup live there. Progr
 `$T/xdg/shellgame/state.json`, level files to `$W`; confirm both after the first screen.
 Do not put `$T` under `/tmp`: everything there is writable inside the sandbox, so it would prove nothing.
 
-## 2. Start the game, once per shell
+## 2. Start the game
 
 ```bash
-run --shell bash        # then run --shell fish (keep the state, or start fresh: see step 4)
+run
 ```
 
 The game needs a terminal. Without one, drive it through tmux on a private socket:
 
 ```bash
 tmux -L sgplay new-session -d -s sg -x 110 -y 40 \
-  "env HOME=$T/home XDG_CONFIG_HOME=$T/xdg SHELLGAME_WORKSPACE=$W $BIN --shell bash"
+  "env HOME=$T/home XDG_CONFIG_HOME=$T/xdg SHELLGAME_WORKSPACE=$W $BIN"
 tmux -L sgplay send-keys -t sg 'shellgame hint' Enter
 tmux -L sgplay capture-pane -t sg -p
 tmux -L sgplay kill-server
@@ -44,7 +44,7 @@ tmux -L sgplay kill-server
 
 Subcommands also run outside the game shell and without a terminal: `run levels; run status`.
 
-## 3. What to try, in both shells
+## 3. What to try
 
 - **Start.** Intro pages advance with Enter; under each level panel is the isolation line ("Izolace
   zapnuta: ..."). Ctrl-C at an Enter prompt must leave the shell usable.
@@ -56,7 +56,7 @@ Subcommands also run outside the game shell and without a terminal: `run levels;
   panel and the `shellgame reset` tip; `cd` back to the start directory works; `shellgame reset` puts you
   in the start directory.
 - **Resume.** From fresh state (see step 4): `shellgame resume 3.2` typed in an ordinary shell starts the
-  game shell in level 3.2 (also with `--shell fish` and for `reset` and `submit`); inside, `shellgame status`
+  game shell in level 3.2 (`reset` and `submit` start it too); inside, `shellgame status`
   and `shellgame exit` print "Na jiném počítači pokračujte příkazem: shellgame resume 3.2", `shellgame resume 3`
   goes to the first level of section 3 after its intro, `resume` alone and `resume 99` fail (status 1) and
   point to `shellgame levels`, which lists every level with "▸ zde" and "✓" (also outside the game shell,
@@ -64,8 +64,8 @@ Subcommands also run outside the game shell and without a terminal: `run levels;
 - **Show.** `shellgame show` (the current assignment), `show 1.2` (another one) and `show 1` (the intro
   of a section) print without touching the game; `show 99` and `show x` fail with a message and status 1.
 - **Deleted directory.** In a level that is judged on where you stand (`shellgame resume 1.3`) run
-  `mkdir x && cd x && rmdir "$PWD"` (fish: `mkdir x; and cd x; and rmdir "$PWD"`), then
-  `shellgame submit`: it says the directory is gone, and `shellgame reset` puts you back at the start.
+  `mkdir x && cd x && rmdir "$PWD"`, then `shellgame submit`: it says the directory is gone, and
+  `shellgame reset` puts you back at the start.
 - **Reset after `chmod 000`.** `shellgame resume 8`, run `chmod 000` on the level's files and directories
   in the workspace, then `shellgame reset`: the level is rebuilt and you are back at its start.
 - **Sandbox (Linux).** Inside the game shell each of these must fail and leave the file intact:
@@ -77,12 +77,12 @@ Subcommands also run outside the game shell and without a terminal: `run levels;
   `/usr/bin/chmod`, `find -exec chmod` and `touch` on an existing file still work. Leave the game shell
   and check that `cat "$T/home/precious.txt"` still prints `precious` and `ls -A "$T/home"` lists only
   that file.
-- **Opt-out.** `run --unsafe --shell bash` starts with a red warning and no isolation. Run destructive
-  commands there only against files under `$T`.
+- **Opt-out.** `run --unsafe` starts with a red warning and no isolation. Run destructive commands there
+  only against files under `$T`.
 - **Without Landlock** (a VM or container with an old kernel) the game must refuse to start and explain
   why; `--unsafe` must still start it.
 
-Note which shell and which level each problem happened in.
+Note which level each problem happened in.
 
 ## 4. Start fresh, and clean up
 

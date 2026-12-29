@@ -4,7 +4,7 @@
 # `cmd || rc=$?`, not `cmd; rc=$?`, so they keep working when the player has run `set -e`.
 
 # Features that would interfere with the game. HISTFILE: the player's ~/.bashrc is not read, so bash
-# would cut their history file to its default size; without it the history stays in memory, as in fish.
+# would cut their history file to its default size; without it the history stays in memory.
 unset PROMPT_COMMAND HISTFILE
 set +o histexpand
 shopt -u checkwinsize 2>/dev/null || true

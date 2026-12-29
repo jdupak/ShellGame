@@ -31,7 +31,7 @@ fn outside_the_game_shell_the_bare_command_starts_it_confined_unconfined_or_not_
     g.unset("SHELLGAME_SANDBOX");
     g.set("PATH", format!("{}:{}", fakes.display(), std::env::var("PATH").unwrap()));
     // `--unsafe` starts it as it is; the shell's own exit status is not an error.
-    g.run(&["--shell", "bash", "--unsafe"]).code(0);
+    g.run(&["--unsafe"]).code(0);
     let env = fs::read_to_string(&log).unwrap();
     for set in ["SHELLGAME_SANDBOX=off", "TMPDIR=/tmp"] {
         assert!(env.lines().any(|line| line == set), "{set}: {env}");
@@ -39,7 +39,7 @@ fn outside_the_game_shell_the_bare_command_starts_it_confined_unconfined_or_not_
     // Without it the shell runs confined where Landlock works.
     fs::remove_file(&log).unwrap();
     if landlock() {
-        g.run(&["--shell", "bash"]).code(0);
+        g.run(&[]).code(0);
         assert!(fs::read_to_string(&log).unwrap().contains("SHELLGAME_SANDBOX=landlock\n"));
         fs::remove_file(&log).unwrap();
     }
@@ -52,9 +52,9 @@ fn outside_the_game_shell_the_bare_command_starts_it_confined_unconfined_or_not_
         }
         g.exec(game.args(args), "")
     };
-    without_landlock(&["--shell", "bash"]).code(1).says("--unsafe");
+    without_landlock(&[]).code(1).says("--unsafe");
     assert!(!log.exists(), "a shell was started unconfined");
-    without_landlock(&["--shell", "bash", "--unsafe"]).code(0);
+    without_landlock(&["--unsafe"]).code(0);
     assert!(log.exists());
 }
 
@@ -74,42 +74,34 @@ fn outside_the_game_shell_resume_runs_in_a_new_game_shell_and_listings_start_non
         (&["resume", "99"], 1, "shellgame levels"),
     ]);
     assert!(!log.exists());
-    g.run(&["--shell", "bash", "--unsafe", "resume", "3.2"]);
+    g.run(&["--unsafe", "resume", "3.2"]);
     assert!(log.exists());
-    // In the real shells the player ends up at the level, saved, and the command runs only once.
+    // In a real shell the player ends up at the level, saved, and the command runs only once.
     let (pos, here) = (at(3, 2), g.root.join("here"));
-    for shell in ["bash", "fish"].into_iter().filter(|shell| have(shell)) {
-        g.set("PATH", std::env::var("PATH").unwrap());
-        let g = &g;
-        let _ = fs::remove_file(g.state_file());
-        let typed = format!(
-            "pwd > '{}'; echo \"[$SHELLGAME_PENDING]\" >> '{}'\nexit\n",
-            here.display(),
-            here.display()
-        );
-        let args = ["--shell", shell, "--unsafe", "resume", &pos.to_string()];
-        let run = g.exec(g.command(BIN).args(args), &typed);
-        run.code(0).says(&heading(pos));
-        let written = fs::read_to_string(&here).unwrap();
-        assert_eq!(
-            written,
-            format!("{}\n[]\n", start_dir(pos, &g.ws).display()),
-            "{shell}: {run:?}"
-        );
-        assert_eq!(g.state()["level"], "3.2");
-        // A wrong answer typed outside shows the level too, and the new shell can record `pwd`. It
-        // finds the save from every directory, also when the player gave a relative path.
-        let evidence = g.ws.join(PWD_USED);
-        fs::remove_file(&evidence).unwrap();
-        let mut submit = g.command(BIN);
-        submit.args(["--shell", shell, "--unsafe", "submit"]).env_remove(ENV_WORKSPACE);
-        submit.current_dir(g.state.parent().unwrap());
-        submit.env("SHELLGAME_STATE_DIR", g.state.file_name().unwrap());
-        let run = g.exec(&mut submit, "pwd\ncd /\nshellgame hint\n");
-        run.code(0).says(&heading(pos));
-        assert!(evidence.exists(), "{shell}: {run:?}");
-        assert_eq!((g.progress(pos).attempts, g.progress(pos).hints), (1, 1), "{shell}: {run:?}");
-    }
+    g.set("PATH", std::env::var("PATH").unwrap());
+    let typed = format!(
+        "pwd > '{}'; echo \"[$SHELLGAME_PENDING]\" >> '{}'\nexit\n",
+        here.display(),
+        here.display()
+    );
+    let args = ["--unsafe", "resume", &pos.to_string()];
+    let run = g.exec(g.command(BIN).args(args), &typed);
+    run.code(0).says(&heading(pos));
+    let written = fs::read_to_string(&here).unwrap();
+    assert_eq!(written, format!("{}\n[]\n", start_dir(pos, &g.ws).display()), "{run:?}");
+    assert_eq!(g.state()["level"], "3.2");
+    // A wrong answer typed outside shows the level too, and the new shell can record `pwd`. It
+    // finds the save from every directory, also when the player gave a relative path.
+    let evidence = g.ws.join(PWD_USED);
+    fs::remove_file(&evidence).unwrap();
+    let mut submit = g.command(BIN);
+    submit.args(["--unsafe", "submit"]).env_remove(ENV_WORKSPACE);
+    submit.current_dir(g.state.parent().unwrap());
+    submit.env("SHELLGAME_STATE_DIR", g.state.file_name().unwrap());
+    let run = g.exec(&mut submit, "pwd\ncd /\nshellgame hint\n");
+    run.code(0).says(&heading(pos));
+    assert!(evidence.exists(), "{run:?}");
+    assert_eq!((g.progress(pos).attempts, g.progress(pos).hints), (1, 1), "{run:?}");
 }
 
 #[test]
@@ -127,7 +119,7 @@ fn the_game_shell_spares_the_history_drops_a_missing_locale_and_closes_with_a_st
         shellgame exit
         touch ~/still-here
     "#;
-    let run = g.exec(g.command(BIN).args(["--shell", "bash", "--unsafe"]), &(dedent(typed) + "\n"));
+    let run = g.exec(g.command(BIN).args(["--unsafe"]), &(dedent(typed) + "\n"));
     run.code(0);
     assert_eq!(fs::read_to_string(&history).unwrap(), lines);
     assert_eq!(fs::read_to_string(g.home.join("warnings")).unwrap(), "");
