@@ -31,11 +31,11 @@ pub struct Env {
     /// `$SHELLGAME_SANDBOX`, which only the launcher sets: how the game shell this runs in is isolated,
     /// `None` outside it. An unknown value counts as no isolation, so the warning is never lost.
     pub sandbox: Option<Isolation>,
-    /// The directives on stderr are replayed: this runs inside the game shell and its `shellgame`
-    /// function captures stderr. On a terminal nobody does: the program was started directly, from
-    /// another shell that inherited the variables.
+    /// Whether the directives on stderr are replayed: inside the game shell its `shellgame` function
+    /// captures stderr and runs them. When stderr is a terminal, the program was started without that
+    /// function, from another shell that inherited the variables, and nobody would run them.
     pub replayed: bool,
-    /// The terminal understands escape sequences (`$TERM` is set and not `dumb`).
+    /// Whether the terminal understands escape sequences (`$TERM` is set and not `dumb`).
     pub escapes: bool,
     /// A command typed outside the game shell, left by the launcher for the autostart: the subcommand
     /// and its arguments joined by U+001F.
@@ -53,8 +53,8 @@ fn current_dir() -> Option<PathBuf> {
     std::env::current_dir().ok()
 }
 
-/// The `getcwd` of macOS refuses when a parent lacks `x`; there the open directory still knows its
-/// path. Only then: of a deleted directory it may name the old path.
+/// The `getcwd` of macOS refuses when a parent lacks `x`, but the open directory still knows its
+/// path. It is asked only then, because for a deleted directory it may name the old path.
 #[cfg(target_os = "macos")]
 fn current_dir() -> Option<PathBuf> {
     match std::env::current_dir() {

@@ -36,12 +36,12 @@ impl Directives {
         Self { enabled }
     }
 
-    /// Change directory like a teleport: the shell's own `cd`, never the hook.
+    /// Moves the shell with its own `cd`, past the hook that blocks the player's.
     pub fn cd(&self, path: impl AsRef<Path>) {
         self.emit("cd", &[path.as_ref().as_os_str().as_bytes()]);
     }
 
-    /// Set and export `name=value`; the scripts drop a name that is not `[A-Za-z_][A-Za-z0-9_]*`.
+    /// Sets and exports `name=value`; the scripts drop a name that is not `[A-Za-z_][A-Za-z0-9_]*`.
     pub fn export(&self, name: &str, value: impl AsRef<OsStr>) {
         self.emit("export", &[name.as_bytes(), value.as_ref().as_bytes()]);
     }

@@ -89,7 +89,7 @@ pub const SECTION: Section = Section {
 };
 ```
 
-- **Section goals.** Every section file starts with a `//!` goals block (copy the shape of a neighbour;
+- **Section goals.** Every section file starts with a `//!` goals block (copy the shape of a neighbor;
   it is the course outline on the docs site): purpose, learning objectives, then *Introduces*, *Relies
   on* and *Leaves for later*. A new or changed level must serve its section's objectives and must not
   ask the player for what the section leaves for later (a later tool may be handed over ready-made, as

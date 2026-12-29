@@ -100,9 +100,9 @@ pub struct Session<'a> {
     shell: Directives,
     /// Where the player's shell is.
     cwd: Option<PathBuf>,
-    /// A level was prepared below the player, whose directory may have been recreated underneath
-    /// the shell: the next teleport asks it to `cd` even to the same path.
-    stale: bool,
+    /// The player stands in a directory that preparing a level may have deleted and created again.
+    /// The shell still holds the old one, so the next teleport is a `cd` even to the same path.
+    recreated: bool,
     /// What the player must not miss (an old saved game set aside, a level that moved, a rebuilt
     /// workspace, a failed setup): told at the end of the command, after any screen that clears the
     /// terminal.
@@ -116,7 +116,7 @@ impl<'a> Session<'a> {
             term: Term::stdout(),
             shell: Directives::new(env.replayed),
             cwd: env.cwd.clone(),
-            stale: false,
+            recreated: false,
             notices: Vec::new(),
         }
     }
@@ -159,8 +159,8 @@ impl<'a> Session<'a> {
         Ok(state.save(&self.env.state_dir)?)
     }
 
-    /// The saved game. An old file is set aside (the notice comes at the end of the command), which
-    /// leaves no game.
+    /// The saved game, if there is one. A file of an older version is set aside, with a notice at the
+    /// end of the command, and counts as none.
     fn load(&mut self) -> Flow<Option<State>> {
         match state::load(&self.env.state_dir)? {
             Saved::Game(state) => Ok(Some(state)),
@@ -174,7 +174,7 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// The saved game of a command that needs one.
+    /// The saved game, for a command that needs one.
     fn require_game(&mut self) -> Flow<State> {
         match self.load()? {
             Some(state) => Ok(state),
@@ -182,8 +182,9 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// The game of a command that needs one, at a level that exists: a finished game is inert (the
-    /// completion screen), a stale position shows the level it was moved to instead of the command.
+    /// The saved game and its level, for a command about the current level. The command does not run
+    /// when the game is finished (the completion screen is shown instead) or when the saved position
+    /// no longer exists (the level it was moved to is).
     fn require_playable(&mut self) -> Flow<(State, Pos)> {
         let state = self.require_game()?;
         if state.finished {
@@ -225,7 +226,7 @@ impl<'a> Session<'a> {
     fn prepare(&mut self, pos: Pos, workspace: &Path) -> io::Result<()> {
         let root = canonical(&pos.section_dir(workspace));
         if self.cwd.as_ref().is_some_and(|cwd| cwd.starts_with(&root) && *cwd != root) {
-            self.stale = true;
+            self.recreated = true;
         }
         game::prepare(pos, workspace)
     }
@@ -245,7 +246,7 @@ impl<'a> Session<'a> {
         let start = game::start_dir(pos, workspace);
         let target = canonical(&start);
         let there = self.cwd.as_deref() == Some(target.as_path());
-        if there && !self.stale {
+        if there && !self.recreated {
             return None;
         }
         if self.env.sandbox.is_some() && !self.env.replayed {
@@ -254,7 +255,7 @@ impl<'a> Session<'a> {
             return None;
         }
         self.shell.cd(&start);
-        self.stale = false;
+        self.recreated = false;
         if !start.is_dir() {
             return None;
         }
@@ -262,7 +263,8 @@ impl<'a> Session<'a> {
         (!there).then_some(start)
     }
 
-    /// The export of the workspace and the teleport to the start of the level.
+    /// Tells the shell where the workspace is and moves it to the start of the level; returns the
+    /// directory to announce, like `teleport`.
     fn move_player(&mut self, state: &State, pos: Pos) -> Option<PathBuf> {
         self.shell.export(ENV_WORKSPACE, &state.workspace);
         self.teleport(pos, &state.workspace)
@@ -295,9 +297,9 @@ impl<'a> Session<'a> {
         self.print(screens::banner(&self.term, self.env.sandbox));
     }
 
-    /// The screens of a level the player has arrived at, the section's intro first when entering one,
-    /// after which the level's clock starts. The game is read again for that: while the intro waited
-    /// for Enter, another terminal may have played on.
+    /// Shows a level the player has arrived at, after its section's intro with `intro`, and starts the
+    /// level's clock. The game is read again for that: while the intro waited for Enter, the player
+    /// may have played on in another terminal.
     fn show_arrival(&self, pos: Pos, notice: Option<PathBuf>, intro: bool) -> Flow {
         if intro && self.show_intro(pos.section) {
             prompt::pause(&self.term);
@@ -380,7 +382,8 @@ impl<'a> Session<'a> {
             state.progress_mut(pos).attempts += 1;
             self.save(&state)?;
             if self.env.pending.is_some() {
-                // Typed outside the game shell: the new one knows no workspace and showed no level.
+                // Typed outside the game shell, which starts for it: the player has seen no level
+                // yet, and the new shell does not know the workspace.
                 self.shell.export(ENV_WORKSPACE, &state.workspace);
                 self.show_arrival(pos, None, intro)?;
             }
@@ -566,8 +569,8 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
-    /// The game a hook looks at. Hooks fail open: no game, an unreadable one or an unknown level
-    /// mean nothing to enforce, never an error in the player's `cd`.
+    /// The saved game, for a hook. Hooks fail open: without a readable game at a level that exists
+    /// there is nothing to enforce, and the player's `cd` goes on.
     fn hook_game(&self) -> Option<(State, Pos)> {
         let Ok(Saved::Game(state)) = state::load(&self.env.state_dir) else {
             return None;

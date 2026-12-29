@@ -39,7 +39,7 @@ The format and the rules (positions, Czech text, hints, no leaked answers, solut
 
 ## 3. Write the literal
 
-Copy the shape from AGENTS.md or a neighbour. Fields: `title`, `text`, `hints`, `start`, `setup`,
+Copy the shape from AGENTS.md or a neighbor. Fields: `title`, `text`, `hints`, `start`, `setup`,
 `answer`, `check`, `cd`, `solution`, `success`, then `..LEVEL` (a literal that sets every field leaves it
 out: clippy rejects a needless one).
 
@@ -96,11 +96,11 @@ Every hit, in texts, hints, answers (an answer can be `level-1`) and solutions, 
 of its own section; a test enforces this for texts. Another section is named by its title, never by
 number, and a level in a comment likewise. Do not use blind search-and-replace: these literals are
 shared. A new section is a new file `sNN_<name>.rs` with a `pub const SECTION: Section` (all four
-fields), declared and listed at its position in `src/levels/mod.rs`. Its `intro` follows the neighbours:
+fields), declared and listed at its position in `src/levels/mod.rs`. Its `intro` follows the neighbors:
 the concept, a mental model, the commands introduced, pages split by `---`, and no heading at the top
 (the panel title shows "Sekce N: <title>"). Every later section moves one position down: rename its
 file, and its `level-N` directory changes too. A new section file starts with its goals block (copy a
-neighbour's shape, link other sections as `[navigation](super::s01_navigation)`); after a rename or a
+neighbor's shape, link other sections as `[navigation](super::s01_navigation)`); after a rename or a
 move fix those links and the `pub mod` lines, and let `cargo doc` (step 5) flag every stale one.
 
 ## 7. Look at it

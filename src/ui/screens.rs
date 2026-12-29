@@ -32,7 +32,7 @@ pub fn cmd_note(term: &Term, text: &str, command: &str) -> Vec<Line> {
     note(term, &[words(DIM, text), whole(DIM_VIOLET, command)])
 }
 
-/// A centred panel of paragraphs (one style each), then notes with a command, then a blank line.
+/// A centered panel of paragraphs (one style each), then notes with a command, then a blank line.
 fn alert(
     term: &Term,
     border: Style,

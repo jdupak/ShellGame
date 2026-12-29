@@ -53,9 +53,9 @@ mod vocabulary {
     pub const fn file(path: &'static str, text: &'static str) -> Setup { new(Item::File(path, Body::Text(text))) }
     /// A file with raw bytes; `&[b'x'; N]` repeats a byte.
     pub const fn binary(path: &'static str, bytes: &'static [u8]) -> Setup { new(Item::File(path, Body::Bytes(bytes))) }
-    /// Remove whatever is at this path (file, tree or symlink) before anything is created.
+    /// Removes whatever is at this path (file, tree or symlink) before anything is created.
     pub const fn clean(path: &'static str) -> Setup { new(Item::Clean(path)) }
-    /// Build files with code. It gets the section root; use [`mkdir`] and [`write()`] to touch it.
+    /// Files built by code. It gets the section root; use [`mkdir`] and [`write()`] to touch it.
     pub const fn build(build: fn(&Path) -> io::Result<()>) -> Setup { new(Item::Build(build)) }
 
     impl Setup {
@@ -83,7 +83,7 @@ pub fn write(root: &Path, rel: &str, bytes: impl AsRef<[u8]>) -> io::Result<()> 
     write_file(root, rel, bytes.as_ref(), None)
 }
 
-/// Make the existing `root` match `items`.
+/// Makes the existing `root` match `items`.
 pub(super) fn apply(root: &Path, items: &[Setup]) -> io::Result<()> {
     let mut modes = vec![];
     for phase in 0..4 {
@@ -134,8 +134,8 @@ pub fn ensure_dir(dir: &Path) -> io::Result<()> {
     }
 }
 
-/// Remove a file, symlink or directory tree (never following a symlink), recovering from
-/// restricted permissions. A missing path is fine.
+/// Removes a file, symlink or directory tree (never following a symlink), whatever permissions the
+/// player took away. A missing path is fine.
 pub fn remove_tree(path: &Path) -> io::Result<()> {
     let meta = match fs::symlink_metadata(path) {
         Ok(meta) => meta,
@@ -163,7 +163,7 @@ fn chmod(path: &Path, mode: u32) -> io::Result<()> {
     with_context(fs::set_permissions(path, Permissions::from_mode(mode)), "změnit oprávnění", path)
 }
 
-/// Remove what is at `rel`; a symlink along the way is removed instead of what lies beyond it,
+/// Removes what is at `rel`; a symlink along the way is removed instead of what lies beyond it,
 /// and directories along the way are made usable, so a parent the player locked cannot block it.
 fn clean_path(root: &Path, rel: &str) -> io::Result<()> {
     let parts = split(rel)?;
@@ -188,7 +188,7 @@ fn clean_path(root: &Path, rel: &str) -> io::Result<()> {
     Ok(())
 }
 
-/// Make `rel` a real directory, component by component: a symlink or file in the way is replaced,
+/// Makes `rel` a real directory, component by component: a symlink or file in the way is replaced,
 /// an existing directory is reset to 0o755. Also for `build` functions.
 pub fn mkdir(root: &Path, rel: &str) -> io::Result<()> {
     let mut path = root.to_path_buf();

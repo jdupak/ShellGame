@@ -1,4 +1,4 @@
-//! A rounded box with the title centred in the top border.
+//! A rounded box with the title centered in the top border.
 //!
 //! ```text
 //! ╭──────────────────── Title ─────────────────────╮

@@ -25,7 +25,7 @@ use support::{BIN, Run, World, have, landlock, squash};
 
 const FIRST: Pos = Pos { section: 0, level: 1 };
 
-/// The binary draws for 80 columns without colour when it has no terminal, as here.
+/// The binary draws for 80 columns without color when it has no terminal, as here.
 const TERM: Term = Term { width: 80, color: false, stderr: false };
 
 fn at(section: usize, level: usize) -> Pos {

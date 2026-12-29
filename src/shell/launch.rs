@@ -21,14 +21,14 @@ pub struct LaunchOptions {
     pub state_dir: PathBuf,
     /// `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` or their defaults, where fish keeps its directories.
     pub fish_homes: [PathBuf; 2],
-    /// Confine the shell ([`sandbox::confine`]); without Landlock the launch fails rather than start
-    /// unconfined. The launcher itself is never confined.
+    /// Whether to confine the shell ([`sandbox::confine`]); without Landlock the launch then fails
+    /// rather than start it unconfined. This process itself is never confined.
     pub sandbox: bool,
 }
 
-/// `LC_ALL` names a locale this system does not have (it often comes over ssh from another one). Every
-/// bash script then starts with a warning on stderr, which would end up among the errors that a
-/// player collects from a script. A static binary cannot ask the system itself, so bash is asked.
+/// Whether `LC_ALL` names a locale this system does not have (it often comes over ssh from another
+/// one). Every bash script would then start with a warning on stderr, among the errors that a level
+/// asks the player to collect. A static binary cannot look locales up, so bash is asked.
 fn locale_is_missing() -> bool {
     let mut bash = Command::new("bash");
     bash.args(["-c", ":"]).env_remove("BASH_ENV").stdin(Stdio::null());

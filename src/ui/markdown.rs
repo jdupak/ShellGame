@@ -22,14 +22,14 @@ pub fn pages(text: &str) -> Vec<&str> {
     text.split("\n---\n").map(str::trim).filter(|page| !page.is_empty()).collect()
 }
 
-/// `top` over `base`: its colour wins where it has one, effects add up.
+/// `top` over `base`: its color wins where it has one, effects add up.
 fn layer(base: Style, top: Style) -> Style {
     Style::new()
         .fg_color(top.get_fg_color().or(base.get_fg_color()))
         .effects(base.get_effects() | top.get_effects())
 }
 
-/// An enclosing list item or quote: what starts its first line, and what every later line.
+/// An enclosing list item or quote: `marker` starts its first line, `hang` every later one.
 struct Container {
     marker: Option<Span>,
     hang: Span,

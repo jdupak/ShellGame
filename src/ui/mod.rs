@@ -224,7 +224,7 @@ pub fn wrap_plain(text: &str, cols: usize, style: Style) -> Vec<Line> {
     out
 }
 
-/// Where output goes: the width of the layout, whether to emit colour, which stream.
+/// Where output goes: the width of the layout, whether to emit color, which stream.
 #[derive(Clone, Copy, Debug)]
 pub struct Term {
     pub width: usize,
@@ -253,7 +253,7 @@ impl Term {
         Term { width: terminal_width(), color, stderr }
     }
 
-    /// Colour follows the usual rules (`NO_COLOR`, `CLICOLOR`, a terminal).
+    /// Color follows the usual rules (`NO_COLOR`, `CLICOLOR`, a terminal).
     pub fn stdout() -> Term {
         Term::new(wants_color(&io::stdout()), false)
     }

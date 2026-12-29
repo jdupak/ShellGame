@@ -84,9 +84,9 @@ pub const LEVEL: Level = Level {
 };
 
 impl Level {
-    /// The checks first, in order (the first failure wins), then the answer. Without an answer
-    /// (`None`) the level passes when it takes none. A workspace or section directory that is a
-    /// symlink is nobody's fault to judge: `PATH_ESCAPES_WORKSPACE`.
+    /// Runs the checks in order (the first failure wins), then judges the answer. `None` is a
+    /// submission without an answer, which is right for a level that takes none. When the workspace
+    /// or the section directory is a symlink, nothing is judged: `PATH_ESCAPES_WORKSPACE`.
     pub fn judge(&self, ctx: &Ctx, answer: Option<&str>) -> Result<(), String> {
         ctx.path("", false)?;
         self.check.iter().try_for_each(|check| check.run(ctx))?;
@@ -154,7 +154,7 @@ impl FromStr for Pos {
     }
 }
 
-/// What the player of a level sees around the files: who, where and what the shell reported.
+/// What a level is judged by besides its files: where the player is and where their home is.
 #[derive(Clone, Debug)]
 pub struct Ctx<'a> {
     pub workspace: &'a Path,
@@ -175,7 +175,7 @@ impl<'a> Ctx<'a> {
         self.workspace.join(name)
     }
 
-    /// Write a marker, never through a symlink the player left in its place.
+    /// Writes a marker, never through a symlink the player left in its place.
     pub fn mark(&self, name: &str, content: &str) -> io::Result<()> {
         let flags = rustix::fs::OFlags::NOFOLLOW.bits() as i32;
         let mut options = OpenOptions::new();
@@ -191,8 +191,8 @@ impl<'a> Ctx<'a> {
     }
 }
 
-/// Put the level into its starting state: remove all markers, repair the section root (a file or a
-/// symlink in its place is removed, a directory the player locked is made usable) and apply the
+/// Puts the level into its starting state: removes all markers, repairs the section root (a file or
+/// a symlink in its place is removed, a directory the player locked is made usable) and applies the
 /// setup. Refuses a workspace that is a symlink; the caller makes sure it is a usable directory.
 pub fn prepare(pos: Pos, workspace: &Path) -> io::Result<()> {
     let root = files::resolve(workspace, &pos.rel(), true)?;
@@ -212,7 +212,7 @@ pub fn start_dir(pos: Pos, workspace: &Path) -> PathBuf {
     files::join(&pos.section_dir(workspace), pos.level().start)
 }
 
-/// Undo the indentation of a raw string written in code: its first line (after the opening
+/// Removes the indentation of a raw string written in code: its first line (after the opening
 /// delimiter) is empty, its last holds only the closing delimiter's indentation, and the rest
 /// loses the spaces they all share. A string that does not start with a newline stays as it is.
 pub fn dedent(raw: &str) -> String {
@@ -281,19 +281,19 @@ pub(crate) mod testing {
             Ctx::new(&self.ws, Pos { section: 1, level: 1 }, cwd, &self.home)
         }
 
-        /// Write a file below section 1's directory.
+        /// Writes a file below section 1's directory.
         pub fn put(&self, rel: &str, content: &str) {
             let path = self.root().join(rel);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, content).unwrap();
         }
 
-        /// Run a check with the player at section 1's directory.
+        /// Runs a check with the player at section 1's directory.
         pub fn run(&self, check: Check) -> Result<(), String> {
             check.run(&self.ctx(Some(self.root())))
         }
 
-        /// Prepare a level of the course and put the player at its start.
+        /// Prepares a level of the course and puts the player at its start.
         pub fn start(&self, pos: Pos) -> Ctx<'_> {
             prepare(pos, &self.ws).unwrap();
             let start = start_dir(pos, &self.ws);

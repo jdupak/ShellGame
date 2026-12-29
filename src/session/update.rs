@@ -35,8 +35,8 @@ fn asset() -> String {
     format!("shellgame-{os}-{arch}.tar.gz")
 }
 
-/// Runs a tool and returns its stdout; a failure says `what` went wrong and carries the tool's own
-/// words. A missing `curl` or `tar` is no case for the installer, which needs them too.
+/// Runs a tool and returns its stdout; a failure says `what` went wrong, in the tool's own words
+/// where it has any. For a missing `curl` or `tar` the installer is no help: it needs them too.
 fn tool(program: &str, command: &mut Command, what: &str) -> Result<String, Failed> {
     let output = command.stdin(Stdio::null()).output().map_err(|error| match error.kind() {
         io::ErrorKind::NotFound => {

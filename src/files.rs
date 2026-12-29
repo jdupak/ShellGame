@@ -49,7 +49,7 @@ pub fn resolve(root: &Path, rel: &str, leaf_link_ok: bool) -> io::Result<PathBuf
     Ok(path)
 }
 
-/// Resolve `.` and `..` textually, as `cd -L` does for the logical `$PWD`.
+/// Resolves `.` and `..` textually, as `cd -L` does for the logical `$PWD`.
 pub fn normalize(path: &Path) -> PathBuf {
     let mut parts: Vec<Component> = vec![];
     for part in path.components() {
@@ -64,7 +64,7 @@ pub fn normalize(path: &Path) -> PathBuf {
     if parts.is_empty() { PathBuf::from(".") } else { parts.into_iter().collect() }
 }
 
-/// Canonicalize the longest existing prefix of `path` and append the rest lexically, so a
+/// Canonicalizes the longest existing prefix of `path` and appends the rest lexically, so a
 /// directory that does not exist (yet) or a workspace below a symlink still compares correctly.
 pub fn canonical(path: &Path) -> PathBuf {
     let parts: Vec<Component> = path.components().collect();

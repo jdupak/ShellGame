@@ -164,7 +164,7 @@ fn first_failure(clauses: &[Cd], mv: &CdMove) -> Option<String> {
             }
             Kind::Absolute(msg) => (!mv.target.starts_with('/')).then_some(msg),
             Kind::Within(path, msg) => {
-                // A destination nobody can know (`cd -` without history) is the shell's to refuse.
+                // An unknown destination (`cd -` without history) passes: the shell refuses it itself.
                 let inside = mv
                     .destination()
                     .zip(dir(mv.ctx, path))

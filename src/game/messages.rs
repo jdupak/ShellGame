@@ -29,7 +29,7 @@ pub const PATH_ESCAPES_WORKSPACE: &str = "Cesta úkolu vede přes symbolický od
 pub const CD_RECOVERY_TIP: &str =
     "Ztratili jste se? Příkaz 'shellgame reset' vás vrátí na start levelu.";
 
-/// Put `value` where the template has `{}`.
+/// Puts `value` where the template has `{}`.
 pub fn fill(template: &str, value: impl std::fmt::Display) -> String {
     template.replacen("{}", &value.to_string(), 1)
 }
