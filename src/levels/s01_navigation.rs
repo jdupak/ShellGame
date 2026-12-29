@@ -70,7 +70,7 @@ pub const SECTION: Section = Section {
 
         - `pwd` (Print Working Directory) - „Kde jsem?“
         - `ls` (List) - „Co tu je?“
-        - `<příkaz> --help` - stručná nápověda k příkazu
+        - `<příkaz> --help` - stručná nápověda k příkazu (na macOS ji většina příkazů nemá)
         - `man <příkaz>` - podrobný manuál
         - `cd` (Change Directory) - „Jdi tam!“
 
@@ -125,7 +125,7 @@ pub const SECTION: Section = Section {
 
                 ### Příkazy
                 - `ls` - vypíše názvy položek v aktuálním adresáři
-                - `ls --help` - zobrazí stručnou nápovědu k příkazu `ls`
+                - `ls --help` - zobrazí stručnou nápovědu k příkazu `ls` (na macOS nefunguje, použijte `man ls`)
                 - `man ls` - otevře podrobný manuál; ukončíte ho klávesou `q`
 
                 ### Úkol
@@ -141,7 +141,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Běžný výpis ukazuje hlavně názvy. Typ položky na něm poznáte jen někdy (podle barvy nebo lomítka za názvem, to záleží na shellu); spolehlivě ho ukáže podrobný výpis.",
                 "Zjistěte v nápovědě k příkazu 'ls', který přepínač zapíná dlouhý (podrobný) výpis.",
-                "Otevřete nápovědu pomocí 'ls --help' nebo 'man ls' a hledejte popis 'use a long listing format' (v české verzi 'vypíše výstup ve dlouhém formátu').",
+                "Otevřete nápovědu pomocí 'ls --help' nebo 'man ls' a hledejte popis 'use a long listing format' (v české verzi 'vypíše výstup ve dlouhém formátu', na macOS 'List files in the long format').",
                 "Spusťte 'ls -l': řádek adresáře začíná 'd', řádek běžného souboru '-'.",
             ],
             setup: &[

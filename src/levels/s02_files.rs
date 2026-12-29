@@ -8,7 +8,7 @@
 //! - read a file with `cat`, report a word from it, follow a trail of clues to a password, and stop
 //!   a command that waits for input with Ctrl+C;
 //! - create an empty file with `touch` and check it with `ls`;
-//! - search `--help` or `man` (`/`, `n`, `q`) and match a short option to its long name (`-h`).
+//! - search `--help` or `man` (`/`, `n`, `q`) for the option that does what they need.
 //!
 //! **Introduces:** `cd -`, `cat`, `touch`, Ctrl+C, searching in `--help` and `man`.\
 //! **Relies on:** [navigation](super::s01_navigation) (`pwd`, `ls`, `cd`, `..`, relative paths).\
@@ -287,40 +287,39 @@ pub const SECTION: Section = Section {
                 1. `<příkaz> --help` → stručný přehled přepínačů přímo v terminálu
                 2. `man <příkaz>` → podrobný manuál (stránkovaný; ukončíte ho klávesou `q`)
 
+                Na macOS většina příkazů `--help` nezná a vypíše chybu. Použijte tam `man`.
+
                 ### 💡 Hledání v manuálu (`man`)
                 V manuálu můžete vyhledávat:
-                - Stiskněte klávesu `/`, napište hledaný text (např. `-h`) a stiskněte **Enter**.
+                - Stiskněte klávesu `/`, napište hledaný text (např. `size`) a stiskněte **Enter**.
                 - Klávesou `n` přejdete na další výskyt.
                 - Klávesou `q` manuál ukončíte.
 
                 ### Úkol
                 1. Spusťte `ls --help` nebo otevřete manuál `man ls`.
-                2. Vyhledejte přepínač `-h`.
-                3. Krátké přepínače mívají svůj dlouhý ekvivalent začínající na `--` (např. `-a` má `--all`).
-                   Jaký dlouhý název má přepínač `-h`?
-                4. Odevzdejte tento dlouhý název, s úvodními pomlčkami nebo bez nich
-                   (pro přepínač `-a` byste odevzdali `all` nebo `--all`).
+                2. Podle popisů najděte krátký přepínač, který výpis **seřadí podle velikosti souborů**
+                   (anglicky *sort by size*), od největšího.
+                3. Vyzkoušejte ho spolu s `-l`. Pozor, u přepínačů záleží na velikosti písmen.
+                4. Odevzdejte ho i s pomlčkou (přepínač pro dlouhý výpis byste odevzdali jako `-l`).
 
                 ### Odevzdání
-                `shellgame submit <název>`
+                `shellgame submit <přepínač>`
             "#,
             hints: &[
-                "Spusťte 'ls --help' nebo 'man ls' a vyhledejte řádek s přepínačem '-h'.",
-                "V nápovědě uvidíte zápis ve tvaru '-h, --název'. Hledejte slovo za dvěma pomlčkami.",
-                "V 'man ls' napište '/-h,' a stiskněte Enter: manuál skočí na řádek, který začíná '-h,'. Za čárkou na něm stojí dlouhý název začínající '--'; odevzdejte celé slovo za pomlčkami, i se spojovníkem uprostřed.",
+                "V nápovědě stojí u každého přepínače popis. Nehledejte tedy písmeno, ale slova popisu: řazení (sort) a velikost (size).",
+                "V 'man ls' napište '/sort by' (v české verzi '/podle velikosti') a stiskněte Enter; klávesou 'n' přecházejte na další výskyty, dokud nenajdete řazení podle velikosti.",
+                "Hledaný popis začíná 'sort by file size' (na macOS 'Sort by size', v české verzi 'výstup seřadí podle velikosti'). Odevzdejte přepínač, u kterého stojí.",
             ],
-            answer: one_of(&[
-                "human-readable",
-                "--human-readable",
-                "human readable",
-                "human",
-                "čitelné",
-                "citelne",
-                "čitelné formátování",
-            ])
-                .nocase()
-                .error("Odpověď není správná. V nápovědě vyhledejte řádek s přepínačem '-h' a najděte jeho dlouhý název (--...)."),
-            solution: r#"shellgame submit "$(ls --help | grep -o -e '-h, --[a-z-]*' | cut -d' ' -f2)""#,
+            answer: one_of(&["-S", "S", "--sort=size"])
+                .mistakes(&[
+                    ("-s", "Malé písmeno znamená něco jiného: vypíše velikost v blocích, ale neřadí. Přečtěte si popisy ještě jednou."),
+                    ("-h", "Tento přepínač mění jen zápis velikostí (třeba 13K), pořadí ne. Hledejte popis řazení."),
+                ])
+                .error("Tento přepínač neřadí podle velikosti. V nápovědě hledejte popis se slovy 'sort' a 'size'."),
+            // GNU has the option on the line of its description or on the one above it.
+            solution: r#"
+                shellgame submit "$(bash -c 'export LC_ALL=C; ls --help 2>/dev/null || man ls | col -b' | grep -i -B 1 'sort by.* size' | grep -o '^ *-[a-zA-Z]' | tail -n 1 | tr -d ' ')"
+            "#,
             success: "Správně! Teď víte, jak najít pomoc: přepínač '--help' a příkaz 'man' jsou vaši nejlepší přátelé.",
             ..LEVEL
         },
