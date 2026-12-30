@@ -97,9 +97,12 @@ jobs:
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
+      # Docker's AppArmor profile, which no player's shell has, refuses paths over 8192 bytes: the test
+      # that deletes a deeper tree could not make it.
       - name: Test in Ubuntu 22.04
         run: |
-          docker run --rm --volume "$HOME:$HOME" --workdir "$PWD" \
+          docker run --rm --security-opt apparmor=unconfined \
+            --volume "$HOME:$HOME" --workdir "$PWD" \
             --env HOME --env CARGO_TERM_COLOR --env SHELLGAME_TEST_LANDLOCK=required \
             --env RUN_AS="$(id -u)" ubuntu:22.04 bash -euc '
               apt-get update
