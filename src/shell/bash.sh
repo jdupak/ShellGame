@@ -89,7 +89,7 @@ shellgame() {
     fi
 
     # The test catches a file this shell cannot use (`umask 777`), a failed mktemp a broken PATH.
-    if ! { stderr_file="$(command mktemp)" && [ -w "$stderr_file" ]; }; then
+    if ! { stderr_file="$(command mktemp)" && [ -r "$stderr_file" ] && [ -w "$stderr_file" ]; }; then
         printf '%s\n' "Herní shell je rozbitý (změnili jste PATH nebo umask?). Ukončete ho příkazem exit a hru spusťte znovu." >&2
         return 1
     fi

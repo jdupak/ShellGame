@@ -216,13 +216,14 @@ pub fn write_file(root: &Path, rel: &str, bytes: &[u8], mode: Option<u32>) -> io
     )
 }
 
-/// Writes `<dir>/<name>` (mode 0600), creating `dir`, and returns its path. Atomic: a temporary file
-/// in the same directory (Landlock ABI 1 forbids cross-directory renames), synced, then renamed over
-/// the old one, so a reader never sees a partial file.
+/// Writes `<dir>/<name>` (mode 0600 whatever the umask is), creating `dir`, and returns its path.
+/// Atomic: a temporary file in the same directory (Landlock ABI 1 forbids cross-directory renames),
+/// synced, then renamed over the old one, so a reader never sees a partial file.
 pub fn write_atomic(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf> {
     fs::create_dir_all(dir)?;
     let mut staged = tempfile::Builder::new().prefix(".staged-").tempfile_in(dir)?;
     staged.write_all(bytes)?;
+    staged.as_file().set_permissions(Permissions::from_mode(0o600))?;
     staged.as_file().sync_all()?;
     let target = dir.join(name);
     staged.persist(&target).map_err(|error| error.error)?;

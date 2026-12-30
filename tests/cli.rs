@@ -286,6 +286,17 @@ fn levels_lists_every_level_marking_the_saved_and_the_completed_ones() {
     assert!(!mark(at(1, 3)).contains(['✓', '▸']));
 }
 
+/// A save that its owner cannot read would stop every command, `reset` included.
+#[test]
+fn the_save_stays_readable_whatever_the_umask_is() {
+    let g = World::started();
+    let mut hint = g.command("sh");
+    hint.args(["-c", r#"umask 777; exec "$0" "$@""#, BIN, "hint"]);
+    g.exec(&mut hint, "").code(0);
+    assert_eq!(mode(&g.state_file()) & 0o777, 0o600);
+    g.run(&["reset"]).code(0);
+}
+
 #[test]
 fn remove_deletes_the_workspace_and_the_state_after_asking() {
     let g = World::started();
