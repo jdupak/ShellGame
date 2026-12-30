@@ -170,7 +170,9 @@ impl Check {
             Kind::Moved(src, dst) => {
                 let (from, to) = (ctx.path(src, false)?, ctx.path(dst, false)?);
                 if probe(&from, true)?.is_some() {
-                    return Err(msg(fill(m::MOVE_SOURCE_EXISTS, src)));
+                    let copied = probe(&to, true)?.is_some();
+                    let why = [m::NOT_MOVED, m::MOVE_SOURCE_EXISTS][usize::from(copied)];
+                    return Err(msg(fill(why, src)));
                 }
                 probe(&to, true)?.map(drop).ok_or_else(|| missing(fill(m::DEST_MISSING, dst)))
             }
@@ -218,7 +220,7 @@ fn read(ctx: &Ctx, rel: &str, missing: &str) -> Result<String, String> {
     }
     let unreadable = |error: &dyn std::fmt::Display| fill(m::FILE_READ_ERROR, error);
     let bytes = fs::read(ctx.path(rel, false)?).map_err(|error| unreadable(&error))?;
-    String::from_utf8(bytes).map_err(|error| unreadable(&error))
+    String::from_utf8(bytes).map_err(|_| unreadable(&"není textový"))
 }
 
 /// Deep comparison without following symlinks: a link equals a link with the same target, a file

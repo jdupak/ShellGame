@@ -86,11 +86,16 @@ pub const LEVEL: Level = Level {
 impl Level {
     /// Runs the checks in order (the first failure wins), then judges the answer. `None` is a
     /// submission without an answer, which is right for a level that takes none. Nothing is judged
-    /// when the section directory is a symlink (`SYMLINK_IN_PATH`) or when the player has deleted the
-    /// directory they stand in (`CWD_MISSING`): no command would work there.
+    /// when the section directory is a symlink (`SYMLINK_IN_PATH`), when the player has deleted the
+    /// directory they stand in (`CWD_MISSING`; no command would work there) or the one the level starts
+    /// in (`START_MISSING`; whatever was to be deleted would be gone with it).
     pub fn judge(&self, ctx: &Ctx, answer: Option<&str>) -> Result<(), String> {
         ctx.path("", false)?;
         ctx.cwd.as_ref().ok_or(messages::CWD_MISSING)?;
+        let start = fs::symlink_metadata(files::join(&ctx.section_root, self.start));
+        if start.is_err_and(|error| files::absent(&error)) {
+            return Err(messages::START_MISSING.into());
+        }
         self.check.iter().try_for_each(|check| check.run(ctx))?;
         self.answer.judge(answer)
     }

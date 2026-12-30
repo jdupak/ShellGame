@@ -169,6 +169,8 @@ pub const SECTION: Section = Section {
             check: &[
                 mode_has("permissions/run_me.sh", 0o100)
                     .msg("Vlastník stále nemá právo 'x'. Zkontrolujte 'ls -l run_me.sh': rozhoduje první trojice po znaku typu, ne trojice skupiny ani ostatních."),
+                mode_has("permissions/run_me.sh", 0o600)
+                    .msg("Právo 'x' vlastník má, ale přišel o právo číst nebo zapisovat. Znaménko '+' práva jen přidává, '=' a číselný zápis je nahradí. Začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
                 chmod u+x run_me.sh
@@ -309,6 +311,7 @@ pub const SECTION: Section = Section {
             ],
             check: &[
                 mode_has("challenge/script.sh", 0o100).msg("Vlastník stále nemůže spustit script.sh."),
+                mode_has("challenge/script.sh", 0o600).msg("Vlastník smí script.sh spustit, ale přišel o právo ho číst nebo do něj zapisovat."),
                 mode_lacks("challenge/secret.txt", 0o222).msg("secret.txt má stále alespoň jedno právo zápisu."),
                 mode_is("challenge/secret.txt", 0o444).msg("secret.txt už právo zápisu nemá, ale změnila se i jiná práva. Číst ho mají dál všichni, tedy -r--r--r--."),
                 mode_is("challenge/shared.txt", 0o644).msg("shared.txt nemá přesně oprávnění rw-r--r--."),
@@ -371,6 +374,7 @@ pub const SECTION: Section = Section {
                 same("directory-write/source.txt", "directory-write/locked/source.txt")
                     .missing("Po přidání práva zápisu zkopírujte source.txt do locked/."),
                 mode_has("directory-write/locked", 0o200).msg("Vlastník adresáře locked nemá právo zápisu. Přidejte ho příkazem 'chmod u+w locked'."),
+                mode_lacks("directory-write/locked", 0o022).msg("Do adresáře locked smí teď zapisovat i skupina nebo ostatní, a tedy i mazat cizí soubory. Stačí právo pro vlastníka; ta ostatní odeberte příkazem 'chmod go-w locked'."),
             ],
             solution: r#"
                 cp locked/report.txt recovered.txt

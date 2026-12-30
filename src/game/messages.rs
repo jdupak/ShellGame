@@ -24,11 +24,14 @@ pub const COPY_SOURCE_MISSING: &str =
     "Zdroj '{}' chybí (možná jste ho přesunuli místo zkopírování?).";
 pub const DEST_MISSING: &str = "Cílový soubor '{}' neexistuje.";
 pub const COPY_CONTENT_MISMATCH: &str = "Obsah zkopírovaného souboru neodpovídá originálu.";
+pub const NOT_MOVED: &str = "Soubor '{}' je zatím na původním místě.";
 pub const MOVE_SOURCE_EXISTS: &str =
     "Původní soubor '{}' stále existuje (možná jste ho zkopírovali místo přesunutí?).";
 pub const COMPARE_FAILED: &str = "Chyba při kontrole souborů: {}";
 pub const PERMISSION_WRONG: &str = "Oprávnění nejsou nastavena správně.";
 pub const CWD_MISSING: &str = "Aktuální adresář už neexistuje (nejspíš jste ho smazali). Příkaz 'shellgame reset' vás vrátí na start levelu.";
+pub const START_MISSING: &str =
+    "Adresář, ve kterém tento level začíná, už neexistuje. Obnovte ho příkazem 'shellgame reset'.";
 pub const SYMLINK_IN_PATH: &str = "Na místě, které úkol kontroluje, je symbolický odkaz. Úkol potřebuje skutečný soubor nebo adresář; začněte znovu příkazem 'shellgame reset'.";
 /// Printed under every blocked `cd`, so a player can always recover.
 pub const CD_RECOVERY_TIP: &str =

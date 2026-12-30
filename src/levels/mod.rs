@@ -56,9 +56,11 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::COURSE;
-    use crate::files::split;
+    use crate::files::{remove_tree, split};
     use crate::game::testing::World;
-    use crate::game::{CD_DONE, CdMove, Level, Pos, cd, dedent};
+    use crate::game::{
+        CD_DONE, CdMove, Level, Pos, cd, dedent, messages::START_MISSING, start_dir,
+    };
     use crate::ui::{Term, markdown::pages, screens::intro_page};
 
     fn levels() -> impl Iterator<Item = (Pos, &'static Level)> {
@@ -216,6 +218,19 @@ mod tests {
                     "{pos}: {answer:?} completes it without the work"
                 );
             }
+        }
+    }
+
+    /// Deleting the directory of a level does not solve a level that asks to delete something in it.
+    #[test]
+    fn no_level_passes_without_its_start_directory() {
+        let world = World::new();
+        for (pos, level) in levels() {
+            let mut ctx = world.start(pos);
+            remove_tree(&start_dir(pos, ctx.workspace)).unwrap();
+            ctx.cwd = Some(ctx.workspace.to_path_buf());
+            let judged = level.judge(&ctx, level.answer.sample().as_deref());
+            assert_eq!(judged, Err(START_MISSING.into()), "{pos}");
         }
     }
 
