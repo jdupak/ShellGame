@@ -80,7 +80,19 @@ shellgame() {
     local -a words
     # A carriage return made by printf: a literal one would garble `type shellgame` on screen.
     printf -v cr '\r'
-    stderr_file="$(command mktemp)" || return 1
+
+    # Only the shell that sourced this file can follow directives. In a child bash or a subshell
+    # (`shellgame reset | less`) stderr stays on the terminal, by which the binary knows.
+    if [ "${__shellgame_here-}" != "$BASH_SUBSHELL" ]; then
+        "$SHELLGAME_BIN" "$@"
+        return
+    fi
+
+    # The test catches a file this shell cannot use (`umask 777`), a failed mktemp a broken PATH.
+    if ! { stderr_file="$(command mktemp)" && [ -w "$stderr_file" ]; }; then
+        printf '%s\n' "Herní shell je rozbitý (změnili jste PATH nebo umask?). Ukončete ho příkazem exit a hru spusťte znovu." >&2
+        return 1
+    fi
 
     # `>|`: a plain `>` onto the file mktemp made fails after the player's `set -o noclobber`.
     "$SHELLGAME_BIN" "$@" 2>|"$stderr_file" || exit_code=$?
@@ -135,8 +147,10 @@ _shellgame_completions() {
 }
 complete -F _shellgame_completions shellgame
 
-# Child bash processes can call `shellgame` too (SHELLGAME_BIN is exported by the launcher).
-export -f __shellgame_decode __shellgame_eval shellgame
+# Child bash processes can call `shellgame` too (SHELLGAME_BIN is exported by the launcher), but the
+# variable, which is not exported, tells the function that it is not in this shell any more.
+__shellgame_here=$BASH_SUBSHELL
+export -f shellgame
 
 # Autostart: last, so that everything above is defined.
 if [ -z "${SHELLGAME_AUTO_STARTED:-}" ]; then

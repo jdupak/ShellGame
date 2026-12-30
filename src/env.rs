@@ -31,8 +31,8 @@ pub struct Env {
     /// `None` outside it. An unknown value counts as no isolation, so the warning is never lost.
     pub sandbox: Option<Isolation>,
     /// Whether the directives on stderr are replayed: inside the game shell its `shellgame` function
-    /// captures stderr and runs them. When stderr is a terminal, the program was started without that
-    /// function, from another shell that inherited the variables, and nobody would run them.
+    /// captures stderr and runs them. When stderr is a terminal, the program was started from another
+    /// shell that inherited the variables, or in a pipe, and nobody would run them.
     pub replayed: bool,
     /// Whether the terminal understands escape sequences (`$TERM` is set and not `dumb`).
     pub escapes: bool,

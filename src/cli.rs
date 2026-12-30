@@ -15,6 +15,7 @@ use crate::env::Env;
 use crate::game::Pos;
 use crate::session::{BLOCKED, Flow, Halt, OK, Session};
 use crate::shell::{Directives, ENV_PENDING};
+use crate::state::{self, Saved};
 use crate::ui::{RED, Term, screens};
 use crate::{launcher, sandbox, version_line};
 
@@ -182,6 +183,10 @@ fn usage(error: clap::Error) -> i32 {
                 }
             }
         }),
+        // `--repeat` twice or with a value, `--help=x`; help itself is no error.
+        _ if error.use_stderr() => {
+            value(K::InvalidArg).map(|arg| format!("Volba '{arg}' je použitá špatně."))
+        }
         _ => None,
     };
     let Some(what) = what else {
@@ -223,11 +228,14 @@ fn hook(args: &[OsString], env: &Env) -> Option<i32> {
     })
 }
 
-/// Typed outside the game shell, these start it and run inside it: the bare command, and the ones
-/// that need a game (`resume` only with a level to go to; without one it just lists the levels).
-fn starts_game_shell(command: &Option<Command>) -> bool {
+/// Typed outside the game shell, these start it and run inside it: the bare command, the ones that
+/// play on in a saved game, and `resume` with a level to go to (without one it just lists the levels).
+fn starts_game_shell(command: &Option<Command>, env: &Env) -> bool {
     match command {
-        None | Some(Command::Reset | Command::Submit { .. }) => true,
+        None => true,
+        Some(Command::Reset | Command::Submit { .. }) => {
+            matches!(state::load(&env.state_dir), Ok(Saved::Game(_)))
+        }
         Some(Command::Resume { target }) => {
             target.as_deref().is_some_and(|t| t.parse::<Pos>().is_ok())
         }
@@ -284,7 +292,7 @@ pub fn main() -> i32 {
     if let Err(why) = env.check() {
         return session.finish(Err(Halt::Fail(why)));
     }
-    if env.sandbox.is_none() && starts_game_shell(&cli.command) {
+    if env.sandbox.is_none() && starts_game_shell(&cli.command, &env) {
         return launcher::start(&env, !cli.unsafe_mode, pending(&cli.command));
     }
     let mut command = cli.command;

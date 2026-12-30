@@ -72,6 +72,8 @@ fn outside_the_game_shell_resume_runs_in_a_new_game_shell_and_listings_start_non
         (&["levels"], 0, "shellgame resume"),
         (&["resume"], 1, &section_title(0)),
         (&["resume", "99"], 1, "shellgame levels"),
+        (&["submit", "x"], 1, "Spusťte: shellgame"),
+        (&["reset"], 1, "Spusťte: shellgame"),
     ]);
     assert!(!log.exists());
     g.run(&["--unsafe", "resume", "3.2"]);
@@ -227,8 +229,13 @@ fn enter_pages_through_an_intro_and_ctrl_c_stops_it_without_losing_anything() {
 fn without_the_shell_function_no_directive_reaches_the_terminal() {
     let g = World::started();
     let Some((run, _)) = pty(&g, "", &["reset"], &[]) else { return };
-    run.code(0).says("mimo herní shell").says(&heading(FIRST));
+    run.code(0).says("vnořeném shellu").says(&heading(FIRST));
     assert!(!run.err.contains("__SHELLGAME_EXEC__"), "{run:#?}");
+    // Nor may it claim that the game shell closes, or delete the game while that shell goes on.
+    for args in [&["exit"][..], &["remove", "--yes"]] {
+        pty(&g, "", args, &[]).unwrap().0.code(1).says("vnořeném shellu");
+        assert!(g.state_file().exists());
+    }
 }
 
 #[test]

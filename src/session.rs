@@ -219,6 +219,12 @@ impl<'a> Session<'a> {
             (false, false) => return Ok((state, pos, Repair::Nothing)),
         };
         self.prepare_or_report(pos, &state.workspace);
+        // The player stood in the lost workspace: bring them back, whatever the command is.
+        if self.cwd.is_none()
+            && let Some(dir) = self.move_player(&state, pos)
+        {
+            self.notices.extend(screens::teleport(&self.term, &dir.to_string_lossy()));
+        }
         Ok((state, pos, repair))
     }
 
@@ -239,6 +245,17 @@ impl<'a> Session<'a> {
         prepared.is_ok()
     }
 
+    /// Inside the game, but not in the game shell itself: in another shell started from it or in a
+    /// pipe. Nothing the game asks for would be done there, nor does it learn of `cd` and `pwd`.
+    fn detached(&self) -> bool {
+        self.env.sandbox.is_some() && !self.env.replayed
+    }
+
+    fn warn_detached(&mut self) {
+        let text = "Příkaz shellgame běží ve vnořeném shellu nebo v rouře: hra vás odtud nemůže přesunout a neví o vašich příkazech cd a pwd. Jste-li ve vnořeném shellu, ukončete ho příkazem exit. V herním shellu pak spusťte samotné shellgame.";
+        self.notices.extend(screens::say(&self.term, YELLOW, text));
+    }
+
     /// Asks the shell to `cd` to the start of the level unless the player is there; returns the
     /// directory to announce when they were moved.
     fn teleport(&mut self, pos: Pos, workspace: &Path) -> Option<PathBuf> {
@@ -248,9 +265,10 @@ impl<'a> Session<'a> {
         if there && !self.recreated {
             return None;
         }
-        if self.env.sandbox.is_some() && !self.env.replayed {
-            let text = "Program shellgame běží mimo herní shell, a proto vás nemůže přesunout na start levelu. Vraťte se do herního shellu (příkazem exit) a příkaz zopakujte.";
-            self.notices.extend(screens::say(&self.term, YELLOW, text));
+        if !self.env.replayed {
+            if self.detached() {
+                self.warn_detached();
+            }
             return None;
         }
         self.shell.cd(&start);
@@ -387,6 +405,9 @@ impl<'a> Session<'a> {
                 self.show_arrival(pos, None, intro)?;
             }
             self.print(screens::failure(&self.term, &message));
+            if self.detached() {
+                self.warn_detached();
+            }
             return Ok(());
         }
         // A level solved again after `resume` keeps the time of its first completion.
@@ -507,9 +528,19 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
+    /// Stops a command that closes the game shell where it could not.
+    fn require_attached(&self) -> Flow {
+        if self.detached() {
+            let text = "Odtud hru ukončit nejde: příkaz shellgame běží ve vnořeném shellu nebo v rouře. Jste-li ve vnořeném shellu, ukončete ho příkazem exit. V herním shellu pak příkaz zopakujte samostatně.";
+            return self.stop(YELLOW, text, FAILURE);
+        }
+        Ok(())
+    }
+
     /// Deletes the workspace (only inside `/tmp`, and only the player's own) and the saved game,
     /// whatever its state; closes the game shell. A declined confirmation is a failure.
     pub fn remove(&mut self, yes: bool) -> Flow {
+        self.require_attached()?;
         if !self.env.state_dir.join(state::FILE).exists() {
             return self.stop(YELLOW, "Není co odstranit: hra ještě nezačala.", FAILURE);
         }
@@ -529,6 +560,7 @@ impl<'a> Session<'a> {
         if self.env.sandbox.is_none() {
             return self.stop(YELLOW, "Nejste v herním shellu, není z čeho odejít.", FAILURE);
         }
+        self.require_attached()?;
         self.say(YELLOW, "Ukončuji ShellGame...");
         if let Ok(Saved::Game(state)) = state::load(&self.env.state_dir)
             && !state.finished

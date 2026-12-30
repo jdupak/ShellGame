@@ -302,6 +302,30 @@ fn chmod_runs_only_when_the_guard_allows() {
 }
 
 #[test]
+fn only_the_game_shell_itself_captures_and_replays() {
+    let mut h = mock();
+    let wire = encode("export", &["REPLAYED", "1"]);
+    h.set("MOCK_STDERR", lines(&[&wire])).set("MOCK_EXIT", "7");
+    // The function goes where the player goes; stderr tells the binary that nobody replays it there.
+    for call in ["bash -c 'shellgame a'", "(shellgame a)", "shellgame a | cat"] {
+        let run = play(&h, &format!("{call}\necho \"replayed:${{REPLAYED-}}\""));
+        assert_eq!((&run.err, tagged(&run, "replayed")), (&lines(&[&wire]), vec![""]), "{call}");
+    }
+    let run = play(&h, "shellgame a\necho \"replayed:$?${REPLAYED-}\"");
+    assert_eq!((run.err.as_str(), tagged(&run, "replayed")), ("", vec!["71"]));
+    assert_eq!(argvs(&h, "game"), vec![["a"]; 4]);
+}
+
+#[test]
+fn a_shell_the_player_broke_says_how_to_get_out() {
+    for damage in ["PATH=/nowhere", "umask 777"] {
+        let run = play(&mock(), &format!("{damage}\nshellgame\necho \"exit:$?\""));
+        assert_eq!(tagged(&run, "exit"), ["1"], "{damage}");
+        assert!(run.err.contains("příkazem exit"), "{damage}: {run:#?}");
+    }
+}
+
+#[test]
 fn bash_functions_survive_strict_options() {
     // Players paste such options from tutorials: the functions must still move, replay and clean up.
     let mut h = mock();

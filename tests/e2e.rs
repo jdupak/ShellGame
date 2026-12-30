@@ -395,12 +395,14 @@ fn first_level() -> Result<Pos, String> {
 
 /// The player deletes the directory they stand in (one outside the level, which a strict `cd` rule
 /// would not let them enter): the game still runs there and tells them, `reset` brings them back to
-/// the start, and the level can be played.
+/// the start, and the level can be played. When the whole workspace is gone, any command does it.
 fn deleted_cwd(world: &World, pos: Pos) -> Scene {
     let lost = world.tmp.join("lost");
     let delete = format!("mkdir {0}\n{1}\nrmdir {0}", quote(&lost), teleport(&lost));
+    let start = start_dir(pos, &world.ws);
     vec![
-        at(resume(pos), &start_dir(pos, &world.ws)),
+        at(resume(pos), &start),
+        at("rm -r \"$SHELLGAME_WORKSPACE\"\nshellgame hint", &start),
         says(format!("{delete}\nshellgame submit\nshellgame reset"), CWD_MISSING),
         done(solution(pos), true),
     ]

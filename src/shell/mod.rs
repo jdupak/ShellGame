@@ -27,9 +27,9 @@
 //! and runs that command as if it had been typed there.
 //!
 //! The binary takes `SHELLGAME_SANDBOX` as the sign that it runs inside the game shell, where its
-//! directives are replayed, unless its stderr is a terminal: then it was started without the function
-//! below (from another shell inside the game shell) and it writes none. It exports
-//! `SHELLGAME_WORKSPACE` (where evidence markers live) itself.
+//! directives are replayed, unless its stderr is a terminal: then nobody would replay them (it was
+//! started from another shell inside the game shell, or in a pipe) and it writes none, but tells the
+//! player when that matters. It exports `SHELLGAME_WORKSPACE` (where evidence markers live) itself.
 //!
 //! # The `shellgame` function and directives
 //!
@@ -37,7 +37,8 @@
 //! stderr in a temporary file, replays that file line by line and returns the binary's status. A
 //! line that starts with the marker is a directive and is run; every other line goes to stderr
 //! unchanged, a marker anywhere else in a line is plain text. No command name is special:
-//! `shellgame remove` closes the shell with the `exit` directive.
+//! `shellgame remove` closes the shell with the `exit` directive. In a child bash, which inherits the
+//! function, and in a subshell (a pipe) it only runs the binary, with stderr left alone.
 //!
 //! ```text
 //! __SHELLGAME_EXEC__v1 <verb>[ <base64 argument>...]
@@ -80,9 +81,8 @@
 //! # bash
 //!
 //! bash 3.2 (the macOS system bash) and later, started as `bash --rcfile <script> -i` whatever shell
-//! the player comes from; the function `shellgame` and its helpers are exported to child bash
-//! processes. The functions survive a player's `set -e`. `tests/shell.rs` runs the script in a real
-//! bash.
+//! the player comes from; the function `shellgame` is exported to child bash processes. The functions
+//! survive a player's `set -e`. `tests/shell.rs` runs the script in a real bash.
 
 pub mod launch;
 pub mod protocol;
