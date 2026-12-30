@@ -85,10 +85,12 @@ pub const LEVEL: Level = Level {
 
 impl Level {
     /// Runs the checks in order (the first failure wins), then judges the answer. `None` is a
-    /// submission without an answer, which is right for a level that takes none. When the workspace
-    /// or the section directory is a symlink, nothing is judged: `PATH_ESCAPES_WORKSPACE`.
+    /// submission without an answer, which is right for a level that takes none. Nothing is judged
+    /// when the section directory is a symlink (`SYMLINK_IN_PATH`) or when the player has deleted the
+    /// directory they stand in (`CWD_MISSING`): no command would work there.
     pub fn judge(&self, ctx: &Ctx, answer: Option<&str>) -> Result<(), String> {
         ctx.path("", false)?;
+        ctx.cwd.as_ref().ok_or(messages::CWD_MISSING)?;
         self.check.iter().try_for_each(|check| check.run(ctx))?;
         self.answer.judge(answer)
     }
@@ -187,7 +189,7 @@ impl<'a> Ctx<'a> {
     /// through a symlink.
     fn path(&self, rel: &str, leaf_link_ok: bool) -> Result<PathBuf, String> {
         files::resolve(&self.section_root, rel, leaf_link_ok)
-            .map_err(|_| messages::PATH_ESCAPES_WORKSPACE.to_owned())
+            .map_err(|_| messages::SYMLINK_IN_PATH.to_owned())
     }
 }
 
@@ -377,6 +379,6 @@ mod tests {
         symlink(outside.path(), w.root()).unwrap();
         const ANY: Level = Level { answer: exact("a"), ..LEVEL };
         let refused = ANY.judge(&w.ctx(None), Some("a"));
-        assert_eq!(refused, Err(messages::PATH_ESCAPES_WORKSPACE.into()));
+        assert_eq!(refused, Err(messages::SYMLINK_IN_PATH.into()));
     }
 }

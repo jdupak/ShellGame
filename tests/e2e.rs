@@ -22,7 +22,7 @@ use std::process::Command;
 
 use libtest_mimic::{Arguments, Failed, Trial};
 use shellgame::game::messages::{CD_RECOVERY_TIP, CWD_MISSING};
-use shellgame::game::{Ctx, Pos, dedent, prepare, start_dir};
+use shellgame::game::{Pos, dedent, start_dir};
 use support::{ShellRun, Step, World, landlock, squash};
 
 /// What a step of a scene must do. Everything but `Blocked` and `Runs` ends with status 0; a game
@@ -388,16 +388,9 @@ fn home_walk(world: &World, pos: Pos) -> Scene {
     ]
 }
 
-/// The first level that is judged on where the player stands: with no directory, it says so.
-fn locating_level() -> Result<Pos, String> {
-    let world = World::new();
-    let lost = |pos: &Pos| {
-        prepare(*pos, &world.ws).is_ok_and(|()| {
-            let ctx = Ctx::new(&world.ws, *pos, None, &world.home);
-            pos.level().judge(&ctx, None) == Err(CWD_MISSING.to_owned())
-        })
-    };
-    Pos::all().find(lost).ok_or_else(|| "no level is judged on the player's directory".into())
+/// Any level will do.
+fn first_level() -> Result<Pos, String> {
+    Pos::all().next().ok_or_else(|| "the course is empty".into())
 }
 
 /// The player deletes the directory they stand in (one outside the level, which a strict `cd` rule
@@ -461,8 +454,8 @@ fn main() {
         ),
         // The one that starts its walk at the root.
         ("home-walk", || strict_level("home walk", |s| s.starts_with("cd /\n")), home_walk),
-        ("deleted-cwd", locating_level, deleted_cwd),
-        ("locked-parent", locating_level, locked_parent),
+        ("deleted-cwd", first_level, deleted_cwd),
+        ("locked-parent", first_level, locked_parent),
     ];
     for (name, find, scene) in regressions {
         trials.push(trial(format!("regression::{name}"), find, move |pos| {

@@ -348,18 +348,10 @@ pub const SECTION: Section = Section {
                 "#),
             ],
             answer: parts(",", &[
-                int(5)
-                    .mistakes(&[
-                        ("31", "První číslo má být počet řádků, ne slov — vypadá to, že máte hodnoty prohozené. Pořadí je řádky,slova."),
-                    ])
-                    .error("Počet řádků není správný. Použijte 'wc -l article.txt'."),
-                int(31)
-                    .mistakes(&[
-                        ("5", "Druhé číslo má být počet slov, ne řádků. Ten už jste zapsali jako první hodnotu."),
-                    ])
-                    .error("Počet slov není správný. Použijte 'wc -w article.txt'."),
+                int(5).error("Počet řádků není správný. Použijte 'wc -l article.txt'."),
+                int(31).error("Počet slov není správný. Použijte 'wc -w article.txt'."),
             ])
-                .format("Formát: řádky,slova (např. 10,50) — na pořadí obou čísel záleží."),
+                .format("Formát: řádky,slova (např. 10,50)"),
             solution: r#"shellgame submit "$(wc -l < article.txt),$(wc -w < article.txt)""#,
             success: "Správně! Příkaz wc je nepostradatelný pro rychlou analýzu souborů.",
             ..LEVEL

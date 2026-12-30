@@ -4,6 +4,7 @@ pub const ANSWER_REQUIRED: &str = "Musíte zadat odpověď: shellgame submit <od
 pub const ANSWER_FORMAT: &str = "Odpověď nemá očekávaný formát.";
 pub const CORRECT: &str = "Správně!";
 pub const INCORRECT: &str = "Nesprávně.";
+pub const ANSWER_REVERSED: &str = "Hodnoty sedí, jen jsou v opačném pořadí.";
 
 pub const WRONG_DIRECTORY: &str =
     "Nejste v cílovém adresáři. Dokončete přesun podle zadání a ověřte svou polohu příkazem 'pwd'.";
@@ -11,6 +12,10 @@ pub const NOT_AT_HOME: &str = "Nejste doma. Jste v: {}";
 pub const FILE_NOT_EXISTS: &str = "Soubor '{}' neexistuje.";
 pub const FILE_STILL_EXISTS: &str = "Soubor '{}' stále existuje.";
 pub const DIR_NOT_EXISTS: &str = "Adresář '{}' neexistuje.";
+pub const NOT_A_FILE: &str =
+    "'{}' existuje, ale není to soubor. Začněte znovu příkazem 'shellgame reset'.";
+pub const NOT_A_DIR: &str =
+    "'{}' existuje, ale není to adresář. Začněte znovu příkazem 'shellgame reset'.";
 pub const FILE_CONTENT_MISMATCH: &str = "Obsah souboru neodpovídá očekávání.";
 pub const FILE_READ_ERROR: &str =
     "Nelze přečíst soubor: {}. Obnovte level příkazem 'shellgame reset'.";
@@ -24,7 +29,7 @@ pub const MOVE_SOURCE_EXISTS: &str =
 pub const COMPARE_FAILED: &str = "Chyba při kontrole souborů: {}";
 pub const PERMISSION_WRONG: &str = "Oprávnění nejsou nastavena správně.";
 pub const CWD_MISSING: &str = "Aktuální adresář už neexistuje (nejspíš jste ho smazali). Příkaz 'shellgame reset' vás vrátí na start levelu.";
-pub const PATH_ESCAPES_WORKSPACE: &str = "Cesta úkolu vede přes symbolický odkaz mimo pracovní prostor. Level obnovíte příkazem 'shellgame reset'.";
+pub const SYMLINK_IN_PATH: &str = "Na místě, které úkol kontroluje, je symbolický odkaz. Úkol potřebuje skutečný soubor nebo adresář; začněte znovu příkazem 'shellgame reset'.";
 /// Printed under every blocked `cd`, so a player can always recover.
 pub const CD_RECOVERY_TIP: &str =
     "Ztratili jste se? Příkaz 'shellgame reset' vás vrátí na start levelu.";

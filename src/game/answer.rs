@@ -40,7 +40,8 @@ mod vocabulary {
     pub const fn int(expected: i64) -> Answer { new(Kind::Int(expected)) }
     /// The expected text, or a path ending in `/expected`.
     pub const fn suffix(expected: &'static str) -> Answer { new(Kind::Suffix(expected)) }
-    /// Several values joined by `separator`, each judged by its own rule; the first failure wins.
+    /// Several values joined by `separator`, each judged by its own rule; the first failure wins,
+    /// but values that are right in the opposite order are told so.
     pub const fn parts(separator: &'static str, parts: &'static [Answer]) -> Answer { new(Kind::Parts(separator, parts)) }
 
     impl Answer {
@@ -88,11 +89,18 @@ impl Answer {
         let correct = match self.kind {
             _ if known.is_some() => false,
             Kind::Parts(separator, parts) => {
-                let values: Vec<&str> = text.split(separator).collect();
+                let mut values: Vec<&str> = text.split(separator).collect();
                 if values.len() != parts.len() {
                     return Err(text_or(self.format, messages::ANSWER_FORMAT));
                 }
-                return parts.iter().zip(values).try_for_each(|(rule, value)| rule.verdict(value));
+                let judge = |values: &[&str]| {
+                    parts.iter().zip(values).try_for_each(|(rule, value)| rule.verdict(value))
+                };
+                return judge(&values).map_err(|error| {
+                    values.reverse();
+                    let reversed = format!("{} {}", messages::ANSWER_REVERSED, self.format);
+                    judge(&values).map_or(error, |()| reversed.trim_end().to_owned())
+                });
             }
             Kind::Int(expected) => number == Some(expected),
             Kind::Exact(expected) => fold(expected) == got,
@@ -204,6 +212,7 @@ mod tests {
         assert_eq!([judge(P, "2"), judge(P, "2,key,x")], [err("shape"), err("shape")]);
         let wrong = [judge(P, "3,nope"), judge(P, "2,nope"), judge(P, "x,key")];
         assert_eq!(wrong, [err("count"), err("key"), err("count")]);
+        assert_eq!(judge(P, "key,2"), err(&format!("{ANSWER_REVERSED} shape")));
         const DEFAULT: Answer = parts(",", &[exact("a"), exact("b")]);
         assert_eq!(judge(DEFAULT, "a"), err(ANSWER_FORMAT));
     }

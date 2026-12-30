@@ -1,6 +1,6 @@
 //! Conditions on the player's work, always checked (in order) before the answer, so a correct
 //! answer next to unfinished work still fails. Declared paths are relative to the section root; a
-//! path through a symlink fails with `PATH_ESCAPES_WORKSPACE` instead of being followed.
+//! path through a symlink fails with `SYMLINK_IN_PATH` instead of being followed.
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;
@@ -201,19 +201,23 @@ fn probe(path: &Path, follow: bool) -> Result<Option<fs::Metadata>, String> {
     }
 }
 
-/// A regular file or a directory (as asked) at a declared path.
+/// A regular file or a directory (as asked) at a declared path; anything else in its place is an
+/// error of its own, because the player who sees the name in `ls` would not believe it is missing.
 fn find(ctx: &Ctx, rel: &str, dir: bool) -> Result<Option<fs::Metadata>, String> {
     let meta = probe(&ctx.path(rel, false)?, true)?;
-    Ok(meta.filter(|meta| meta.is_dir() == dir && (meta.is_dir() || meta.is_file())))
+    if meta.as_ref().is_some_and(|meta| if dir { !meta.is_dir() } else { !meta.is_file() }) {
+        let name = rel.rsplit('/').next().unwrap_or(rel);
+        return Err(fill([m::NOT_A_FILE, m::NOT_A_DIR][usize::from(dir)], name));
+    }
+    Ok(meta)
 }
 
 fn read(ctx: &Ctx, rel: &str, missing: &str) -> Result<String, String> {
-    let path = ctx.path(rel, false)?;
-    if !probe(&path, true)?.is_some_and(|meta| meta.is_file()) {
+    if find(ctx, rel, false)?.is_none() {
         return Err(text_or(missing, fill(m::FILE_NOT_EXISTS, rel)));
     }
     let unreadable = |error: &dyn std::fmt::Display| fill(m::FILE_READ_ERROR, error);
-    let bytes = fs::read(&path).map_err(|error| unreadable(&error))?;
+    let bytes = fs::read(ctx.path(rel, false)?).map_err(|error| unreadable(&error))?;
     String::from_utf8(bytes).map_err(|error| unreadable(&error))
 }
 
@@ -278,10 +282,17 @@ mod tests {
         for check in
             [is_file("link/file.txt"), content_is("link/file.txt", "x"), no_file("link/file.txt")]
         {
-            assert_eq!(w.run(check), err(m::PATH_ESCAPES_WORKSPACE));
+            assert_eq!(w.run(check), err(m::SYMLINK_IN_PATH));
         }
         assert!(w.run(is_file("real/file.txt")).is_ok() && w.run(is_dir("real")).is_ok());
-        assert_eq!(w.run(is_file("real")), err("Soubor 'real' neexistuje."));
+        assert_eq!(w.run(is_file("none").msg("make it")), err("make it"));
+        for (check, wrong) in [
+            (is_file("real").msg("make it"), fill(m::NOT_A_FILE, "real")),
+            (contains("real", &["x"]).missing("make it"), fill(m::NOT_A_FILE, "real")),
+            (is_dir("real/file.txt").msg("make it"), fill(m::NOT_A_DIR, "file.txt")),
+        ] {
+            assert_eq!(w.run(check), Err(wrong), "a name that is taken is not missing");
+        }
         assert_eq!(w.run(no_file("real/file.txt")), err("Soubor 'real/file.txt' stále existuje."));
         assert!(w.run(no_file("real")).is_err(), "a directory is something too");
         symlink(w.root().join("nowhere"), w.root().join("dangling")).unwrap();
