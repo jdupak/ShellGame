@@ -1,215 +1,137 @@
 # ShellGame
 
 > [!WARNING]
-> This project is **largely LLM-generated** and is in an **early stage of development**.
->
-> Proceed with caution, and expect significant changes.
+> This project is **largely LLM-generated**. Proceed with caution. See [how it was built](#how-this-was-built).
 
-Interactive terminal learning experience for filesystem navigation and basic shell operations.
+**Learn the terminal by using it.** ShellGame is a course for first-semester students, played in a real
+shell: about 80 short levels, from the first `ls` to pipes, permissions and `find`. The game gives you a task,
+you solve it with ordinary commands, and it checks the result.
 
-## What this is
+The game speaks Czech; the code and the documentation are in English.
 
-ShellGame is a terminal-based learning tool designed for first-semester CS students to practice shell navigation and common filesystem operations through progressive levels.
+[Install](#install) · [Course outline](https://jdupak.github.io/ShellGame/shellgame/levels/) ·
+[How it works](https://jdupak.github.io/ShellGame/shellgame/) · [Contribute](CONTRIBUTING.md) ·
+[How this was built](#how-this-was-built)
 
-## Quick start (players)
+![A level: go to the directory alpha, find the file in it and submit its name without the extension. Below it, the player has typed cd alpha and ls.](docs/screenshots/level.png)
 
-ShellGame starts a wrapped subshell (bash/fish) with integration enabled automatically. You don’t need to `source` anything.
+*A level says what to find or do. Everything below the panel is a normal shell.*
 
-Just run:
-
-```bash
-shellgame
-```
-
-### Manual shell selection (override)
-
-If you want to explicitly choose which subshell ShellGame launches (useful in nested shells or under wrappers like `uv` / `make`), use:
-
-```bash
-shellgame --shell fish
-# or
-shellgame --shell bash
-```
-
-This affects only the initial wrapper launch (when ShellGame is not already running inside the wrapper).
-
-### First time setup (recommended)
-
-```bash
-make dev
-shellgame
-```
-
-### Playing the game
-
-Show current level:
-
-```sh
-shellgame
-```
-
-Get hints (each call reveals one more hint):
-
-```sh
-shellgame hint
-```
-
-Re-read the hints you already unlocked (does not consume a new one):
-
-```sh
-shellgame hint --repeat
-```
-
-Submit answers:
-
-```sh
-shellgame submit <your-answer>
-```
-
-Example: `shellgame submit level-1`
-
-Skip the current level (only possible on optional and extension levels):
-
-```sh
-shellgame skip
-```
-
-Check progress:
-
-```sh
-shellgame status
-```
-
-Reset current level (rebuild workspace for the level, re-show assignment, and
-move you back to the level's start directory):
-
-```sh
-shellgame reset
-```
-
-List all available levels (number and name):
-
-```sh
-shellgame levels
-```
-
-Resume from a specific level (becomes your saved position, so quitting and
-launching `shellgame` again continues from there):
-
-```sh
-shellgame resume <section>.<level>
-```
-
-Example: `shellgame resume 1.4`
-
-Running `shellgame resume` without a level lists the available levels.
-
-Repeat assignment (without resetting):
-
-```sh
-shellgame repeat
-```
-
-You can also target a section or a specific level:
-- `shellgame repeat --section 2` (shows level `2.0`)
-- `shellgame repeat --level 1.7`
-
-Clean up (removes all game data and workspace; requires confirmation):
-
-```sh
-shellgame remove
-```
-
-### Tips
-
-- Read the goal carefully — each level has specific requirements
-- Use hints wisely — they’re tracked but there to help you learn
-- Experiment freely — the workspace is temporary and safe
-- Check your location — use `pwd` before submitting
-
-### Troubleshooting
-
-"Level not found"
-- Restart ShellGame; if the problem persists, remove and recreate the game data.
-
-Wrong answer
-- Re-read the assignment
-- Check `pwd` to confirm where you are
-- Use `shellgame hint`
-
-Stuck: a navigation level rejects every `cd` you try
-- Some levels practise one exact command, so other moves are refused on purpose.
-- `shellgame reset` always takes you back to the level's start directory.
-- Once you have used the required command, normal movement is restored.
-
-Need to start over:
-
-```bash
-shellgame remove
-shellgame
-```
-
-### Learning goals
-
-ShellGame teaches you to:
-- Navigate the filesystem confidently
-- Understand absolute vs relative paths
-- Use `pwd`, `ls`, `cd` fluently
-- Read and follow file-based instructions
-- Create, inspect, copy, move, and remove filesystem entries safely
-- Understand file and directory permissions, redirection, stdin, stdout, and stderr
-- Quote paths containing spaces and react to command success with `&&` and `||`
-- Select files with glob patterns and search with `grep` and `find`
-- Work efficiently with built-in help, manuals, and short aliases
-- Build mental models of directory trees and shell data flow
-
-## Install (development)
-
-```bash
-git clone https://github.com/jdupak/ShellGame.git
-cd ShellGame
-
-make dev
-```
-
-Notes:
-- This project uses `uv` for dependency management and virtual environments.
-- `make dev` will create/sync `.venv` and install the `dev` extras.
-
-## Install (distribution)
-
-Install the latest Linux x86_64 binary into the current directory (no root or `sudo` required), then run it directly:
+## Install
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jdupak/ShellGame/main/scripts/install.sh | bash
 ./shellgame
 ```
 
-To choose another installation directory:
+The script downloads one program into the current directory. It needs `curl` and `tar`, and no root.
+`... | SHELLGAME_INSTALL_DIR="$HOME/bin" bash` installs it somewhere else.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/jdupak/ShellGame/main/scripts/install.sh | INSTALL_DIR="$HOME/bin" bash
-"$HOME/bin/shellgame"
-```
+**Linux** on x86_64 or aarch64: Ubuntu 22.04, Debian 12, Fedora, Arch Linux, RHEL 9.6, or newer.
+**Windows:** in WSL 2. **macOS** cannot isolate the game (see [below](#mistakes-stay-inside-the-game)), so
+there is no download; [build it from source](CONTRIBUTING.md) and start it with `--unsafe`. You also need bash
+3.2 or newer, `file`, `less` and `man`, which some containers lack.
 
-Or build a standalone binary locally with `PyInstaller`:
+## What makes it different
 
-```bash
-make build
-```
+### It is a real shell
 
-Every push to the default branch creates a GitHub Release asset containing a packed `shellgame` binary.
+`shellgame` starts bash with the game built in, whatever shell you normally use. Tab completion, manual pages and
+your own ideas all work. A task usually has more than one solution, and the game looks at the result, not at the
+way you got there. A few levels practise one exact `cd` and refuse any other:
 
-## Shell integration (built-in)
+![The player typed cd absolute-target. The game refused it: you must use an absolute path, starting with a slash. A line below says that shellgame reset returns you to the start of the level.](docs/screenshots/blocked-cd.png)
 
-ShellGame provides built-in subshell integration automatically on startup (bash/fish). You don’t need to `source` anything.
+*"You must use an absolute path (starting with /)."*
 
-Protocol reference:
-- `docs/protocols/SHELL_PROTOCOL.md`
+### You are never stuck
+
+Hints come one at a time, from the idea to the command. `shellgame reset` rebuilds the level's files and takes you
+back to its start, whatever you have done to them.
+
+![The player typed shellgame hint twice. The first hint says that mkdir creates a directory, the second gives the whole command.](docs/screenshots/hint.png)
+
+*First the idea ("the command `mkdir` creates a new directory"), then the command.*
+
+### Mistakes stay inside the game
+
+You type real commands, and a mistyped `rm` deletes real files. On Linux the game shell and everything started from
+it can therefore change files only in `/tmp`, in the game's own directory and in `/dev`; the kernel refuses the rest
+([Landlock](https://landlock.io)). Without Landlock (macOS, WSL 1, old kernels, some containers) the game does not
+start, unless you ask for it with `shellgame --unsafe`.
+
+This protects you from mistakes, not from a program that tries to get around it; a script can still change the
+permissions of your files, for example. See the
+[known limits](https://jdupak.github.io/ShellGame/shellgame/sandbox/#known-limits). The isolation also means that
+`sudo` and `shellgame update` do not work in the game shell; use another terminal for them.
+
+### Every level can be solved
+
+Each level comes with its solution, and the tests play all of them in a real bash before a release.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `shellgame` | start the game; inside it, show the current level |
+| `shellgame submit <answer>` | submit an answer; levels that check your files or location take a bare `shellgame submit` |
+| `shellgame hint` | one more hint (`-r` repeats the ones you have) |
+| `shellgame reset` | rebuild the level and go back to its start |
+| `shellgame status` | your progress |
+| `shellgame levels` | all levels; `shellgame show 1.7` prints one of them |
+| `shellgame resume 3.2` | continue at level 3.2, also on another computer |
+| `shellgame exit` | leave the game; the next `shellgame` continues where you were |
+| `shellgame update` | install the latest version (outside the game shell) |
+| `shellgame remove` | delete the saved game and all level files (asks first) |
+
+`shellgame --help` lists the rest. The saved game is in `~/.config/shellgame`, the level files in
+`/tmp/shellgame-$USER`. `NO_COLOR=1` turns colors off.
+
+## Troubleshooting
+
+- **The game refuses every `cd`.** Some levels practise one exact command. `cd` back to the start of the level
+  always works, and so does `shellgame reset`.
+- **The level files are gone** (a reboot clears `/tmp`). Run `shellgame`: they are created again and your progress
+  is kept.
+- **"Uložená hra pochází ze starší verze".** The old save is kept as `state-old.json` and a new game starts. Find
+  your level with `shellgame levels` and continue with, for example, `shellgame resume 3.2`.
+- **"… pochází z novější verze ShellGame".** Run `shellgame update` outside the game shell.
+- **The saved game is damaged.** ShellGame never overwrites it. Repair the file that the message names, or start
+  over with `shellgame remove`.
+- **Something else.** [Open an issue](https://github.com/jdupak/ShellGame/issues) with the output of
+  `shellgame --version`, your system, the level and what happened.
+
+## Use it for your own course
+
+ShellGame can be adapted to another language or another course. Texts are written directly in the code, without a
+translation layer, so an adaptation is a fork:
+
+| What | Where |
+| --- | --- |
+| The course: tasks, hints, replies and the contents of exercise files | `src/levels/`, one file per section; `mod.rs` lists them in order |
+| Panels, shared replies and the help | `src/ui/screens.rs`, `src/game/messages.rs`, `src/cli.rs` |
+| Single messages | most of the other files; `grep -rl '[ěščřžýáíéúů]' src` finds them |
+| Where updates come from | `src/session/update.rs`, `scripts/install.sh` |
+
+The engine knows no particular level, so you can replace the whole course. The tests check your levels as they check
+these: that each can be solved, that no reply gives the answer away, and more. Some tests quote a Czech message or use
+a level of this course and need to change with it. The
+[architecture overview](https://jdupak.github.io/ShellGame/shellgame/) and [CONTRIBUTING.md](CONTRIBUTING.md) are the
+place to start.
+
+## How this was built
+
+Most of the current code was written by an AI coding agent (Claude Code), and the commits written with it say so. The
+maintainer directs the work, makes the design decisions and merges every change.
+
+Automated checks run on every change: the solution of every level is played through a real shell, and the isolation is
+tested on Linux. The isolation protects against mistakes, not attacks; see its
+[known limits](https://jdupak.github.io/ShellGame/shellgame/sandbox/#known-limits).
+
+AI-assisted contributions are welcome. Say so in the pull request, and be ready to explain the change.
 
 ## License
 
 Copyright (C) 2025-2026 Jakub Dupak <dev@jakubdupak.com>
 
-This project is licensed under the GNU General Public License v3.0 (GPL-3.0-only).
-See `LICENSE`.
+[GPL-3.0-only](LICENSE). A fork that you publish stays under the same license.

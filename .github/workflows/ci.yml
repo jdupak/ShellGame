@@ -1,79 +1,383 @@
 name: CI
 
+# A branch is tested through its pull request, so that its every commit runs once, not twice.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  CARGO_TERM_COLOR: always
+  # macOS archives are built on every release run, but they are only attached to the GitHub release
+  # when this is "true". When flipping it, make `publish` wait for `build-macos` and drop
+  # `continue-on-error` there.
+  PUBLISH_MACOS: "false"
+
+# Third-party actions are pinned to a commit (the tag it had in the comment); GitHub's own to a tag.
 jobs:
+  # The tests drive real interactive shells, so every job has a timeout: a hang must not burn the
+  # 6 hour default.
   test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.10", "3.14"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v6
-        with:
-          python-version: ${{ matrix.python-version }}
+      # rust-toolchain.toml pins the toolchain and its components (rustfmt, clippy). Depending on
+      # the rustup version, `show` either installs them itself or only reports that the toolchain
+      # is missing; in that case `toolchain install` (no arguments) installs what the file asks for.
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
       - name: Install shell tooling
-        run: sudo apt-get update && sudo apt-get install --yes fish shellcheck
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck
 
-      - name: Install dependencies
-        run: uv sync --extra dev
+      # The sandbox needs Landlock. Print what the runner offers so a failure is easy to read.
+      - name: Show environment
+        run: |
+          uname -r
+          cat /sys/kernel/security/lsm || true
+          bash --version | sed -n '1p'
+          shellcheck --version | sed -n '1,2p'
 
-      - name: Lint and type-check
-        run: make lint
+      # Every tracked script, including scripts/install.sh and tests/support/mock_shellgame.sh,
+      # which no test checks (`cargo test` checks the game's own bash script).
+      - name: Lint shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck
 
       - name: Check formatting
-        run: make format-check
+        run: cargo fmt --check
 
-      - name: Run tests
-        run: make test
+      - name: Check docs
+        run: cargo doc --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
 
-  build-and-release:
-    if: github.event_name == 'push'
-    needs: test
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      # "required" turns "Landlock is unavailable" from a skip into a failure, so the sandbox tests
+      # cannot be skipped unnoticed.
+      # --no-fail-fast: a failing suite must not hide the failures of the suites after it.
+      - name: Test
+        env:
+          SHELLGAME_TEST_LANDLOCK: required
+        run: cargo test --locked --no-fail-fast
+
+      # Students play in a Czech locale, which changes the output of tools the levels lean on
+      # (sort order, `ls --help`, bash's own messages): replay the course there too. The language
+      # pack brings the translations, which `locale-gen` alone would not.
+      - name: Test the course in the Czech locale
+        env:
+          SHELLGAME_TEST_LANDLOCK: required
+          SHELLGAME_TEST_LOCALE: cs_CZ.UTF-8
+        run: |
+          sudo apt-get install --yes language-pack-cs
+          cargo test --locked --test e2e
+
+  # The oldest supported Ubuntu, with bash 5.1 and older command line tools. It is a container, because
+  # GitHub retires the runner image in April 2027. The toolchain and the sources come from the runner,
+  # and the tests run as its user: root may do anything, so tests of missing permissions would fail.
+  test-oldest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      # Docker's AppArmor profile, which no player's shell has, refuses paths over 8192 bytes: the test
+      # that deletes a deeper tree could not make it.
+      - name: Test in Ubuntu 22.04
+        run: |
+          docker run --rm --security-opt apparmor=unconfined \
+            --volume "$HOME:$HOME" --workdir "$PWD" \
+            --env HOME --env CARGO_TERM_COLOR --env SHELLGAME_TEST_LANDLOCK=required \
+            --env RUN_AS="$(id -u)" ubuntu:22.04 bash -euc '
+              apt-get update
+              apt-get install --yes curl file gcc libc6-dev python3 shellcheck
+              useradd --uid "$RUN_AS" player
+              setpriv --reuid player --regid player --clear-groups \
+                env PATH="$HOME/.cargo/bin:$PATH" cargo test --locked --no-fail-fast'
+
+  # Players on macOS get the system bash 3.2, the oldest bash the integration script supports: the
+  # tests run with it. No Linux job waits for this one: GitHub cancels a job that gets no macOS
+  # runner in 15 minutes, which must not stop a release. There is no Landlock on macOS: the sandbox
+  # tests skip there and game shells start with `--unsafe`.
+  test-macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      - name: Install shell tooling
+        run: brew install shellcheck
+
+      # Runner images (and Homebrew) can put a bash 5 first on PATH, which would hide bash 3.2
+      # incompatibilities, so shadow it with /bin/bash. $GITHUB_PATH entries apply to the following
+      # steps only, hence the separate check step.
+      - name: Put the system bash first on PATH
+        run: |
+          mkdir -p "$RUNNER_TEMP/system-bash"
+          ln -sf /bin/bash "$RUNNER_TEMP/system-bash/bash"
+          echo "$RUNNER_TEMP/system-bash" >> "$GITHUB_PATH"
+
+      - name: Check shell versions
+        run: |
+          version="$(bash -c 'echo "$BASH_VERSION"')"
+          echo "bash: $(command -v bash) ($version)"
+          shellcheck --version | sed -n '1,2p'
+          case "$version" in
+            3.2.*) ;;
+            *)
+              echo "::error::expected the system bash 3.2 first on PATH, found $version"
+              exit 1
+              ;;
+          esac
+
+      - name: Test
+        run: cargo test --locked --no-fail-fast
+
+      # Bash 3.2 reads ranges such as `[a-z]` by the locale's order.
+      - name: Test the course in the Czech locale
+        env:
+          SHELLGAME_TEST_LOCALE: cs_CZ.UTF-8
+        run: cargo test --locked --test e2e
+
+  # Release binaries, one per target, each built on a native runner. Runs on pushes to the default
+  # branch and on manual dispatch (a dry run on any branch: the archives are uploaded as workflow
+  # artifacts but nothing is published). `build-macos` below shares the anchored parts.
+  build:
+    name: build (${{ matrix.target }})
+    if: &release-build >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    needs: [test, test-oldest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            os: linux
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            os: linux
+            arch: aarch64
+    env: &build-env
+      # Embedded into the binary at compile time (option_env!) and reported by `--version`.
+      SHELLGAME_BUILD: build-${{ github.run_number }}
+      TARGET: ${{ matrix.target }}
+      ASSET_NAME: shellgame-${{ matrix.os }}-${{ matrix.arch }}.tar.gz
+
+    steps: &build-steps
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Add compilation target
+        run: rustup target add "$TARGET"
+
+      # No build cache: release archives are built from a clean target directory.
+      - name: Build
+        run: cargo build --release --locked --target "$TARGET"
+
+      # Every leg runs on a native runner except x86_64 macOS, whose binary runs under Rosetta when
+      # the arm64 runner has it. The output of `--version` must carry SHELLGAME_BUILD.
+      - name: Smoke test
+        run: |
+          if [ "$TARGET" = x86_64-apple-darwin ]; then
+            arch -x86_64 /usr/bin/true ||
+              { echo "::notice::No Rosetta, smoke test skipped"; exit 0; }
+            set -- arch -x86_64
+          fi
+          out="$("$@" "target/$TARGET/release/shellgame" --version)"; echo "$out"
+          echo "$out" | grep -qF "$SHELLGAME_BUILD" ||
+            { echo "::error::--version does not report $SHELLGAME_BUILD"; exit 1; }
+
+      # The released Linux binary must be static and must start a confined game shell: a command
+      # typed there runs, the game saves its state, and a write to the home is refused. Without
+      # Landlock on the runner (the test job requires it only on x86_64) it starts with --unsafe.
+      - name: Smoke test the game shell
+        if: matrix.os == 'linux'
+        shell: bash
+        run: |
+          bin="target/$TARGET/release/shellgame"
+          file "$bin"
+          file "$bin" | grep -Eq 'statically linked|static-pie linked' ||
+            { echo "::error::$bin is not statically linked"; exit 1; }
+          lsm="$(cat /sys/kernel/security/lsm 2>/dev/null || true)"
+          echo "LSMs: $lsm"
+          set --
+          case ",$lsm," in
+            *,landlock,*) ;;
+            *) echo "::warning::No Landlock on this runner: the game shell starts with --unsafe"; set -- --unsafe ;;
+          esac
+          # Home and state outside /tmp, so that the sandbox has something to protect.
+          smoke="$RUNNER_TEMP/smoke"
+          ws="/tmp/shellgame-smoke-$GITHUB_RUN_ID"
+          mkdir -p "$smoke/home" "$smoke/state"
+          printf '%s\n' 'touch "$SHELLGAME_WORKSPACE/typed"' 'echo x > "$HOME/escaped"' exit |
+            env -i PATH="$PATH" HOME="$smoke/home" USER=smoke LC_ALL=C.UTF-8 \
+              SHELLGAME_STATE_DIR="$smoke/state" SHELLGAME_WORKSPACE="$ws" \
+              "$bin" "$@"
+          test -f "$ws/typed" ||
+            { echo "::error::the game shell did not run the typed command"; exit 1; }
+          grep -q '"version": 3' "$smoke/state/state.json" ||
+            { echo "::error::the game saved no state"; exit 1; }
+          if [ "$#" -eq 0 ] && [ -e "$smoke/home/escaped" ]; then
+            echo "::error::the game shell wrote to the home: it is not confined"; exit 1
+          fi
+          rm -rf "$ws"
+
+      # One `shellgame` file per archive: install.sh and `shellgame update` extract exactly that.
+      - name: Package
+        env:
+          COPYFILE_DISABLE: "1" # keep bsdtar on macOS from adding AppleDouble (._shellgame) entries
+        run: |
+          mkdir -p dist/package
+          cp "target/${TARGET}/release/shellgame" dist/package/shellgame
+          tar -czf "$ASSET_NAME" -C dist/package shellgame
+          contents="$(tar -tzf "$ASSET_NAME")"
+          echo "$ASSET_NAME: $contents"
+          if [ "$contents" != "shellgame" ]; then
+            echo "::error::$ASSET_NAME must contain exactly one file, shellgame"
+            exit 1
+          fi
+
+      # What the installer and `shellgame update` download must be what this job uploads: a stand-in
+      # for curl knows only this archive, as an asset of the latest release. Under Rosetta they would
+      # ask for the arm64 one.
+      - name: Install and update from the archive
+        if: matrix.arch != 'x86_64' || matrix.os != 'macos'
+        run: |
+          mkdir stub installed
+          cat > stub/curl <<'EOF_CURL'
+          #!/bin/sh
+          for url do :; done # the last argument
+          case "$url" in
+            https://*/releases/latest/download/"$ASSET_NAME") cat "$GITHUB_WORKSPACE/$ASSET_NAME" ;;
+            *) echo "no such asset: $url" >&2; exit 22 ;;
+          esac
+          EOF_CURL
+          chmod +x stub/curl
+          export PATH="$PWD/stub:$PATH"
+          SHELLGAME_INSTALL_DIR="$PWD/installed" sh scripts/install.sh
+          installed/shellgame --version | grep -F "$SHELLGAME_BUILD"
+          installed/shellgame update
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ASSET_NAME }}
+          path: ${{ env.ASSET_NAME }}
+          if-no-files-found: error
+
+  # A job of its own, which `publish` does not wait for: it must not block Linux releases while
+  # macOS archives are not published, and `continue-on-error` does not cover a job that never got a
+  # runner. The arm64 runner builds both architectures.
+  build-macos:
+    name: build (${{ matrix.target }})
+    if: *release-build
+    needs: [test, test-macos]
+    runs-on: macos-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos
+            arch: aarch64
+          - target: x86_64-apple-darwin
+            os: macos
+            arch: x86_64
+    env: *build-env
+    steps: *build-steps
+
+  # Publishes the archives of one run as one GitHub release. install.sh downloads
+  # releases/latest/download/shellgame-<os>-<arch>.tar.gz, so the asset names are an interface.
+  # A new release becomes `latest`, so only the newest commit of the default branch is published,
+  # one run at a time: a run that a newer push overtook, or an old run started again, publishes
+  # nothing instead of handing students an older build. All of them wait for their turn (`queue`):
+  # by default a late older run would cancel a waiting newer one.
+  publish:
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: astral-sh/setup-uv@v6
-        with:
-          python-version: "3.12"
-
-      - name: Install build dependencies
-        run: uv sync --extra build
-
-      - name: Build Linux binary
+      - name: Check that this commit is still the tip of the default branch
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          uv run pyinstaller shellgame.spec
-          mkdir -p dist/package
-          cp dist/shellgame dist/package/shellgame
-          tar -czf shellgame-linux-x86_64.tar.gz -C dist/package shellgame
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .sha)"
+          if [ "$tip" = "$GITHUB_SHA" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$BRANCH has moved on to $tip: build-$GITHUB_RUN_NUMBER is not published"
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Upload release archive
-        uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v8
+        if: steps.tip.outputs.newest == 'true'
         with:
-          name: shellgame-linux-x86_64.tar.gz
-          path: shellgame-linux-x86_64.tar.gz
+          pattern: shellgame-*
+          path: dist
+          merge-multiple: true
 
-      - name: Publish GitHub release asset
-        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        uses: softprops/action-gh-release@v2
+      - name: Hold back macOS archives
+        if: steps.tip.outputs.newest == 'true' && env.PUBLISH_MACOS != 'true'
+        run: rm -fv dist/shellgame-macos-*.tar.gz
+
+      - name: List release assets
+        if: steps.tip.outputs.newest == 'true'
+        run: ls -l dist
+
+      - name: Publish GitHub release
+        if: steps.tip.outputs.newest == 'true'
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
           tag_name: build-${{ github.run_number }}
           name: ShellGame build ${{ github.run_number }}
-          files: shellgame-linux-x86_64.tar.gz
+          # Tag the commit that was built, not whatever the default branch points to by now.
+          target_commitish: ${{ github.sha }}
+          files: dist/shellgame-*.tar.gz
+          fail_on_unmatched_files: true
           draft: false
           prerelease: false
+          make_latest: true
           generate_release_notes: true
