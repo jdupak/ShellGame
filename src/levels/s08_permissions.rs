@@ -262,8 +262,6 @@ pub const SECTION: Section = Section {
         Level {
             title: "Kontrolní úkol: Oprávnění souborů",
             text: r#"
-                ### Kontrolní úkol: Oprávnění souborů
-
                 Ukažte, že rozumíte oprávněním běžných souborů předtím, než přejdeme k adresářům!
 
                 ### Úkol

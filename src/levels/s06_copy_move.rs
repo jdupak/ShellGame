@@ -319,8 +319,9 @@ pub const SECTION: Section = Section {
                 a když hru spustíte znovu, musíte ho zadat znovu.
 
                 ### Úkol
-                Zjistěte příkazem `type shellgame`, čím je pro váš herní shell samotné `shellgame`:
-                stačí slovo, které na prvním řádku výpisu následuje po „is a“ (v češtině po „je“).
+                Zjistěte příkazem `type shellgame`, čím je pro váš herní shell samotné `shellgame`.
+                Výpis je dlouhý, protože za odpovědí následuje celý kód: potřebujete jen první řádek,
+                a z něj slovo po „is a“ (v češtině po „je“). Když odjede z okna, posuňte se k němu.
 
                 ### Odevzdání
                 Odpověď odevzdejte přes nový alias:

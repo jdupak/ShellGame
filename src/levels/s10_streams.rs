@@ -84,7 +84,7 @@ pub const SECTION: Section = Section {
                 Spusťte ho a přesměrujte POUZE chybové zprávy do souboru `errors.log`.
 
                 ### Příkazy
-                - `./script 2> soubor` - přesměruje stderr do souboru
+                - `./skript.sh 2> soubor` - přesměruje stderr do souboru
 
                 ### Odevzdání
                 Po vytvoření souboru spusťte:
@@ -129,8 +129,8 @@ pub const SECTION: Section = Section {
                 vyprázdní a co by se v takovém případě stalo s řádkem `Old error 1`?
 
                 ### Příkazy
-                - `./script 2> soubor` - chybový výstup přepíše obsah souboru
-                - `./script 2>> soubor` - chybový výstup přidá na konec souboru
+                - `./skript.sh 2> soubor` - chybový výstup přepíše obsah souboru
+                - `./skript.sh 2>> soubor` - chybový výstup přidá na konec souboru
 
                 ### Odevzdání
                 Po spuštění skriptu spusťte:
@@ -179,7 +179,7 @@ pub const SECTION: Section = Section {
                 Spusťte `buggy.sh` a přesměrujte OBOJÍ (stdout i stderr) do `all_output.log`.
 
                 ### Příkazy
-                - `./script &> soubor` - přesměruje stdout i stderr
+                - `./skript.sh &> soubor` - přesměruje stdout i stderr
 
                 ### Odevzdání
                 Po vytvoření souboru spusťte:
@@ -225,7 +225,7 @@ pub const SECTION: Section = Section {
                 Na obrazovce se nesmí objevit nic.
 
                 ### Příkazy
-                - `./script &> /dev/null` - zahodí veškerý výstup
+                - `./skript.sh &> /dev/null` - zahodí veškerý výstup
 
                 ### Odevzdání
                 Po spuštění umlčeného skriptu spusťte:

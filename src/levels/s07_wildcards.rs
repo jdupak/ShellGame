@@ -54,15 +54,15 @@ pub const SECTION: Section = Section {
         ```
         Vy napíšete:     Shell expanduje na:
         cp *.jpg imgs/   cp foto1.jpg foto2.jpg foto3.jpg imgs/
-               │                    │
-               └── žolík ──────────┘ skutečné soubory
+           └─┬─┘            └─────────────┬─────────────┘
+           žolík                   skutečné soubory
         ```
 
         ### Co se naučíte
         - Vybírat soubory hvězdičkou (`*`)
         - Přesně jeden znak otazníkem (`?`)
         - Množinu znaků hranatými závorkami (`[abc]`)
-        - Rozsahy a locale-odolné třídy znaků (`[a-z]`, `[[:lower:]]`, `[[:digit:]]`)
+        - Třídy znaků (`[[:lower:]]`, `[[:digit:]]`), spolehlivější než rozsahy (`[a-z]`)
     "#,
     levels: &[
         Level {

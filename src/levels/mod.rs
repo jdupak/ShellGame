@@ -180,6 +180,8 @@ mod tests {
             );
         }
         for (pos, level) in levels() {
+            // Nor does a level's text repeat the title of its panel.
+            assert!(!dedent(level.text).starts_with(&format!("### {}", level.title)), "{pos}");
             let text = format!("{}\n{}\n{}", level.text, level.hints.join("\n"), level.success);
             for found in mentions(&text) {
                 assert_eq!(

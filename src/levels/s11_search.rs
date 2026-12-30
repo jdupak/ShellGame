@@ -243,7 +243,7 @@ pub const SECTION: Section = Section {
                 a `find` by hledal jen soubory s tímto jménem. S uvozovkami dostane vzor doslova `find`.
 
                 ### Stavební prvky
-                - `find adresář -type f -name "*.py"` - hledá pouze soubory s příponou `.py`
+                - `find adresář -type f -name "*.py"` - hledá jen běžné soubory (ne adresáře) s příponou `.py`
                 - `sort` - seřadí řádky
                 - `>` - uloží výsledek
 

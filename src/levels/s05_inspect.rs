@@ -447,13 +447,14 @@ pub const SECTION: Section = Section {
             ])
                 .format("Formát: počet_textových,počet_obrázků,název_skriptu"),
             solution: r#"shellgame submit "$(file -b * | grep -c '^ASCII text'),$(file -b * | grep -c image),$(file * | grep 'Python script' | cut -d: -f1)""#,
-            success: "Skvělá detektivní práce! Dokončili jste sekci 5. Příponám se už nedáte zmást!",
+            success: "Skvělá detektivní práce! Dokončili jste sekci 5. Příponami se už zmást nenecháte!",
             ..LEVEL
         },
     ],
 };
 
-const JPEG: &[u8] = b"\xff\xd8\xff\xe0\x00\x10JFIF";
+/// A whole header: `file` would print a cut-off description of a shorter one.
+const JPEG: &[u8] = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9";
 
 /// The 200 lines of `logs/server.log`: routine `INFO` lines, a `WARNING` every tenth line, an `ERROR`
 /// every seventh, and the `critical` one (137) that carries the code to find.

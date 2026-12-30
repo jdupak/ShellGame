@@ -54,8 +54,6 @@ pub const SECTION: Section = Section {
         Level {
             title: "Zahřívací kolo",
             text: r#"
-                ### Zahřívací kolo
-
                 Toto je první testovací úkol, abychom si ověřili, že vše funguje.
 
                 ### Úkol
