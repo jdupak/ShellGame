@@ -1,7 +1,9 @@
 name: CI
 
+# A branch is tested through its pull request, so that its every commit runs once, not twice.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
