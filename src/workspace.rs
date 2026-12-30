@@ -56,10 +56,14 @@ pub fn ensure(workspace: &Path) -> Result<(), String> {
     check(workspace)
 }
 
-/// Deletes the workspace with everything in it; one that fails the check is left alone.
-pub fn remove(workspace: &Path) -> Result<(), String> {
+/// Deletes the workspace with everything in it. One that fails the check is left alone, and the
+/// reason returned.
+pub fn remove(workspace: &Path) -> Result<Option<String>, String> {
     let workspace = &bare(workspace);
     unlink(workspace)?;
-    check(workspace).map_err(|why| format!("Odmítám odstranit pracovní prostor. {why}"))?;
-    files::remove_tree(workspace).map_err(failed)
+    if let Err(why) = check(workspace) {
+        return Ok(Some(why));
+    }
+    files::remove_tree(workspace).map_err(failed)?;
+    Ok(None)
 }

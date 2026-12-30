@@ -297,7 +297,7 @@ fn remove_deletes_the_workspace_and_the_state_after_asking() {
     r.code(0);
     assert!(!g.ws.exists() && !g.state_file().exists() && r.directives() == ["exit"]);
     g.run(&["remove", "--yes"]).code(1);
-    // It works on a damaged state too, which nothing else repairs, and never leaves /tmp.
+    // It works on a damaged state too, which nothing else repairs.
     for damaged in [&b"{ not json"[..], b"\xff\xfe"] {
         g.run(&[]).code(0);
         fs::write(g.state_file(), damaged).unwrap();
@@ -306,9 +306,18 @@ fn remove_deletes_the_workspace_and_the_state_after_asking() {
         g.run(&["remove", "--yes"]).code(0);
         assert!(!g.ws.exists() && !g.state_file().exists());
     }
-    g.put_state(&json!({"version": 3, "workspace": "/etc/sg", "level": "0.1", "finished": false, "levels": {}}));
-    g.run(&["remove", "--yes"]).code(1);
-    assert!(g.state_file().exists());
+    // A workspace outside /tmp, directly or behind a link, is left alone; the save goes.
+    let (outside, door) = (g.out.join("outside"), g.root.join("door"));
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("keep"), "keep").unwrap();
+    symlink(&g.out, &door).unwrap();
+    for ws in [&outside, &door.join("outside")] {
+        g.put_state(&json!({"version": 3, "workspace": ws, "level": "0.1", "finished": false, "levels": {}}));
+        let r = g.run(&["remove", "--yes"]);
+        assert_eq!(tree(&outside), [outside.join("keep")], "{ws:?}");
+        r.code(0);
+        assert!(!g.state_file().exists() && r.directives() == ["exit"], "{ws:?}: {r:#?}");
+    }
 }
 
 /// A link in the workspace or in its place is removed and never followed, also when the path of the

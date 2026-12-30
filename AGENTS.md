@@ -179,7 +179,8 @@ pub const SECTION: Section = Section {
 3. **Workspace containment.** All game file operations (setup, checks, `reset`, `remove`) go through the
    containment helpers in `src/files.rs`: declared paths stay inside the section directory,
    symlinks are never followed, `remove` deletes only a workspace strictly inside `/tmp` (`files::inside_tmp`,
-   which the `chmod` guard shares). Do not write a second implementation.
+   which the `chmod` guard shares) and leaves any other alone, though the save goes. Do not write a second
+   implementation.
 4. **`reset` always rescues the player.** It repairs the level's setup whatever the player did (the
    workspace and the section directory included: lost permissions, a file or a symlink in their place)
    and moves them to the start directory. Never weaken the repair rules or drop the teleport.

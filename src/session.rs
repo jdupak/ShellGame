@@ -541,7 +541,8 @@ impl<'a> Session<'a> {
     }
 
     /// Deletes the workspace (only inside `/tmp`, and only the player's own) and the saved game,
-    /// whatever its state; closes the game shell. A declined confirmation is a failure.
+    /// whatever its state; closes the game shell. When deleting the workspace fails, the save stays,
+    /// so that the player can try again. A declined confirmation is a failure.
     pub fn remove(&mut self, yes: bool) -> Flow {
         self.require_attached()?;
         if !self.env.state_dir.join(state::FILE).exists() {
@@ -552,9 +553,15 @@ impl<'a> Session<'a> {
         }
         let workspace =
             state::workspace_of(&self.env.state_dir).unwrap_or_else(|| self.env.workspace.clone());
-        workspace::remove(&workspace)?;
+        let refused = workspace::remove(&workspace)?;
         state::remove(&self.env.state_dir)?;
-        self.say(GREEN, "Stav ShellGame a pracovní prostor odstraněny.");
+        match refused {
+            None => self.say(GREEN, "Stav ShellGame a pracovní prostor odstraněny."),
+            Some(why) => {
+                let text = format!("Stav ShellGame odstraněn, pracovní prostor ne. {why}");
+                self.say(YELLOW, &text);
+            }
+        }
         self.shell.exit();
         Ok(())
     }
