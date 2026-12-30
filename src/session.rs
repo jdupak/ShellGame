@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use anstyle::Style;
 
 use crate::env::Env;
-use crate::files::canonical;
+use crate::files::{self, canonical};
 use crate::game::{self, CdMove, Ctx, Pos, cd, dedent, messages};
 use crate::levels::COURSE;
 use crate::sandbox::Isolation;
@@ -230,7 +230,7 @@ impl<'a> Session<'a> {
 
     fn prepare(&mut self, pos: Pos, workspace: &Path) -> io::Result<()> {
         let root = canonical(&pos.section_dir(workspace));
-        if self.cwd.as_ref().is_some_and(|cwd| cwd.starts_with(&root) && *cwd != root) {
+        if self.cwd.as_ref().is_some_and(|cwd| cwd.starts_with(&root)) {
             self.recreated = true;
         }
         game::prepare(pos, workspace)
@@ -443,10 +443,12 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
-    /// Rebuilds the level and puts the player back at its start, wherever they wandered off to.
+    /// Rebuilds the level and puts the player back at its start, wherever they wandered off to. What
+    /// they added goes too: the text counts and describes only the level's own files.
     pub fn reset(&mut self) -> Flow {
         let (state, pos) = self.require_playable()?;
-        if let Err(error) = self.prepare(pos, &state.workspace) {
+        let cleared = files::remove_tree(&pos.section_dir(&state.workspace));
+        if let Err(error) = cleared.and_then(|()| self.prepare(pos, &state.workspace)) {
             return self.stop(RED, &format!("Chyba při obnově levelu: {error}"), FAILURE);
         }
         let notice = self.move_player(&state, pos);

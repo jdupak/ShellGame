@@ -136,6 +136,8 @@ fn reset_rebuilds_the_level_and_brings_the_player_back() {
             if is_dir { fs::remove_dir_all(entry.path()) } else { fs::remove_file(entry.path()) };
         gone.unwrap();
     }
+    fs::create_dir(root.join("added")).unwrap();
+    fs::write(root.join("added/file"), "added").unwrap();
     let r = g.ok(&["reset"], &heading(pos));
     assert!(r.moved_to(&start_dir(pos, &g.ws)));
     assert_eq!(tree(&root), before);

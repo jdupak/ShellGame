@@ -182,8 +182,9 @@ pub const SECTION: Section = Section {
    which the `chmod` guard shares) and leaves any other alone, though the save goes. Do not write a second
    implementation.
 4. **`reset` always rescues the player.** It repairs the level's setup whatever the player did (the
-   workspace and the section directory included: lost permissions, a file or a symlink in their place)
-   and moves them to the start directory. Never weaken the repair rules or drop the teleport.
+   workspace and the section directory included: lost permissions, a file or a symlink in their place),
+   deletes what they added to the section directory and moves them to the start directory. Never weaken the
+   repair rules or drop the teleport.
 5. **Strict `cd` levels never soft-lock.** The engine guarantees that moving back to the start directory
    is always allowed, that every move is allowed once the drill is done, and that a block shows the
    `shellgame reset` tip. A course test checks that every policy blocks something and never traps.
