@@ -22,18 +22,8 @@ jobs:
   # The tests drive real interactive shells, so every job has a timeout: a hang must not burn the
   # 6 hour default.
   test:
-    name: test (${{ matrix.runner }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        # ubuntu-22.04 is the oldest supported Ubuntu, with bash 5.1 and older command line tools.
-        # Formatting, docs and lints do not depend on the tools, so only the `lint` leg runs them.
-        include:
-          - runner: ubuntu-24.04
-            lint: true
-          - runner: ubuntu-22.04
 
     steps:
       - uses: actions/checkout@v7
@@ -44,11 +34,7 @@ jobs:
       - name: Install pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
 
-      # The default cache key has the job id, which both legs share, but not the runner image: add
-      # it, so artifacts built against one image's glibc are not restored on the other.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          key: ${{ matrix.runner }}
 
       - name: Install shell tooling
         run: sudo apt-get update && sudo apt-get install --yes shellcheck
@@ -64,25 +50,21 @@ jobs:
       # Every tracked script, including scripts/install.sh and tests/support/mock_shellgame.sh,
       # which no test checks (`cargo test` checks the game's own bash script).
       - name: Lint shell scripts
-        if: matrix.lint
         run: git ls-files -z '*.sh' | xargs -0 shellcheck
 
       - name: Check formatting
-        if: matrix.lint
         run: cargo fmt --check
 
       - name: Check docs
-        if: matrix.lint
         run: cargo doc --no-deps --locked
         env:
           RUSTDOCFLAGS: -D warnings
 
       - name: Lint
-        if: matrix.lint
         run: cargo clippy --all-targets --locked -- -D warnings
 
       # "required" turns "Landlock is unavailable" from a skip into a failure, so the sandbox tests
-      # cannot be skipped unnoticed on these runners.
+      # cannot be skipped unnoticed.
       # --no-fail-fast: a failing suite must not hide the failures of the suites after it.
       - name: Test
         env:
@@ -93,13 +75,38 @@ jobs:
       # (sort order, `ls --help`, bash's own messages): replay the course there too. The language
       # pack brings the translations, which `locale-gen` alone would not.
       - name: Test the course in the Czech locale
-        if: matrix.lint
         env:
           SHELLGAME_TEST_LANDLOCK: required
           SHELLGAME_TEST_LOCALE: cs_CZ.UTF-8
         run: |
           sudo apt-get install --yes language-pack-cs
           cargo test --locked --test e2e
+
+  # The oldest supported Ubuntu, with bash 5.1 and older command line tools. It is a container, because
+  # GitHub retires the runner image in April 2027. The toolchain and the sources come from the runner,
+  # and the tests run as its user: root may do anything, so tests of missing permissions would fail.
+  test-oldest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      - name: Test in Ubuntu 22.04
+        run: |
+          docker run --rm --volume "$HOME:$HOME" --workdir "$PWD" \
+            --env HOME --env CARGO_TERM_COLOR --env SHELLGAME_TEST_LANDLOCK=required \
+            --env RUN_AS="$(id -u)" ubuntu:22.04 bash -euc '
+              apt-get update
+              apt-get install --yes curl file gcc libc6-dev python3 shellcheck
+              useradd --uid "$RUN_AS" player
+              setpriv --reuid player --regid player --clear-groups \
+                env PATH="$HOME/.cargo/bin:$PATH" cargo test --locked --no-fail-fast'
 
   # Players on macOS get the system bash 3.2, the oldest bash the integration script supports: the
   # tests run with it. No Linux job waits for this one: GitHub cancels a job that gets no macOS
@@ -160,7 +167,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
-    needs: test
+    needs: [test, test-oldest]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -311,7 +318,8 @@ jobs:
   # releases/latest/download/shellgame-<os>-<arch>.tar.gz, so the asset names are an interface.
   # A new release becomes `latest`, so only the newest commit of the default branch is published,
   # one run at a time: a run that a newer push overtook, or an old run started again, publishes
-  # nothing instead of handing students an older build.
+  # nothing instead of handing students an older build. All of them wait for their turn (`queue`):
+  # by default a late older run would cancel a waiting newer one.
   publish:
     if: >-
       github.event_name == 'push' &&
@@ -322,6 +330,7 @@ jobs:
     concurrency:
       group: publish
       cancel-in-progress: false
+      queue: max
     permissions:
       contents: write
 

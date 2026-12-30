@@ -13,11 +13,12 @@ branch on the remote, so it needs their go-ahead too.
 
 | Job | Runs on | Does |
 | --- | --- | --- |
-| `test` | matrix: ubuntu-24.04 and ubuntu-22.04 | `cargo test --locked` with `SHELLGAME_TEST_LANDLOCK=required` on both legs; 22.04 is the oldest supported Ubuntu (bash 5.1). Only the 24.04 leg also runs shellcheck of every tracked `*.sh`, `cargo fmt --check`, `cargo doc` (warnings denied) and clippy `-D warnings`, and replays the course in the Czech locale |
+| `test` | ubuntu-24.04 | shellcheck of every tracked `*.sh`, `cargo fmt --check`, `cargo doc` (warnings denied), clippy `-D warnings`, `cargo test --locked` with `SHELLGAME_TEST_LANDLOCK=required`, and the course again in the Czech locale |
+| `test-oldest` | an `ubuntu:22.04` container | `cargo test --locked` with Landlock required on the oldest supported Ubuntu (bash 5.1), as an ordinary user. A container, because GitHub retires the runner image in April 2027 |
 | `test-macos` | macos-latest | system bash 3.2 first on `PATH`; `cargo test --locked`, and the course again in the Czech locale; the sandbox tests skip (no Landlock). It holds back only `build-macos`. Look at it before a release: a red one does not stop the Linux archives |
-| `build` | Linux x86_64 and aarch64, after `test` (both legs) | on a push to the default branch and on `workflow_dispatch`: one archive per target, each holding exactly one file, `shellgame`, which `scripts/install.sh` and `shellgame update` must find under its name; `SHELLGAME_BUILD=build-<run number>` is compiled in and shown by `--version`; the `Smoke test` step runs the built binary and checks that; on Linux, `Smoke test the game shell` checks that the binary is static and that it starts a confined game shell that runs a typed command, saves state and cannot write to the home |
+| `build` | Linux x86_64 and aarch64, after `test` and `test-oldest` | on a push to the default branch and on `workflow_dispatch`: one archive per target, each holding exactly one file, `shellgame`, which `scripts/install.sh` and `shellgame update` must find under its name; `SHELLGAME_BUILD=build-<run number>` is compiled in and shown by `--version`; the `Smoke test` step runs the built binary and checks that; on Linux, `Smoke test the game shell` checks that the binary is static and that it starts a confined game shell that runs a typed command, saves state and cannot write to the home |
 | `build-macos` | macos-latest, after `test` and `test-macos` | the steps of `build` for both macOS targets, non-blocking (x86_64 runs under Rosetta, and only prints a notice when it is missing) |
-| `publish` | after `build`, not `build-macos` | push to the default branch only, one run at a time: a run whose commit is no longer the tip of the default branch (overtaken, or started again later) publishes nothing; otherwise GitHub release `build-<run number>` with the archives, marked latest |
+| `publish` | after `build`, not `build-macos` | push to the default branch only, one run at a time, the others wait: a run whose commit is no longer the tip of the default branch (overtaken, or started again later) publishes nothing; otherwise GitHub release `build-<run number>` with the archives, marked latest |
 
 Assets are `shellgame-{linux,macos}-{x86_64,aarch64}.tar.gz` (static musl on Linux). `scripts/install.sh`
 and `shellgame update` download `releases/latest/download/<asset>`, so the names are an interface: do
@@ -40,10 +41,8 @@ tar -tzf "$D/shellgame-linux-x86_64.tar.gz"  # must list only: shellgame
 ```
 
 Run `gh workflow run` only after the maintainer pushed the branch. Archives of a dry run are workflow
-artifacts; the `publish` job is skipped. In the run, `test` shows two legs, `test (ubuntu-24.04)` and
-`test (ubuntu-22.04)` (the 22.04 leg skips the shellcheck, formatting, docs, clippy and Czech locale steps), and the
-`Smoke test` step of every `build` leg prints `shellgame <version> (build-<run number>)` (the x86_64
-macOS leg may print a no-Rosetta notice instead).
+artifacts; the `publish` job is skipped. In the run, the `Smoke test` step of every `build` leg prints
+`shellgame <version> (build-<run number>)` (the x86_64 macOS leg may print a no-Rosetta notice instead).
 
 ## macOS assets: `PUBLISH_MACOS`
 
@@ -61,9 +60,15 @@ update the macOS sentence in `README.md` and the macOS message in `scripts/insta
 3. Hosted runners have recent kernels, so old Landlock ABIs and kernels without Landlock (Debian 11,
    RHEL 8 and 9.0 to 9.5, Ubuntu 20.04 with its original kernel, WSL 1) are checked by hand: the game
    must isolate as far as the kernel allows, or refuse and explain, and `--unsafe` must start it.
-4. Ask the maintainer to push (a branch for a dry run, `main` for the release).
+4. The docs site needs Settings > Pages > Source: "GitHub Actions"; without it `docs.yml` fails and the
+   links to it in the README lead nowhere.
+5. Ask the maintainer to push (a branch for a dry run, `main` for the release).
 
 ## After the publish run
+
+`main` serves a new `scripts/install.sh` at once, the archive only after `publish`. When the two do not fit
+together (as with the first Rust release, whose installer refuses the Python build before it), nobody can
+install the game in between: watch the run, and fix a failed one right away.
 
 ```bash
 gh release view                              # the newest release, build-<N>: the Linux archives are attached
