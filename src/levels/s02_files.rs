@@ -26,7 +26,7 @@ pub const SECTION: Section = Section {
 
         ### Proč je to důležité?
         Skutečná práce v terminálu je stálé přebíhání mezi několika místy:
-        zdrojový kód a testy, konfigurace a log. Kdo umí jen `cd jmeno`,
+        zdrojový kód a testy, konfigurace a log. Kdo umí jen `cd jméno`,
         vypisuje pokaždé celou cestu znovu. Po této sekci se mezi dvěma místy
         přepnete jedním krátkým příkazem — a obsah souboru si zobrazíte,
         aniž byste otevírali editor.
@@ -54,7 +54,7 @@ pub const SECTION: Section = Section {
 
         ### Proč je `cd -` užitečný?
         Když často přepínáte mezi dvěma místy (např. zdrojový kód a testy),
-        `cd -` vás vrátí tam, kde jste byli naposledy - bez psaní celé cesty.
+        `cd -` vás vrátí tam, kde jste byli naposledy — bez psaní celé cesty.
     "#,
     levels: &[
         Level {
@@ -312,8 +312,12 @@ pub const SECTION: Section = Section {
             ],
             answer: one_of(&["-S", "S", "--sort=size"])
                 .mistakes(&[
-                    ("-s", "Malé písmeno znamená něco jiného: vypíše velikost v blocích, ale neřadí. Přečtěte si popisy ještě jednou."),
+                    ("-s", "Tento přepínač jen vypíše velikost v blocích, ale neřadí. Přečtěte si popisy ještě jednou."),
                     ("-h", "Tento přepínač mění jen zápis velikostí (třeba 13K), pořadí ne. Hledejte popis řazení."),
+                    ("-lS", "Odevzdejte jen přepínač, který řadí, bez '-l'."),
+                    ("-Sl", "Odevzdejte jen přepínač, který řadí, bez '-l'."),
+                    ("-l -S", "Odevzdejte jen přepínač, který řadí, bez '-l'."),
+                    ("-S -l", "Odevzdejte jen přepínač, který řadí, bez '-l'."),
                 ])
                 .error("Tento přepínač neřadí podle velikosti. V nápovědě hledejte popis se slovy 'sort' a 'size'."),
             // GNU has the option on the line of its description or on the one above it.

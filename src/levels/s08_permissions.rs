@@ -137,7 +137,7 @@ pub const SECTION: Section = Section {
                 Musíte mu explicitně dát právo ke spuštění - je to bezpečnostní opatření.
 
                 ### Běžný pracovní postup
-                1. Napíšete skript: `nano muj_skript.sh`
+                1. Napíšete skript v textovém editoru: `nano muj_skript.sh` (ukončíte ho klávesami Ctrl+X)
                 2. Pokusíte se spustit: `./muj_skript.sh` → "Permission denied"
                 3. Přidáte právo: `chmod u+x muj_skript.sh`
                 4. Nyní funguje: `./muj_skript.sh` ✓
@@ -186,7 +186,7 @@ pub const SECTION: Section = Section {
                 ### Příkazy
                 - `chmod a-w <soubor>`: Odebere právo zápisu (write) všem (a = all)
 
-                Písmeno `a` nevynechávejte: bez něj výsledek ovlivňuje výchozí maska práv (`umask`).
+                Písmeno `a` nevynechávejte: bez něj výsledek závisí na nastavení systému.
 
                 ### Odevzdání
                 Po odebrání všech práv zápisu spusťte:
@@ -202,6 +202,8 @@ pub const SECTION: Section = Section {
             check: &[
                 mode_lacks("permissions/config.readonly", 0o222)
                     .msg("Někde právo zápisu zůstalo. V 'ls -l config.readonly' projděte všechny tři trojice po řadě: 'w' nesmí být ani u vlastníka, ani u skupiny, ani u ostatních."),
+                mode_is("permissions/config.readonly", 0o444)
+                    .msg("Právo zápisu je pryč, ale změnila se i jiná práva: číst mají soubor dál všichni. Začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
                 chmod a-w config.readonly
@@ -308,6 +310,7 @@ pub const SECTION: Section = Section {
             check: &[
                 mode_has("challenge/script.sh", 0o100).msg("Vlastník stále nemůže spustit script.sh."),
                 mode_lacks("challenge/secret.txt", 0o222).msg("secret.txt má stále alespoň jedno právo zápisu."),
+                mode_is("challenge/secret.txt", 0o444).msg("secret.txt už právo zápisu nemá, ale změnila se i jiná práva. Číst ho mají dál všichni, tedy -r--r--r--."),
                 mode_is("challenge/shared.txt", 0o644).msg("shared.txt nemá přesně oprávnění rw-r--r--."),
                 mode_has("challenge/team.txt", 0o040).msg("Skupina stále nemůže číst team.txt."),
                 mode_is("challenge/team.txt", 0o640).msg("Skupina už team.txt číst může, ale změnila se i jiná práva. Na začátku měl soubor -rw------- a přibýt mělo jen čtení pro skupinu."),
@@ -416,7 +419,7 @@ pub const SECTION: Section = Section {
             check: &[
                 at("directory-traverse/parent"),
                 mode_has("directory-traverse/parent", 0o100).msg("Adresář parent, ve kterém stojíte, nemá právo 'x' pro vlastníka. Přejděte o úroveň výš ('cd ..'), spusťte 'chmod u+x parent' a vraťte se příkazem 'cd parent', nebo začněte znovu po 'shellgame reset'."),
-                mode_lacks("directory-traverse/parent", 0o011).msg("Právo 'x' k adresáři parent, ve kterém stojíte, má mít jen vlastník. Skupině a ostatním ho odeberte příkazem 'chmod go-x .', nebo začněte znovu po 'shellgame reset'."),
+                mode_lacks("directory-traverse/parent", 0o011).msg("Právo 'x' k adresáři parent má na konci mít jen vlastník. Vraťte se příkazem 'cd child' a projděte kroky 1 až 4 popořadě."),
             ],
             solution: r#"
                 chmod a-x ..

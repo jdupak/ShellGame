@@ -90,7 +90,8 @@ pub const SECTION: Section = Section {
             check: &[
                 is_file("creation/novy_soubor.txt")
                     .msg("Soubor novy_soubor.txt zatím neexistuje. Vytvořte ho v adresáři, kde level začíná, a ověřte pomocí 'ls'."),
-                content_is("creation/novy_soubor.txt", "").msg("Soubor novy_soubor.txt existuje, ale není prázdný."),
+                content_is("creation/novy_soubor.txt", "")
+                    .msg("Soubor novy_soubor.txt existuje, ale není prázdný a 'touch' obsah nesmaže. Začněte znovu příkazem 'shellgame reset'."),
             ],
             solution: r#"
                 touch novy_soubor.txt

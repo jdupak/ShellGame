@@ -439,7 +439,9 @@ pub const SECTION: Section = Section {
                     .error("Počet prostých textových souborů není správný. Počítejte popisy začínající 'ASCII text', nikoli skripty."),
                 int(1)
                     .error("Počet obrázků není správný. Hledejte 'image' ve výstupu 'file *'."),
-                exact("analyzer.dat").nocase().error("Název skriptu v Pythonu není správný. Hledejte 'Python' ve výstupu 'file *'."),
+                suffix("analyzer.dat")
+                    .mistakes(&[("analyzer", "Třetí část má být celý název souboru i s příponou.")])
+                    .error("Název skriptu v Pythonu není správný. Hledejte 'Python' ve výstupu 'file *' a název opište přesně."),
             ])
                 .format("Formát: počet_textových,počet_obrázků,název_skriptu"),
             solution: r#"shellgame submit "$(file -b * | grep -c '^ASCII text'),$(file -b * | grep -c image),$(file * | grep 'Python script' | cut -d: -f1)""#,

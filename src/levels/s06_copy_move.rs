@@ -166,7 +166,11 @@ pub const SECTION: Section = Section {
             ],
             start: "moving",
             setup: &[clean("moving/spravne_jmeno.txt"), file("moving/spatne_jmeno.txt", "content\n")],
-            check: &[moved("moving/spatne_jmeno.txt", "moving/spravne_jmeno.txt")],
+            check: &[
+                moved("moving/spatne_jmeno.txt", "moving/spravne_jmeno.txt"),
+                content_is("moving/spravne_jmeno.txt", "content\n")
+                    .msg("Soubor spravne_jmeno.txt nemá původní obsah. Přejmenovat znamená dát témuž souboru nové jméno, ne vytvořit jiný. Začněte znovu po 'shellgame reset'."),
+            ],
             solution: r#"
                 mv spatne_jmeno.txt spravne_jmeno.txt
                 shellgame submit
@@ -204,7 +208,7 @@ pub const SECTION: Section = Section {
             check: &[
                 moved("moving/report.pdf", "moving/dokumenty/report.pdf")
                     .msg("report.pdf je stále na původním místě. Kopie originál ponechává, přesun ho odtud odebere.")
-                    .missing("report.pdf z původního místa zmizel, ale v cílovém adresáři není. Když cíl neexistuje, 'mv' soubor jen přejmenuje - zkontrolujte 'ls'."),
+                    .missing("report.pdf z původního místa zmizel, ale v cílovém adresáři není. Když cíl neexistuje, 'mv' soubor jen přejmenuje. Najděte ho pomocí 'ls' a přesuňte správně, nebo začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
                 mv report.pdf dokumenty/
@@ -243,7 +247,7 @@ pub const SECTION: Section = Section {
             check: &[
                 moved("moving/projekt", "moving/archiv/projekt")
                     .msg("Adresář projekt je stále na původním místě. Přesunout se má celý, ne jen jeho obsah nebo kopie. Začít znovu můžete příkazem 'shellgame reset'.")
-                    .missing("Projekt z původního místa zmizel, ale v archivu není. Když cílový adresář neexistuje, 'mv' zdroj jen přejmenuje - porovnejte 'ls' a 'ls archiv/'."),
+                    .missing("Projekt z původního místa zmizel, ale v archivu není. Když cílový adresář neexistuje, 'mv' zdroj jen přejmenuje. Porovnejte 'ls' a 'ls archiv/', nebo začněte znovu po 'shellgame reset'."),
                 content_is("moving/archiv/projekt/data/file.txt", "content\n").msg("Přesunutý adresář nemá původní obsah."),
             ],
             solution: r#"
@@ -273,8 +277,8 @@ pub const SECTION: Section = Section {
                 `shellgame submit`
             "#,
             hints: &[
-                "Žolík '*' nahradí libovolný počet znaků, takže vzor '*.log' vybere všechny soubory s touto příponou.",
-                "Příkaz 'mv' dokáže přesunout více souborů najednou do cílového adresáře: 'mv <soubory> <cíl>/'.",
+                "Žolík '*' nahradí libovolný počet znaků. Co mají názvy hledaných souborů společného a v čem se liší?",
+                "Vzor složte ze žolíka místo toho, čím se názvy liší, a ze společné přípony. Vyzkoušejte ho pomocí 'ls VZOR' a pak ho dosaďte do 'mv VZOR logs/'.",
                 "Spusťte 'mv *.log logs/' a potom 'shellgame submit'.",
             ],
             start: "organize",
@@ -337,7 +341,7 @@ pub const SECTION: Section = Section {
                 type hra
                 hra submit "$(type -t shellgame)"
             "#,
-            success: "Výborně! Příkaz type ukáže, co se skrývá za jménem příkazu. Alias hra vám teď ušetří psaní.",
+            success: "Výborně! Příkaz 'type' ukáže, co se skrývá za jménem příkazu, a alias zkrátí ty, které píšete nejčastěji.",
             ..LEVEL
         },
         Level {
@@ -388,10 +392,12 @@ pub const SECTION: Section = Section {
                     .missing("Chybí kopie original.txt v adresáři backup/."),
                 moved("final_test/temp_data.csv", "final_test/data.csv")
                     .msg("temp_data.csv stále existuje. Přejmenujte ho na data.csv pomocí 'mv'.")
-                    .missing("temp_data.csv zmizel, ale data.csv neexistuje. Pomocí 'ls' zjistěte, pod jakým jménem soubor skončil."),
+                    .missing("temp_data.csv zmizel, ale data.csv neexistuje. Pomocí 'ls' zjistěte, pod jakým jménem soubor skončil, nebo začněte znovu po 'shellgame reset'."),
                 moved("final_test/misplaced.log", "final_test/logs/misplaced.log")
                     .msg("misplaced.log je stále v aktuálním adresáři. Přesuňte ho do logs/ pomocí 'mv'.")
-                    .missing("Chybí misplaced.log v adresáři logs/."),
+                    .missing("misplaced.log zmizel, ale v adresáři logs/ není. Najděte ho pomocí 'ls', nebo začněte znovu po 'shellgame reset'."),
+                contains("final_test/data.csv", &["col1,col2"]).msg("data.csv nemá původní obsah: přejmenujte temp_data.csv, nezakládejte nový soubor. Začněte znovu po 'shellgame reset'."),
+                contains("final_test/logs/misplaced.log", &["Log entry"]).msg("logs/misplaced.log nemá původní obsah: soubor přesuňte, nezakládejte nový. Začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
                 cp original.txt backup/

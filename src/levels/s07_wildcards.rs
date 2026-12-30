@@ -12,7 +12,7 @@
 //!
 //! **Introduces:** `*`, `?`, `[...]`, POSIX classes (`[[:lower:]]`, `[[:digit:]]`).\
 //! **Relies on:** [copy_move](super::s06_copy_move) (`cp`, and the first `*` met there),
-//! [inspect](super::s05_inspect) (`file *`).\
+//! [inspect](super::s05_inspect) (`file *`), [hidden](super::s03_hidden) (files that `*` skips).\
 //! **Leaves for later:** not in the course: deleting by pattern (only warned about in
 //! [create](super::s04_create)), negated sets `[!...]`, `**`, brace expansion, patterns that match
 //! nothing.
@@ -301,9 +301,9 @@ pub const SECTION: Section = Section {
                 file("challenge/script.sh", "#!/bin/bash\n"),
             ],
             answer: parts(",", &[
-                int(3).error("Počet souborů v logs/ nesedí. Projděte výpis 'ls logs': patří tam jen kopie souborů .log. Soubory navíc odstraňte, nebo začněte znovu po 'shellgame reset'."),
-                int(2).error("Počet souborů v short_data/ nesedí. Projděte výpis 'ls short_data': patří tam jen názvy 'data', jeden znak a '.txt'. Soubory navíc odstraňte, nebo začněte znovu po 'shellgame reset'."),
-                int(2).error("Počet souborů v selected_reports/ nesedí. Projděte výpis 'ls selected_reports': patří tam jen reporty s písmenem 'a' nebo 'b'. Soubory navíc odstraňte, nebo začněte znovu po 'shellgame reset'."),
+                int(3).error("První číslo nesedí. Spočítejte názvy ve výpisu 'ls logs'. Je-li tam i něco jiného než kopie souborů .log, začněte znovu po 'shellgame reset'."),
+                int(2).error("Druhé číslo nesedí. Spočítejte názvy ve výpisu 'ls short_data'. Je-li tam i něco jiného než 'data', jeden znak a '.txt', začněte znovu po 'shellgame reset'."),
+                int(2).error("Třetí číslo nesedí. Spočítejte názvy ve výpisu 'ls selected_reports'. Je-li tam i něco jiného než reporty s písmenem 'a' nebo 'b', začněte znovu po 'shellgame reset'."),
             ])
                 .format("Formát: logy,data,reporty (tři čísla oddělená čárkou)"),
             check: &[

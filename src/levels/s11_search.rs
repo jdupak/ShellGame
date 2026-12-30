@@ -254,7 +254,7 @@ pub const SECTION: Section = Section {
                 `shellgame submit`
             "#,
             hints: &[
-                "Omezte find na běžné soubory pomocí '-type f'; adresář s příponou .py se počítat nemá.",
+                "Omezte find na běžné soubory pomocí '-type f': na .py může končit i název adresáře.",
                 "Vzor dejte do uvozovek a výstup pošlete přes 'sort' před uložením pomocí '>'.",
                 r#"Použijte: find src_code -type f -name "*.py" | sort > python_files.txt"#,
             ],
@@ -273,7 +273,7 @@ pub const SECTION: Section = Section {
                     src_code/main.py
                     src_code/utils.py
                 "#)
-                    .msg("Obsah python_files.txt nesedí. Má obsahovat jen cesty k běžným .py souborům v src_code, každou na vlastním řádku, začínající 'src_code/' a seřazené. Bez -type f se přidá adresář archive.py; bez uvozovek kolem vzoru shell vzor nahradí jménem setup.py; 'find .' místo 'find src_code' přidá './' a setup.py; a nezapomeňte na sort.")
+                    .msg("Obsah python_files.txt nesedí. Vypište si ho pomocí 'cat' a porovnejte se zadáním: jen běžné soubory .py z adresáře src_code, každá cesta na vlastním řádku, začíná 'src_code/' a řádky jsou seřazené. Zkontrolujte '-type f', uvozovky kolem vzoru, adresář, ve kterém find hledá, a sort.")
                     .missing("Soubor python_files.txt zatím neexistuje. Výstup příkazu uložte pomocí '>'."),
             ],
             solution: r#"

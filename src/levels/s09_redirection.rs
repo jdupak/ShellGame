@@ -139,13 +139,15 @@ pub const SECTION: Section = Section {
                 "#),
             ],
             check: &[
+                contains("redirection/log.txt", &["Start logu", "Zaznam 1"])
+                    .msg("Původní řádky zmizely: jednoduchá šipka '>' soubor přepíše, připojení zajistí až zdvojená. Původní stav vrátí 'shellgame reset'.")
+                    .missing("Soubor log.txt chybí. Původní stav vrátí 'shellgame reset'."),
                 content_is("redirection/log.txt", r#"
                     Start logu
                     Zaznam 1
                     Konec logu
                 "#)
-                    .msg("Soubor si musí zachovat původní obsah a nový řádek musí být přesně na jeho konci. Zmizely-li původní řádky, použili jste jednoduchou šipku '>', která soubor přepíše; připojení zajistí až zdvojená šipka. Původní stav vrátí 'shellgame reset'.")
-                    .missing("Soubor log.txt chybí. Původní stav vrátí 'shellgame reset'."),
+                    .msg("Za původními řádky má být právě jeden nový, přesně s textem ze zadání. Porovnejte ho s výpisem 'cat log.txt'. Původní stav vrátí 'shellgame reset'."),
             ],
             solution: r#"
                 echo 'Konec logu' >> log.txt
@@ -328,8 +330,9 @@ pub const SECTION: Section = Section {
                 1. Kolik má řádků? (`wc -l`)
                 2. Kolik má slov? (`wc -w`)
 
+                Odpověď zapište jako `řádky,slova` (např. `10,50`).
+
                 ### Odevzdání
-                Odevzdejte: `řádky,slova` (např. `10,50`)
                 `shellgame submit <řádky>,<slova>`
             "#,
             hints: &[

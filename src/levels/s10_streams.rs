@@ -150,6 +150,11 @@ pub const SECTION: Section = Section {
             check: &[
                 contains("errors.log", &["Old error 1"]).msg("Původní obsah zmizel (použili jste 2> místo 2>>?). Původní stav vrátí 'shellgame reset'.").missing("Soubor errors.log chybí. Původní stav vrátí 'shellgame reset'."),
                 contains("errors.log", &["This is an error message"]).msg("Soubor neobsahuje novou chybu."),
+                content_is("errors.log", r#"
+                    Old error 1
+                    This is an error message
+                "#)
+                    .msg("V souboru má být starý záznam a za ním jedna nová chyba. Běžný výstup skriptu v něm znamená, že jste použili '&>>' místo '2>>'; opakovaná chyba, že jste skript spustili víckrát. Původní stav vrátí 'shellgame reset'."),
             ],
             solution: r#"
                 ./buggy.sh 2>> errors.log

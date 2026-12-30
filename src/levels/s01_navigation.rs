@@ -151,7 +151,7 @@ pub const SECTION: Section = Section {
             ],
             answer: exact("delta")
                 .mistakes(&[
-                    ("data", "'data' odpovídá názvem, ale není to adresář: jeho řádek v 'ls -l' začíná '-'."),
+                    ("data", "'data' odpovídá názvem, ale není to adresář. Ověřte první znak jeho řádku v podrobném výpisu."),
                     ("dome", "'dome' je adresář, ale jeho název nekončí na 'a'."),
                     ("dog", "'dog' začíná na 'd', ale nekončí na 'a'. Hledáme vzor d...a."),
                     ("alpha", "'alpha' končí na 'a', ale nezačíná na 'd'. Hledáme vzor d...a."),
@@ -175,6 +175,9 @@ pub const SECTION: Section = Section {
                 1. Jděte do `alpha` (`cd alpha`)
                 2. Najděte soubor uvnitř (`ls`)
                 3. Odevzdejte název souboru **BEZ** přípony (vynechte poslední tečku a část za ní)
+
+                ### Odevzdání
+                `shellgame submit <název>`
             "#,
             hints: &[
                 "Použijte 'cd alpha' pro vstup do adresáře alpha.",
@@ -210,16 +213,20 @@ pub const SECTION: Section = Section {
 
                 ### Úkol
                 1. Jděte do nadřazeného adresáře (`cd ..`)
-                2. Odevzdejte název tohoto adresáře
+                2. Odevzdejte název adresáře, do kterého jste se vrátili
+
+                ### Odevzdání
+                `shellgame submit <název>`
             "#,
             hints: &[
                 "Dvě tečky '..' označují nadřazený (rodičovský) adresář.",
                 "Použijte příkaz 'cd ..' pro přesun o jednu úroveň výše.",
-                "Spusťte 'pwd' a odevzdejte jen název posledního adresáře (část za posledním '/').",
+                "Po přesunu spusťte 'pwd' a odevzdejte jen název posledního adresáře (část za posledním '/').",
             ],
             start: "alpha",
             setup: &[file("alpha/inside.txt", "first step\n")],
-            answer: exact("level-1"),
+            answer: exact("level-1")
+                .mistakes(&[("alpha", "V adresáři alpha jste začínali. Odevzdejte název toho, ve kterém stojíte teď.")]),
             check: &[at(""), cd_done("Použijte pro návrat přesně příkaz 'cd ..'.")],
             cd: &[cd::exact("..", "Použijte přesně příkaz 'cd ..'.")],
             solution: r#"
@@ -396,8 +403,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Absolutní cesty začínají na /. Použijte 'pwd' pro zobrazení vaší plné cesty.",
                 "K celé cestě vypsané příkazem 'pwd' na startu připojte '/absolute-target'.",
-                "Po přesunu ověřte polohu příkazem 'pwd' a spusťte jen 'shellgame submit'.",
-                "Za 'cd' napište celou sestavenou cestu od /. Pokud obsahuje mezery, uzavřete ji do uvozovek.",
+                "Za 'cd' napište celou sestavenou cestu od /. V cíli spusťte jen 'shellgame submit'.",
             ],
             setup: &[file("absolute-target/PLACEHOLDER.answer", "")],
             check: &[
@@ -441,7 +447,7 @@ pub const SECTION: Section = Section {
             ],
             check: &[
                 at_home(),
-                cd_done("Vypadá to, že jste se domů dostali, ale ShellGame nezaznamenal povinnou sekvenci 'cd' krok za krokem. Začněte znovu: 'cd /' a projděte každý segment cesty do $HOME po jednom."),
+                cd_done("Doma jste, ale ne souvislou cestou z kořene. Odbočka nebo návrat o úroveň výš cestu přeruší. Začněte znovu: 'cd /' a projděte každý segment cesty do $HOME po jednom."),
             ],
             cd: &[cd::custom(|mv| walk_rule(mv, [
                 "Skoky nejsou povoleny. Jděte krok za krokem.",
@@ -483,9 +489,9 @@ pub const SECTION: Section = Section {
                 4. V cíli spusťte pouze `shellgame submit`
             "#,
             hints: &[
-                "Znak '~' (vlnovka) je zkratka shellu pro domovský adresář ($HOME). Příkaz 'cd ~' vás přenese domů odkudkoliv.",
+                "Domovský adresář má v shellu zkratku o jediném znaku, který napíšete za 'cd' místo celé cesty.",
                 "Na české klávesnici napíšete '~' v Linuxu pomocí AltGr + A, ve Windows pomocí AltGr + '+' a potom mezerníku.",
-                "Po přesunu ověřte polohu příkazem 'pwd' a spusťte jen 'shellgame submit'.",
+                "Spusťte 'cd ~', ověřte polohu příkazem 'pwd' a spusťte jen 'shellgame submit'.",
             ],
             check: &[
                 at_home(),
