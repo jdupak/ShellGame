@@ -1,5 +1,8 @@
 # ShellGame
 
+> [!WARNING]
+> This project is **largely LLM-generated**. Proceed with caution. See [how it was built](#how-this-was-built).
+
 **Learn the terminal by using it.** ShellGame is a course for first-semester students, played in a real
 shell: about 80 short levels, from the first `ls` to pipes, permissions and `find`. The game gives you a task,
 you solve it with ordinary commands, and it checks the result.
@@ -120,8 +123,6 @@ place to start.
 
 Most of the current code was written by an AI coding agent (Claude Code), and the commits written with it say so. The
 maintainer directs the work, makes the design decisions and merges every change.
-<!-- TODO(maintainer), before merging: what you read or tested yourself; whether AI helped with the
-     earlier Python version; whether students have used it; whether anyone else has reviewed the isolation. -->
 
 Automated checks run on every change: the solution of every level is played through a real shell, and the isolation is
 tested on Linux. The isolation protects against mistakes, not attacks; see its
