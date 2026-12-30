@@ -154,6 +154,15 @@ pub fn retired(term: &Term, file: &str) -> Vec<Line> {
     alert(term, YELLOW, "", &[(BOLD_YELLOW, headline), (DIM, &detail)], &tips)
 }
 
+/// The saved game is gone, but the workspace remembers its last level.
+pub fn lost(term: &Term, last: Pos) -> Vec<Line> {
+    let headline = "Uložená hra zmizela, začínáte novou.";
+    let detail = format!("Naposledy jste byli v levelu {last}. Statistiky se obnovit nedají.");
+    let command = format!("shellgame resume {last}");
+    let tip = [("Pokračujte tam, kde jste skončili: ", command.as_str())];
+    alert(term, YELLOW, "", &[(BOLD_YELLOW, headline), (DIM, &detail)], &tip)
+}
+
 pub fn stale(term: &Term, saved: &str, resolved: Pos) -> Vec<Line> {
     let headline = format!("Level {saved} už v této verzi hry neexistuje.");
     let detail = format!("Pokračujeme nejbližším dostupným levelem: {resolved}");

@@ -19,14 +19,14 @@ fn bare(workspace: &Path) -> PathBuf {
 }
 
 /// Whether the game may use and delete this directory; a missing one passes.
-fn check(workspace: &Path) -> Result<(), String> {
+pub fn check(workspace: &Path) -> Result<(), String> {
     if !inside_tmp(workspace) {
         return Err(format!("Pracovní prostor musí být uvnitř /tmp: {}", workspace.display()));
     }
     match fs::symlink_metadata(workspace) {
         Ok(meta) if meta.is_symlink() || meta.uid() != rustix::process::getuid().as_raw() => {
             Err(format!(
-                "Pracovní prostor {} musí být adresář, který patří vám (ne odkaz).",
+                "Pracovní prostor {} musí být adresář, který patří vám (ne odkaz). Patří-li někomu jinému, zvolte si jiný název: SHELLGAME_WORKSPACE=/tmp/muj-shellgame shellgame",
                 workspace.display()
             ))
         }

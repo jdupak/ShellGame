@@ -436,10 +436,75 @@ fn a_cleared_workspace_is_rebuilt() {
     let r = g.ok(&[], &heading(pos));
     assert!(squash(&r.out).ends_with(&g.ws.display().to_string()), "{r:#?}");
     assert_eq!(tree(&g.ws), before);
-    // So is a level that lost its start directory while the workspace stayed.
+    // So is a level that lost its start directory while the workspace stayed, or cannot enter it.
     fs::remove_dir_all(pos.section_dir(&g.ws)).unwrap();
     assert!(g.ok(&[], &heading(pos)).moved_to(&start_dir(pos, &g.ws)));
     assert_eq!(tree(&g.ws), before);
+    chmod(&start_dir(pos, &g.ws), 0o000);
+    g.ok(&[], &heading(pos));
+    assert_eq!(tree(&g.ws), before);
+}
+
+/// The home may be shared by computers that each have a `/tmp` of their own, so the saved game can
+/// come back to a workspace it left levels ago. The work and the evidence in it do not count.
+#[test]
+fn a_workspace_with_the_files_of_another_level_is_prepared_again() {
+    let (g, fresh) = (World::new(), World::new());
+    let here = Pos::all().max_by_key(|pos| pos.level().setup.len()).unwrap();
+    let other = Pos::all().find(|pos| pos.section == here.section && *pos != here).unwrap();
+    fresh.resume(here);
+    let files = || tree(&fresh.ws).into_iter().filter(|path| path.is_file());
+    let twin = |path: &Path| g.ws.join(path.strip_prefix(&fresh.ws).unwrap());
+    g.resume(here);
+    for args in [&["hint"][..], &["submit"], &[]] {
+        files().for_each(|path| fs::remove_file(twin(&path)).unwrap());
+        g.resume(other);
+        fs::write(g.ws.join(".cd_done"), "").unwrap();
+        g.put_level(&here.to_string(), false);
+        g.run(args);
+        for path in files() {
+            assert_eq!(fs::read(twin(&path)).ok(), fs::read(&path).ok(), "{args:?}: {path:?}");
+        }
+        assert!(!g.ws.join(".cd_done").exists());
+        assert_eq!(g.state()["level"], here.to_string(), "{args:?} does not complete it");
+    }
+    // Once prepared, what the player does there stays.
+    let work = twin(&files().next_back().unwrap());
+    fs::write(&work, "mine").unwrap();
+    g.run(&["submit"]);
+    assert_eq!(fs::read_to_string(work).unwrap(), "mine");
+}
+
+/// `rm -rf ~` in the game shell spares the home but not the saved game, which the game has to write.
+#[test]
+fn a_lost_save_starts_a_new_game_and_says_where_the_old_one_was() {
+    let (g, pos) = (World::new(), with_files());
+    g.resume(pos);
+    fs::remove_file(g.state_file()).unwrap();
+    let back = format!("shellgame resume {pos}");
+    g.ok(&[], &heading(FIRST)).says(&back);
+    g.ok(&[], &heading(FIRST)).says_not(&back);
+}
+
+/// Somebody else may own the usual name in `/tmp`, or have taken it after the game was saved.
+#[test]
+fn a_saved_workspace_that_cannot_be_used_gives_way_to_the_given_one() {
+    let (g, pos) = (World::new(), with_files());
+    let state = json!({"version": 3, "workspace": "/usr/x", "level": pos.to_string(), "finished": false, "levels": {}});
+    g.put_state(&state);
+    assert!(g.ok(&[], &heading(pos)).moved_to(&start_dir(pos, &g.ws)));
+    assert_eq!(g.state()["workspace"], g.ws.to_str().unwrap());
+}
+
+/// The directives go to a file in `/tmp`. When it is full, the game must not say that it moved the player.
+#[test]
+fn a_full_disk_is_told_and_not_taken_for_a_move() {
+    let g = World::started();
+    let mut sh = g.command("sh");
+    let run = g.exec(sh.args(["-c", r#""$0" reset 2> /dev/full"#, BIN]), "");
+    if Path::new("/dev/full").exists() {
+        run.says("shellgame").says("/tmp").says_not("teleportováni");
+    }
 }
 
 #[test]

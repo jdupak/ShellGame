@@ -15,7 +15,9 @@
 //!
 //! Evidence the shell witnesses lives in marker files in the workspace root: [`PWD_USED`] (written
 //! by the shell wrapper), [`CD_DONE`] and custom `.cd_*` tracking files (`Ctx::marker`). Preparing
-//! any level removes all of them, so evidence always belongs to the level being played.
+//! any level removes all of them, so evidence always belongs to the level being played. The marker
+//! [`PREPARED`] says which level that was: the saved game may have moved on elsewhere (a home shared by
+//! several computers, each with a `/tmp` of its own).
 
 pub mod answer;
 pub mod cd;
@@ -40,6 +42,7 @@ use crate::levels::COURSE;
 
 pub const PWD_USED: &str = ".pwd_used";
 pub const CD_DONE: &str = ".cd_done";
+pub const PREPARED: &str = ".prepared";
 
 #[derive(Clone, Copy)]
 pub struct Section {
@@ -206,12 +209,20 @@ pub fn prepare(pos: Pos, workspace: &Path) -> io::Result<()> {
     // A workspace that does not exist yet has no markers.
     for entry in fs::read_dir(workspace).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if name == PWD_USED || name.starts_with(".cd_") {
+        if name == PWD_USED || name == PREPARED || name.starts_with(".cd_") {
             files::remove_tree(&entry.path())?;
         }
     }
     files::ensure_dir(&root)?;
-    setup::apply(&root, pos.level().setup)
+    setup::apply(&root, pos.level().setup)?;
+    files::write_file(workspace, PREPARED, pos.to_string().as_bytes(), None)
+}
+
+/// The level the files in the workspace belong to: the last one that was prepared without an error.
+pub fn prepared(workspace: &Path) -> Option<Pos> {
+    let marker = workspace.join(PREPARED);
+    fs::symlink_metadata(&marker).ok().filter(fs::Metadata::is_file)?;
+    fs::read_to_string(marker).ok()?.parse().ok()
 }
 
 /// Where the player is placed when the level starts.

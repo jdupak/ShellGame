@@ -15,6 +15,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use anstyle::Style;
+use rustix::fs::{Access, access};
 
 use crate::env::Env;
 use crate::files::{self, canonical};
@@ -63,7 +64,7 @@ pub type Flow<T = ()> = Result<T, Halt>;
 #[derive(Clone, Copy, PartialEq)]
 enum Repair {
     Nothing,
-    /// The workspace was gone.
+    /// The workspace was gone or held the files of another level.
     Workspace,
     /// The saved position no longer exists; the game is now at another level.
     Position,
@@ -197,8 +198,14 @@ impl<'a> Session<'a> {
     }
 
     /// Makes a loaded game playable: a position that no longer exists becomes the nearest following
-    /// level, a vanished workspace (a cleared `/tmp`) is rebuilt, each with a notice.
+    /// level, a vanished workspace (a cleared `/tmp`) is rebuilt and one with the files of another level
+    /// (the game went on on another computer) prepared again, each with a notice. A saved workspace that
+    /// is not the player's own any more gives way to the one this process was given.
     fn make_playable(&mut self, mut state: State) -> Flow<(State, Pos, Repair)> {
+        let taken = workspace::check(&state.workspace).is_err();
+        if taken {
+            state.workspace = self.env.workspace.clone();
+        }
         let missing = !fs::symlink_metadata(&state.workspace).is_ok_and(|meta| meta.is_dir());
         workspace::ensure(&state.workspace)?;
         let (pos, moved) =
@@ -206,21 +213,27 @@ impl<'a> Session<'a> {
         if moved {
             self.notices.extend(screens::stale(&self.term, &state.level, pos));
             state.level = pos.to_string();
+        }
+        if taken || moved {
             self.save(&state)?;
         }
-        if missing {
-            let what = "⚠ Pracovní prostor byl smazán (např. restart systému), hra ho obnovila";
+        let unprepared = game::prepared(&state.workspace) != Some(pos);
+        if missing || (unprepared && !moved) {
+            let what = match missing {
+                true => "⚠ Pracovní prostor byl smazán (např. restart systému), hra ho obnovila",
+                false => "⚠ V pracovním prostoru nebyly soubory tohoto levelu, hra je připravila",
+            };
             let text = format!("{what}: {}", state.workspace.display());
             self.notices.extend(screens::say(&self.term, YELLOW, &text));
         }
-        let repair = match (moved, missing) {
+        let repair = match (moved, unprepared) {
             (true, _) => Repair::Position,
             (false, true) => Repair::Workspace,
             (false, false) => return Ok((state, pos, Repair::Nothing)),
         };
         self.prepare_or_report(pos, &state.workspace);
-        // The player stood in the lost workspace: bring them back, whatever the command is.
-        if self.cwd.is_none()
+        // The player stood in what was replaced: bring them back, whatever the command is.
+        if (self.cwd.is_none() || self.recreated)
             && let Some(dir) = self.move_player(&state, pos)
         {
             self.notices.extend(screens::teleport(&self.term, &dir.to_string_lossy()));
@@ -355,7 +368,9 @@ impl<'a> Session<'a> {
             return Ok(());
         }
         let (state, pos, repair) = self.make_playable(state)?;
-        if repair == Repair::Nothing && !game::start_dir(pos, &state.workspace).is_dir() {
+        // The start directory is gone, or the player cannot enter it any more.
+        let start = game::start_dir(pos, &state.workspace);
+        if repair == Repair::Nothing && access(&start, Access::EXEC_OK).is_err() {
             self.prepare_or_report(pos, &state.workspace);
         }
         self.enter(state, pos)
@@ -364,6 +379,10 @@ impl<'a> Session<'a> {
     fn first_run(&mut self) -> Flow {
         let workspace = self.env.workspace.clone();
         workspace::ensure(&workspace)?;
+        // `remove` deletes both, so a workspace without a saved game means that the save was lost.
+        if let Some(last) = game::prepared(&workspace).filter(|pos| *pos != FIRST) {
+            self.notices.extend(screens::lost(&self.term, last));
+        }
         let state = State::new(workspace, FIRST);
         self.prepare_or_report(FIRST, &state.workspace);
         self.save(&state)?;
