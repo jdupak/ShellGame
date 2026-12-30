@@ -557,15 +557,16 @@ fn update_replaces_the_binary_with_the_downloaded_release() {
         echo 'shellgame 9.9.9 (test)'
     "#;
     write_script(&release.join("shellgame"), script);
-    let tar = Command::new("tar")
-        .arg("-czf")
-        .arg(&archive)
-        .arg("-C")
-        .arg(&release)
-        .arg("shellgame")
-        .status();
-    assert!(tar.unwrap().success());
+    let pack = || {
+        let mut tar = Command::new("tar");
+        tar.arg("-czf").arg(&archive).arg("-C").arg(&release).arg("shellgame");
+        assert!(tar.status().unwrap().success());
+    };
+    pack();
     fs::copy(BIN, &copy).unwrap();
+    // What an update that was interrupted left behind.
+    fs::create_dir(g.tools.join(".shellgame-update")).unwrap();
+    fs::write(g.tools.join(".shellgame-update/shellgame"), "half").unwrap();
     g.set("SHELLGAME_UPDATE_URL", format!("file://{}", archive.display()));
     let run = |g: &World, args: &[&str]| g.exec(g.command(&copy).args(args), "");
     let original = run(&g, &["--version"]).out;
@@ -576,12 +577,22 @@ fn update_replaces_the_binary_with_the_downloaded_release() {
     g.unset("SHELLGAME_SANDBOX");
     run(&g, &["update"]).code(0).says("9.9.9");
     assert_eq!(run(&g, &["--version"]).out, "shellgame 9.9.9 (test)\n");
-    // A failed download changes nothing; no scratch directory is left next to the binary.
-    g.set("SHELLGAME_UPDATE_URL", "file:///nonexistent.tar.gz");
+    // A failed download changes nothing, nor does a release that does not run here; no scratch
+    // directory is left next to the binary.
     let again = g.tools.join("again");
     fs::copy(BIN, &again).unwrap();
-    g.exec(g.command(&again).arg("update"), "").code(1);
-    assert_eq!(fs::read(&again).unwrap(), fs::read(BIN).unwrap());
+    let broken = r#"
+        #!/bin/sh
+        echo "shellgame 9.9.9 (test)"
+        exit 1
+    "#;
+    write_script(&release.join("shellgame"), broken);
+    pack();
+    for url in ["file:///nonexistent.tar.gz", &format!("file://{}", archive.display())] {
+        g.set("SHELLGAME_UPDATE_URL", url);
+        g.exec(g.command(&again).arg("update"), "").code(1);
+        assert_eq!(fs::read(&again).unwrap(), fs::read(BIN).unwrap());
+    }
     let names: Vec<_> = fs::read_dir(&g.tools).unwrap().map(|e| e.unwrap().file_name()).collect();
     assert!(names.iter().all(|name| !name.to_string_lossy().starts_with('.')), "{names:?}");
 }

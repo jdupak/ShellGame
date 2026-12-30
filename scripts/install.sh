@@ -51,14 +51,20 @@ main() {
 
   mkdir -p "$install_dir"
   install_dir="$(CDPATH='' cd -- "$install_dir" && pwd)"
+  # `mv` below would put the program into it. On macOS a clone named ShellGame is in the way too.
+  [ ! -d "$install_dir/shellgame" ] ||
+    fail "$install_dir/shellgame is a directory. Run this script in another directory."
 
   tmp_dir="$(mktemp -d)"
-  trap 'rm -rf "$tmp_dir"' EXIT
+  new="$install_dir/.shellgame.new"
+  trap 'rm -rf "$tmp_dir" "$new"' EXIT
   trap 'exit 1' HUP INT TERM
 
+  # Through a pipe: the `curl` from snap has a /tmp of its own, so it cannot write the file itself.
   echo "Downloading $url"
-  if ! curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 20 --retry 3 \
-    -o "$tmp_dir/$asset" "$url"; then
+  curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 20 --retry 3 "$url" |
+    cat > "$tmp_dir/$asset" || fail "The download cannot be saved in $tmp_dir."
+  if [ ! -s "$tmp_dir/$asset" ]; then
     echo "Download failed: $url" >&2
     if [ "$(uname -s)" = Darwin ]; then
       fail "Ready-made builds for macOS may not be published yet. You can build ShellGame from source:
@@ -71,13 +77,10 @@ https://github.com/$repo/blob/main/CONTRIBUTING.md"
     fail "The downloaded archive $asset is damaged. Run this script again."
   # Copied next to its place, tried there (/tmp may forbid running programs) and renamed over the
   # old copy, which is never half written, not even while it runs.
-  new="$install_dir/.shellgame.new"
   cp "$tmp_dir/shellgame" "$new"
   chmod 755 "$new"
-  if ! "$new" --version >/dev/null 2>&1; then
-    rm -f "$new"
+  "$new" --version >/dev/null 2>&1 ||
     fail "The downloaded program does not run on this machine ($asset)."
-  fi
   mv -f "$new" "$install_dir/shellgame"
 
   # Name the command that starts this copy: by name if it is the one on PATH, otherwise by path.

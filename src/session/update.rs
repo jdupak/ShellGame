@@ -1,6 +1,6 @@
-//! `shellgame update`: download the release archive for this platform (`curl`) to /tmp, unpack it
-//! (`tar`), check that the new binary runs and replace the running one. It is unpacked next to the
-//! running one, so the final `rename` stays on one filesystem and is atomic.
+//! `shellgame update`: download the release archive for this platform (`curl`), unpack it (`tar`), check
+//! that the new binary runs and replace the running one. All that happens next to the running one, so
+//! the final `rename` stays on one filesystem and is atomic.
 
 use std::fs;
 use std::io;
@@ -11,21 +11,23 @@ use std::process::{Command, Stdio};
 use crate::env::Env;
 
 const RELEASES: &str = "https://github.com/jdupak/ShellGame/releases/latest/download";
-pub const INSTALLER: &str =
-    "curl -fsSL https://raw.githubusercontent.com/jdupak/ShellGame/main/scripts/install.sh | bash";
+const INSTALLER: &str =
+    "https://raw.githubusercontent.com/jdupak/ShellGame/main/scripts/install.sh";
 
-/// Why the update failed, in Czech; `installer` says that running the installer again would help.
+/// Why the update failed, in Czech, and the command with which an administrator can do it.
 pub struct Failed {
     pub why: String,
-    pub installer: bool,
+    pub as_admin: Option<String>,
 }
 
 fn failed(why: impl Into<String>) -> Failed {
-    Failed { why: why.into(), installer: false }
+    Failed { why: why.into(), as_admin: None }
 }
 
-fn needs_installer(why: String) -> Failed {
-    Failed { why, installer: true }
+fn needs_admin(why: String, dir: &Path) -> Failed {
+    let dir = dir.display();
+    let command = format!("curl -fsSL {INSTALLER} | sudo SHELLGAME_INSTALL_DIR='{dir}' bash");
+    Failed { why, as_admin: Some(command) }
 }
 
 /// `shellgame-<linux|macos>-<x86_64|aarch64>.tar.gz`
@@ -37,7 +39,7 @@ fn asset() -> String {
 
 /// Runs a tool and returns its stdout; a failure says `what` went wrong, in the tool's own words
 /// where it has any. For a missing `curl` or `tar` the installer is no help: it needs them too.
-fn tool(program: &str, command: &mut Command, what: &str) -> Result<String, Failed> {
+fn tool(program: &str, command: &mut Command, what: &str) -> Result<Vec<u8>, Failed> {
     let output = command.stdin(Stdio::null()).output().map_err(|error| match error.kind() {
         io::ErrorKind::NotFound => {
             failed(format!("Pro aktualizaci je potřeba příkaz '{program}', ale nebyl nalezen."))
@@ -51,7 +53,7 @@ fn tool(program: &str, command: &mut Command, what: &str) -> Result<String, Fail
             .map_or_else(|| output.status.to_string(), str::to_owned);
         return Err(failed(format!("{what}: {detail}")));
     }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    Ok(output.stdout)
 }
 
 /// The new version line, or `None` when the downloaded binary is the one already running.
@@ -64,23 +66,21 @@ pub fn run(env: &Env, old: &str) -> Result<Option<String>, Failed> {
     let name = ".shellgame-update";
     let _ = fs::remove_dir_all(dir.join(name));
     let scratch = tempfile::Builder::new().prefix(name).rand_bytes(0).tempdir_in(dir).map_err(|error| {
-        needs_installer(format!("Do adresáře {} nelze zapisovat, ShellGame se proto nemůže sám aktualizovat ({error}).", dir.display()))
+        needs_admin(format!("Do adresáře {} nelze zapisovat, ShellGame se proto nemůže sám aktualizovat ({error}).", dir.display()), dir)
     })?;
-    // The AppArmor profile of `curl` (Ubuntu) lets it write to /tmp, but not to `~/bin` or /opt.
-    let download = tempfile::Builder::new()
-        .prefix("shellgame-update-")
-        .tempdir_in("/tmp")
-        .map_err(|error| failed(format!("Do adresáře /tmp nelze zapisovat: {error}")))?;
-    let archive = download.path().join(asset());
-    tool(
+    // `curl` does not write the file itself: the one from snap has a /tmp of its own, and Ubuntu's
+    // AppArmor profile keeps it out of `~/bin` and /opt.
+    let release = tool(
         "curl",
         // A dead connection must not hang the player's terminal.
         Command::new("curl")
-            .args(["-fsSL", "--connect-timeout", "20", "--max-time", "300", "--retry", "2", "-o"])
-            .arg(&archive)
+            .args(["-fsSL", "--connect-timeout", "20", "--max-time", "300", "--retry", "2"])
             .arg(&url),
         &format!("Stažení {url} se nepodařilo"),
     )?;
+    let archive = scratch.path().join(asset());
+    fs::write(&archive, release)
+        .map_err(|error| failed(format!("Stažený archiv nelze uložit: {error}")))?;
     tool(
         "tar",
         Command::new("tar")
@@ -99,7 +99,7 @@ pub fn run(env: &Env, old: &str) -> Result<Option<String>, Failed> {
         return Ok(None);
     }
     fs::rename(&fresh, exe).map_err(|error| {
-        needs_installer(format!("Nahrazení programu {} se nepodařilo: {error}", exe.display()))
+        needs_admin(format!("Nahrazení programu {} se nepodařilo: {error}", exe.display()), dir)
     })?;
     Ok(Some(new))
 }
@@ -107,7 +107,7 @@ pub fn run(env: &Env, old: &str) -> Result<Option<String>, Failed> {
 fn version_of(binary: &Path) -> Result<String, Failed> {
     let text =
         tool("shellgame", Command::new(binary).arg("--version"), "Stažený program nelze spustit")?;
-    match text.lines().next().map(str::trim) {
+    match String::from_utf8_lossy(&text).lines().next().map(str::trim) {
         Some(line) if !line.is_empty() => Ok(line.to_owned()),
         _ => Err(failed("Stažený program nelze spustit: `--version` nic nevypsalo")),
     }

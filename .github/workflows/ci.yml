@@ -266,13 +266,10 @@ jobs:
           mkdir stub installed
           cat > stub/curl <<'EOF_CURL'
           #!/bin/sh
-          while [ "$#" -gt 1 ]; do
-            if [ "$1" = -o ]; then out="$2"; fi
-            shift
-          done
-          case "$1" in
-            https://*/releases/latest/download/"$ASSET_NAME") cp "$GITHUB_WORKSPACE/$ASSET_NAME" "$out" ;;
-            *) echo "no such asset: $1" >&2; exit 22 ;;
+          for url do :; done # the last argument
+          case "$url" in
+            https://*/releases/latest/download/"$ASSET_NAME") cat "$GITHUB_WORKSPACE/$ASSET_NAME" ;;
+            *) echo "no such asset: $url" >&2; exit 22 ;;
           esac
           EOF_CURL
           chmod +x stub/curl

@@ -629,13 +629,12 @@ impl<'a> Session<'a> {
                 self.say(GREEN, &format!("✓ ShellGame byl aktualizován: {old} -> {new}"))
             }
             Ok(None) => self.say(GREEN, &format!("Již používáte nejnovější verzi: {old}")),
-            Err(update::Failed { why, installer }) => {
+            Err(update::Failed { why, as_admin }) => {
                 self.say(RED, &why);
-                if installer {
-                    let command =
-                        [words(DIM, "Aktualizaci můžete provést znovu instalačním skriptem:")];
-                    self.print(screens::note(&self.term, &command));
-                    self.print(vec![vec![span(format!("   {}", update::INSTALLER), DIM_VIOLET)]]);
+                if let Some(command) = as_admin {
+                    let note = [words(DIM, "Aktualizovat ho může správce počítače:")];
+                    self.print(screens::note(&self.term, &note));
+                    self.print(vec![vec![span(format!("   {command}"), DIM_VIOLET)]]);
                 }
                 return Err(Halt::Exit(FAILURE));
             }
