@@ -147,7 +147,7 @@ pub const SECTION: Section = Section {
                     Zaznam 1
                     Konec logu
                 "#)
-                    .msg("Za původními řádky má být právě jeden nový, přesně s textem ze zadání. Porovnejte ho s výpisem 'cat log.txt'. Původní stav vrátí 'shellgame reset'."),
+                    .msg("Za původními řádky má být právě jeden nový, přesně s textem ze zadání a zakončený novým řádkem, jak ho zapíše 'echo'. Porovnejte ho s výpisem 'cat log.txt'. Původní stav vrátí 'shellgame reset'."),
             ],
             solution: r#"
                 echo 'Konec logu' >> log.txt
@@ -431,7 +431,7 @@ pub const SECTION: Section = Section {
             start: "challenge",
             setup: &[clean("challenge"), file("challenge/sample1.txt", "sample\n"), file("challenge/sample2.txt", "sample\n")],
             answer: int(3)
-                .mistakes(&[("2", "Dvě položky tu byly před vytvořením message.txt a dva řádky má i samotný message.txt. Spočítejte znovu všechny položky adresáře.")])
+                .mistakes(&[("2", "Tolik položek tu bylo, než jste vytvořili message.txt, a tolik řádků má message.txt uvnitř. Spočítejte, kolik položek je v adresáři teď.")])
                 .error("Počet položek není správný. Vypište si adresář pomocí 'ls': není v něm soubor, který jste vytvořili navíc? Smažte ho, nebo začněte znovu po 'shellgame reset'. Přepínače jako '-l' nebo '-a' přidávají do výpisu další řádky."),
             check: &[
                 content_is("challenge/message.txt", r#"

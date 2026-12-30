@@ -46,7 +46,7 @@ pub const SECTION: Section = Section {
         $ mkdir a/b/c
         mkdir: cannot create directory 'a/b/c': No such file or directory
         ```
-        ❌ **Chyba**: nadřazené adresáře `a` ani `b` ještě neexistují.
+        ❌ **Chyba** (v českém systému česky): adresáře `a` ani `b` ještě neexistují.
 
         S přepínačem **`-p`** (parents) vytvoří `mkdir` celou cestu najednou:
 

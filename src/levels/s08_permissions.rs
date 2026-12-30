@@ -34,7 +34,7 @@ pub const SECTION: Section = Section {
 
         ### Běžné situace
         ```bash
-        # "Permission denied" při spuštění skriptu?
+        # "Permission denied" (v českém systému "Operace zamítnuta")?
         $ ./muj_skript.sh
         bash: ./muj_skript.sh: Permission denied
         $ chmod u+x muj_skript.sh   # Přidá spuštění pro vlastníka
@@ -140,7 +140,7 @@ pub const SECTION: Section = Section {
 
                 ### Běžný pracovní postup
                 1. Napíšete skript v textovém editoru: `nano muj_skript.sh` (ukončíte ho klávesami Ctrl+X)
-                2. Pokusíte se spustit: `./muj_skript.sh` → "Permission denied"
+                2. Pokusíte se spustit: `./muj_skript.sh` → "Permission denied" („Operace zamítnuta“)
                 3. Přidáte právo: `chmod u+x muj_skript.sh`
                 4. Nyní funguje: `./muj_skript.sh` ✓
 
@@ -350,7 +350,7 @@ pub const SECTION: Section = Section {
                 ### Vysvětlení
                 Co rozhodovalo o možnosti vytvořit `locked/source.txt` — oprávnění
                 zdrojového **souboru**, nebo cílového **adresáře**? Odpověď si řekněte sami;
-                hra ověří provedené kroky.
+                hra zkontroluje jen výsledek.
 
                 ### Odevzdání
                 Až bude kopie v `locked/`, spusťte `shellgame submit`.
@@ -404,7 +404,7 @@ pub const SECTION: Section = Section {
 
                 ### Vysvětlení
                 Které písmeno oprávnění umožňuje vstoupit do adresáře a procházet přes něj?
-                Odpověď si řekněte sami; hra ověří provedené kroky.
+                Odpověď si řekněte sami; hra zkontroluje jen výsledek.
 
                 ### Odevzdání
                 Až budete v adresáři `parent`, spusťte `shellgame submit`.
@@ -412,7 +412,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "U adresáře neznamená 'x' spuštění programu, ale možnost průchodu cestou.",
                 "Po 'chmod a-x ..' nadřazený adresář stále může mít 'r', ale cesta přes něj nefunguje.",
-                "Obnovte vlastníkovi průchod příkazem 'chmod u+x ..', přejděte o úroveň výš pomocí 'cd ..' a spusťte 'shellgame submit'.",
+                "Spusťte 'chmod a-x ..' a zkuste 'cd ..'. Pak vraťte vlastníkovi průchod příkazem 'chmod u+x ..', zopakujte 'cd ..' a spusťte 'shellgame submit'.",
             ],
             start: "directory-traverse/parent/child",
             setup: &[

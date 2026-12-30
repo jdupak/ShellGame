@@ -321,7 +321,7 @@ pub const SECTION: Section = Section {
                 ### Úkol
                 Zjistěte příkazem `type shellgame`, čím je pro váš herní shell samotné `shellgame`.
                 Výpis je dlouhý, protože za odpovědí následuje celý kód: potřebujete jen první řádek,
-                a z něj slovo po „is a“ (v češtině po „je“). Když odjede z okna, posuňte se k němu.
+                a z něj slovo po „is a“ (v českém systému po „je“). Když odjede z okna, posuňte se k němu.
 
                 ### Odevzdání
                 Odpověď odevzdejte přes nový alias:
@@ -331,12 +331,12 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Alias dává dlouhému příkazu kratší jméno. Nastavte ho a ověřte pomocí 'type hra'.",
-                "Spusťte 'type shellgame'. První řádek výpisu má tvar 'shellgame is a <slovo>' (česky 'shellgame je <slovo>').",
-                "Odevzdejte to slovo přes alias: 'hra submit <slovo>'. Vypisuje-li váš systém hlášky jiným jazykem než česky, slovensky nebo anglicky, odevzdejte slovo, které vypíše 'type -t shellgame'.",
+                "Spusťte 'type shellgame'. První řádek výpisu má tvar 'shellgame is a <slovo>' (v českém systému 'shellgame je <slovo>').",
+                r#"Spusťte "alias hra='shellgame'" a odevzdejte to slovo přes nový alias: 'hra submit <slovo>'. Vypisuje-li váš systém hlášky jiným jazykem než česky, slovensky nebo anglicky, odevzdejte slovo, které vypíše 'type -t shellgame'."#,
             ],
             answer: one_of(&["function", "funkce", "funkci", "funkcia", "funkciu", "a function"])
                 .nocase()
-                .error("Nesprávně. Odevzdejte slovo, které 'type shellgame' vypíše po 'is a' (česky po 'je').")
+                .error("Nesprávně. Odevzdejte slovo, které 'type shellgame' vypíše po 'is a' (v českém systému po 'je').")
                 .format("Odevzdejte slovo z výpisu 'type shellgame' přes alias: hra submit <slovo>"),
             solution: r#"
                 shopt -s expand_aliases

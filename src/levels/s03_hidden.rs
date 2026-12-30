@@ -129,7 +129,7 @@ pub const SECTION: Section = Section {
             setup: &[file(".secret_config", "mode=stealth\n")],
             answer: exact("mode=stealth"),
             solution: r#"shellgame submit "$(cat .secret_config)""#,
-            success: "Správně! Tečka na začátku názvu soubor jen skryje ve výpisu, práci s ním nijak neomezuje.",
+            success: "Správně! Tečka na začátku názvu jen skryje soubor ve výpisu, práci s ním nijak neomezuje.",
             ..LEVEL
         },
         Level {

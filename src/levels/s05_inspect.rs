@@ -195,26 +195,20 @@ pub const SECTION: Section = Section {
             title: "Hledání ve velkém souboru",
             text: r#"
                 ### Cíl
-                Naučte se prohlížet a prohledávat velké soubory pomocí interaktivního nástroje `less`.
+                Najděte údaj v dlouhém souboru pomocí prohlížeče `less`.
 
-                Příkaz `cat` vypíše celý soubor najednou, což je u dlouhých souborů nepraktické.
-                Interaktivní stránkovač `less` umožní souborem pohodlně listovat a hledat v něm.
-
-                ### 🚪 Jak z less odejít: klávesa `q` (Quit)
-                Nástroj `less` zabere celou obrazovku terminálu. Během jeho běhu nelze zadávat
-                běžné příkazy shellu.
-                **Pro ukončení prohlížeče a návrat do příkazové řádky stiskněte klávesu `q`.**
+                Příkaz `cat` vypíše celý soubor najednou, `less` ho ukazuje po stránkách a umí v něm hledat.
+                Zabere přitom celé okno a příkazy shellu do něj psát nejde:
+                **zpět do shellu se vrátíte klávesou `q`** (quit).
 
                 ### Ovládání less
                 ```
-                q                     → UKONČIT prohlížení (návrat do shellu)
-                /hledany_text         → Hledat text v souboru (potvrdit Enterem)
-                n                     → Další výskyt hledaného textu
-                Enter / šipka dolů    → Posun o jeden řádek dolů
-                Mezerník / Page Down  → Posun o celou stránku dolů
-                b / Page Up           → Posun o stránku nahoru
-                šipka nahoru          → Posun o řádek nahoru
-                g / G                 → Na začátek / na konec souboru
+                q               → UKONČIT prohlížení (návrat do shellu)
+                /hledany_text   → Hledat text (potvrdit Enterem)
+                n               → Další výskyt hledaného textu
+                šipky           → O řádek dolů / nahoru
+                Mezerník / b    → O stránku dolů / nahoru
+                g / G           → Na začátek / na konec souboru
                 ```
 
                 ### Úkol
@@ -381,7 +375,7 @@ pub const SECTION: Section = Section {
                     ("run.sh", "To je shellový skript ('shell script'), ne Python. Přečtěte popis z 'file *' celý."),
                     ("program", "To je zkompilovaný program (ELF), ne skript. Porovnejte popisy z 'file *'."),
                 ])
-                .error("To není skript v Pythonu. Rozhoduje přesný popis z 'file *', ne přípona názvu."),
+                .error("To není název skriptu v Pythonu. Rozhoduje přesný popis z 'file *', ne přípona; odevzdejte jen název souboru, bez dvojtečky a popisu za ním."),
             solution: r#"shellgame submit "$(file * | grep 'Python script' | cut -d: -f1)""#,
             success: "Správně! 'file' určí typ souboru podle obsahu; slovo 'executable' znamená jen to, že jde o skript, právo ke spuštění ukáže až 'ls -l'.",
             ..LEVEL
