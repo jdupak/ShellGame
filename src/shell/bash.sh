@@ -136,6 +136,8 @@ _shellgame_completions() {
     else
         case "${COMP_WORDS[1]}" in
             submit)
+                # A slash after a directory, quotes for odd names; bash 3.2 has no compopt.
+                compopt -o filenames 2>/dev/null || true
                 __shellgame_reply compgen -f -- "$cur"
                 return 0
                 ;;

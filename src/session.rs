@@ -24,7 +24,7 @@ use crate::sandbox::Isolation;
 use crate::shell::{Directives, ENV_WORKSPACE};
 use crate::state::{self, Progress, Saved, State};
 use crate::ui::{
-    DIM, DIM_VIOLET, GREEN, Line, RED, Term, YELLOW, markdown, prompt, screens, span, words,
+    DIM, DIM_VIOLET, GREEN, Line, PLAIN, RED, Term, YELLOW, markdown, prompt, screens, span, words,
 };
 use crate::{version_line, workspace};
 
@@ -577,6 +577,8 @@ impl<'a> Session<'a> {
         if let Ok(Saved::Game(state)) = state::load(&self.env.state_dir)
             && !state.finished
         {
+            let text = format!("Až hru znovu spustíte, budete pokračovat levelem {}.", state.level);
+            self.say(PLAIN, &text);
             self.print(screens::resume_hint(&self.term, &state.level));
             self.print(vec![Line::new()]);
         }
