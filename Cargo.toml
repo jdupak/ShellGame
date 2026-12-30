@@ -8,8 +8,8 @@ license = "GPL-3.0-only"
 authors = ["Jakub Dupak <dev@jakubdupak.com>"]
 publish = false
 
-# The end-to-end suite generates one named trial per level and shell (libtest-mimic), so it brings
-# its own harness.
+# The end-to-end suite generates one named trial per level (libtest-mimic), so it brings its own
+# harness.
 [[test]]
 name = "e2e"
 harness = false

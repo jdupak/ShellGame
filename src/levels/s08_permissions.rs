@@ -15,7 +15,7 @@
 //! **Relies on:** [inspect](super::s05_inspect) (`ls -l`), [copy_move](super::s06_copy_move)
 //! (`cp`).\
 //! **Leaves for later:** running scripts (shown in examples only; [streams](super::s10_streams)
-//! runs prepared ones); not in the course: ownership, special bits, `umask` (named once).
+//! runs prepared ones); not in the course: ownership, special bits, `umask`.
 
 use crate::game::*;
 
@@ -432,7 +432,7 @@ pub const SECTION: Section = Section {
                 cd ..
                 shellgame submit
             "#,
-            success: "Výborně! Dokončili jste sekci 8 a rozumíte právům souborů i adresářů.",
+            success: "Výborně! Je to 'x': bez něj 'ls ..' jména ještě vypsal (stačí mu 'r'), ale 'cd ..' neprošel. Tím končí sekce 8.",
             ..LEVEL
         },
     ],

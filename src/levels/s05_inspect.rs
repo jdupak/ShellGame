@@ -280,7 +280,7 @@ pub const SECTION: Section = Section {
                 binary("downloads/wallpaper.jpg", JPEG),
                 binary("downloads/avatar.jpg", JPEG),
                 binary("downloads/nature.jpg", JPEG),
-                file("downloads/secret.jpg", "This is actually a secret text file.\n"),
+                file("downloads/garden.jpg", "This is actually a secret text file.\n"),
                 binary("downloads/manual.pdf", b"%PDF-1.4\n%EOF\n"),
                 binary("downloads/archive.zip", b"PK\x03\x04\x14\x00\x00\x00\x08\x00"),
                 binary("downloads/backup.tar.gz", b"\x1f\x8b\x08\x00\x00\x00\x00\x00"),
@@ -316,7 +316,7 @@ pub const SECTION: Section = Section {
                 binary("downloads/report.doc", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"),
                 binary("downloads/app.bin", b"\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00"),
             ],
-            answer: suffix("secret.jpg").mistakes(&[("secret", "Odevzdejte celý název souboru i s příponou.")]),
+            answer: suffix("garden.jpg").mistakes(&[("garden", "Odevzdejte celý název souboru i s příponou.")]),
             solution: r#"shellgame submit "$(file *.jpg | grep 'ASCII text' | cut -d: -f1)""#,
             success: "Správně! Přípona je jen dohoda — 'file' čte skutečný obsah, a tak odhalí i zamaskovaný soubor.",
             ..LEVEL
@@ -362,15 +362,16 @@ pub const SECTION: Section = Section {
                     #!/bin/bash
                     echo hello
                 "#),
-                file("bin/calc.py", r#"
+                file("bin/tasks.py", "Buy milk and bread.\n"),
+                file("bin/calc", r#"
                     #!/usr/bin/env python3
                     print(1+1)
                 "#),
                 binary("bin/program", b"\x7fELF"),
             ],
-            answer: suffix("calc.py")
+            answer: suffix("calc")
                 .mistakes(&[
-                    ("calc", "Odevzdejte celý název souboru i s příponou."),
+                    ("tasks.py", "Přípona .py nic nezaručuje. Přečtěte si, co o tom souboru vypsal 'file *'."),
                     ("readme.txt", "To je prostý text, ne skript. Řiďte se přesným popisem z 'file *', ne příponou názvu."),
                     ("run.sh", "To je shellový skript ('shell script'), ne Python. Přečtěte popis z 'file *' celý."),
                     ("program", "To je zkompilovaný program (ELF), ne skript. Porovnejte popisy z 'file *'."),

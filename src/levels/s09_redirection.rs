@@ -129,6 +129,7 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Dvě šipky '>>' znamenají append (připojení na konec souboru bez přepsání obsahu).",
+                r#"Tvar je: echo "text" >> soubor"#,
                 r#"Spusťte 'echo "Konec logu" >> log.txt'."#,
             ],
             start: "redirection",
@@ -312,12 +313,12 @@ pub const SECTION: Section = Section {
                 }),
             ],
             answer: parts(",", &[
-                exact("Pelican").nocase().error("Slovo z prvního řádku není správné. Použijte 'head -n 1 long_file.txt'."),
-                exact("Walrus").nocase().error("Slovo z posledního řádku není správné. Použijte 'tail -n 1 long_file.txt'."),
+                exact("Pelican").nocase().error("Slovo z prvního řádku není správné. Použijte 'head -n 1 long_file.txt'. Je-li soubor prázdný, vrátí ho 'shellgame reset'."),
+                exact("Walrus").nocase().error("Slovo z posledního řádku není správné. Použijte 'tail -n 1 long_file.txt'. Je-li soubor prázdný, vrátí ho 'shellgame reset'."),
             ])
                 .format("Formát: slovo_z_prvního_řádku,slovo_z_posledního_řádku (např. AHOJ,SVET)"),
             solution: r#"shellgame submit "$(head -n 1 long_file.txt | cut -d' ' -f1),$(tail -n 1 long_file.txt | cut -d' ' -f1)""#,
-            success: "Správně! Příkazy head a tail jsou skvělé pro rychlý náhled do souborů.",
+            success: "Správně! 'head' vypsal začátek a 'tail' konec, takže jste nemuseli procházet všech 50 řádků.",
             ..LEVEL
         },
         Level {
@@ -356,7 +357,7 @@ pub const SECTION: Section = Section {
             ])
                 .format("Formát: řádky,slova (např. 10,50)"),
             solution: r#"shellgame submit "$(wc -l < article.txt),$(wc -w < article.txt)""#,
-            success: "Správně! Příkaz wc je nepostradatelný pro rychlou analýzu souborů.",
+            success: "Správně! 'wc -l' spočítal řádky a 'wc -w' slova. Bez přepínače vypíše obojí a k tomu počet bajtů.",
             ..LEVEL
         },
         Level {
@@ -446,7 +447,7 @@ pub const SECTION: Section = Section {
                 echo "Goodbye" >> message.txt
                 shellgame submit "$(ls | wc -l)"
             "#,
-            success: "Skvělé! Přesměrování i roury máte v malíku!",
+            success: "Skvělé! '>' soubor založilo, '>>' připojilo druhý řádek a roura poslala výpis do 'wc -l'.",
             ..LEVEL
         },
         Level {
@@ -470,7 +471,8 @@ pub const SECTION: Section = Section {
                 Zavolat mamince
                 ```
 
-                Po druhém řádku stiskněte Enter a potom na prázdném řádku Ctrl+D.
+                Po druhém řádku stiskněte Enter a potom na prázdném řádku Ctrl+D, jen jednou:
+                podruhé by ho dostal shell a skončil by také. Hru pak stačí spustit znovu.
 
                 ### Odevzdání
                 Po ukončení zápisu pomocí Ctrl+D spusťte:

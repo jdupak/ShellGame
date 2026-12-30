@@ -555,7 +555,7 @@ pub const SECTION: Section = Section {
                 cd ../../../..
                 shellgame submit
             "#,
-            success: "Výborně! Ovládáte základy navigace!",
+            success: "Výborně! Cesta '../../../..' vás jedním příkazem vrátila o čtyři úrovně výš. Základy navigace máte za sebou.",
             ..LEVEL
         },
     ],

@@ -5,8 +5,8 @@
 //!
 //! **Learning objectives.** After this section a student can:
 //! - copy a file (`cp source target`, the original stays) and a directory (`cp -r`);
-//! - rename (`mv old new`) and move into a directory (`mv file dir/`), knowing the form of the
-//!   target decides which happens; move a directory with `mv`, which needs no `-r`;
+//! - rename (`mv old new`) and move into a directory (`mv file dir/`), knowing that it is a move when
+//!   the target is an existing directory; move a directory with `mv`, which needs no `-r`;
 //! - move a set of files with one pattern (`mv *.log logs/`), previewed with `ls`;
 //! - choose copy or move per file in a small tidy-up task;
 //! - define an alias (`alias hra='shellgame'`), check it with `type hra`, and ask `type` what a name
@@ -135,8 +135,8 @@ pub const SECTION: Section = Section {
             setup: &[clean("copying/projekt_zaloha"), file("copying/projekt/main.py", "print('hello')\n")],
             check: &[
                 same("copying/projekt", "copying/projekt_zaloha")
-                    .msg("'projekt_zaloha' není přesná kopie adresáře 'projekt'. Když cíl už existuje, 'cp -r' vloží kopii dovnitř něj; podívejte se pomocí 'ls projekt_zaloha'. Začněte znovu po 'shellgame reset' a kopírujte jen jednou.")
-                    .missing("Adresář 'projekt_zaloha' zatím neexistuje. Zkopírujte do něj celý adresář 'projekt'."),
+                    .msg("'projekt_zaloha' není přesná kopie adresáře 'projekt'. Když cíl už existuje, 'cp -r' vloží kopii dovnitř něj; podívejte se pomocí 'ls projekt_zaloha'. Začněte znovu po 'shellgame reset' a kopírujte jen jednou, bez předchozího 'mkdir'.")
+                    .missing("Adresář 'projekt_zaloha' zatím neexistuje. Předem ho nezakládejte, vytvoří ho až 'cp -r'."),
             ],
             solution: r#"
                 cp -r projekt projekt_zaloha
@@ -201,7 +201,7 @@ pub const SECTION: Section = Section {
                 `shellgame submit`
             "#,
             hints: &[
-                "O tom, co 'mv' udělá, rozhoduje podoba cíle: soubor znamená přejmenování, existující adresář přesun.",
+                "O tom, co 'mv' udělá, rozhoduje, co na místě cíle leží: do existujícího adresáře soubor přesune, jinak ho přejmenuje.",
                 "Tvar je 'mv <soubor> <cílový_adresář>/': první argument je přesouvaný soubor, druhý cílový adresář zakončený lomítkem.",
                 "Spusťte 'mv report.pdf dokumenty/'. Lomítko na konci značí adresář.",
             ],
@@ -216,7 +216,7 @@ pub const SECTION: Section = Section {
                 mv report.pdf dokumenty/
                 shellgame submit
             "#,
-            success: "Správně! Podoba cíle rozhoduje, jestli mv přejmenovává, nebo přesouvá.",
+            success: "Správně! Adresář dokumenty existuje, takže mv soubor přesunul do něj. Jinak by ho přejmenoval.",
             ..LEVEL
         },
         Level {
@@ -292,8 +292,10 @@ pub const SECTION: Section = Section {
                 file("organize/other.txt", "keep me\n"),
             ],
             check: &[
-                moved("organize/app.log", "organize/logs/app.log"),
-                moved("organize/error.log", "organize/logs/error.log"),
+                moved("organize/app.log", "organize/logs/app.log")
+                    .missing("app.log není na původním místě ani v logs/. Když u 'mv' chybí cíl logs/, přepíše jeden soubor druhým. Začněte znovu po 'shellgame reset'."),
+                moved("organize/error.log", "organize/logs/error.log")
+                    .missing("error.log není na původním místě ani v logs/. Když u 'mv' chybí cíl logs/, přepíše jeden soubor druhým. Začněte znovu po 'shellgame reset'."),
                 is_file("organize/other.txt").msg("other.txt není log, a přesto zmizel. Vzor vybral víc souborů, než měl; ověřte ho pomocí 'ls' a začněte znovu po 'shellgame reset'."),
             ],
             solution: r#"
@@ -373,7 +375,7 @@ pub const SECTION: Section = Section {
             "#,
             hints: &[
                 "Rozhodněte u každého souboru, zda musí původní cesta zůstat zachovaná. Podle toho zvolte 'cp' nebo 'mv'.",
-                "Přejmenování i přesun používají 'mv'; rozdíl určuje podoba cíle. Kopie do adresáře zachová původní soubor.",
+                "Přejmenování i přesun používají 'mv'; přesun je to, když je cílem existující adresář. Kopie do adresáře zachová původní soubor.",
                 "Použijte 'cp original.txt backup/', 'mv temp_data.csv data.csv' a 'mv misplaced.log logs/'.",
             ],
             start: "final_test",

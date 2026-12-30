@@ -91,15 +91,17 @@ pub const SECTION: Section = Section {
                 clean("hub"),
                 dir("hub/.beta"),
                 dir("hub/.gamma"),
+                dir("hub/.delta"),
                 dir("hub/visible_dir"),
                 file("hub/.config", ""),
                 file("hub/visible_file.txt", ""),
             ],
-            answer: int(2)
+            answer: int(3)
                 .mistakes(&[
-                    ("3", "Nejspíš počítáte i skrytý soubor '.config' (jeho řádek nezačíná 'd'), nebo viditelný adresář 'visible_dir' (jeho název nezačíná tečkou)."),
-                    ("4", "Nejspíš počítáte i položky '.' a '..'. Jsou to speciální odkazy, ne hledané adresáře."),
-                    ("5", "Nejspíš počítáte '.' a '..' a k nim skrytý soubor '.config' (jeho řádek nezačíná 'd'), nebo viditelný adresář 'visible_dir' (jeho název nezačíná tečkou)."),
+                    ("2", "Dvě položky ukáže i obyčejné 'ls', ty ale skryté nejsou. Skryté přidá až přepínač '-a'."),
+                    ("4", "Nejspíš počítáte i skrytý soubor '.config' (jeho řádek nezačíná 'd'), nebo viditelný adresář 'visible_dir' (jeho název nezačíná tečkou)."),
+                    ("5", "Nejspíš počítáte i položky '.' a '..'. Jsou to speciální odkazy, ne hledané adresáře."),
+                    ("6", "Nejspíš počítáte '.' a '..' a k nim skrytý soubor '.config' (jeho řádek nezačíná 'd'), nebo viditelný adresář 'visible_dir' (jeho název nezačíná tečkou)."),
                 ]),
             solution: r#"shellgame submit "$(ls -la | grep -c '^d.* \.[^.]')""#,
             success: "Správně! Skryté položky zobrazí 'ls -a' a typ položky poznáte podle prvního znaku řádku 'ls -l'.",
@@ -231,6 +233,7 @@ pub const SECTION: Section = Section {
                 clean("final_test"),
                 dir("final_test/.hidden_dir1"),
                 dir("final_test/.hidden_dir2"),
+                dir("final_test/.hidden_dir3"),
                 dir("final_test/visible_dir"),
                 file("final_test/.secret_code", "hidden_master\n"),
                 file("final_test/.config", "Tohle není ono.\n"),
@@ -238,8 +241,8 @@ pub const SECTION: Section = Section {
                 file("final_test/readme.txt", "Hledejte skryté položky!\n"),
             ],
             answer: parts(",", &[
-                int(2)
-                    .mistakes(&[("4", "Možná počítáte i '.' a '..'. Ty vynechte; počítejte jen skryté adresáře.")])
+                int(3)
+                    .mistakes(&[("5", "Možná počítáte i '.' a '..'. Ty vynechte; počítejte jen skryté adresáře.")])
                     .error("Počet skrytých adresářů není správný. V 'ls -la' sledujte první znak řádku a název."),
                 exact("hidden_master")
                     .nocase()

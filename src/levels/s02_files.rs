@@ -301,7 +301,8 @@ pub const SECTION: Section = Section {
                 1. Spusťte `ls --help` nebo otevřete manuál `man ls`.
                 2. Podle popisů najděte krátký přepínač, který výpis **seřadí podle velikosti souborů**
                    (v angličtině hledejte slova *sort* a *size*), od největšího.
-                3. Vyzkoušejte ho spolu s `-l`. Pozor, u přepínačů záleží na velikosti písmen.
+                3. Vyzkoušejte ho spolu s `-l` na třech různě velkých souborech v aktuálním adresáři.
+                   Pozor, u přepínačů záleží na velikosti písmen.
                 4. Odevzdejte ho i s pomlčkou (přepínač pro dlouhý výpis byste odevzdali jako `-l`).
 
                 ### Odevzdání
@@ -312,11 +313,16 @@ pub const SECTION: Section = Section {
                 "V 'man ls' napište '/sort by' (v české verzi '/podle velikosti') a stiskněte Enter; klávesou 'n' přecházejte na další výskyty, dokud nenajdete řazení podle velikosti.",
                 "Hledaný popis začíná 'sort by file size' (na macOS 'Sort by size', v české verzi 'výstup seřadí podle velikosti'). Odevzdejte přepínač, u kterého stojí.",
             ],
+            start: "sizes",
+            setup: &[
+                binary("sizes/diary.txt", &[b'x'; 300]),
+                binary("sizes/notes.txt", &[b'x'; 4_000]),
+                binary("sizes/novel.txt", &[b'x'; 90_000]),
+            ],
             answer: one_of(&["-S", "--sort=size"])
                 .mistakes(&[
                     ("S", "Písmeno sedí. Chybí mu ale pomlčka, kterou každý přepínač začíná."),
                     ("-s", "Tento přepínač jen vypíše velikost v blocích, ale neřadí. Přečtěte si popisy ještě jednou."),
-                    ("-h", "Tento přepínač mění jen zápis velikostí (třeba 13K), pořadí ne. Hledejte popis řazení."),
                     ("-lS", "Odevzdejte jen přepínač, který řadí, bez '-l'."),
                     ("-Sl", "Odevzdejte jen přepínač, který řadí, bez '-l'."),
                     ("-l -S", "Odevzdejte jen přepínač, který řadí, bez '-l'."),

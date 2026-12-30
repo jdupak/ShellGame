@@ -37,7 +37,8 @@ pub const SECTION: Section = Section {
         2. Každá sekce začíná úvodním textem. Úvod jen čtete — pokračujte stisknutím Enter.
         3. Každá sekce obsahuje několik levelů, ve kterých postupně plníte úkoly.
         4. Hotový úkol se odevzdává příkazem `shellgame submit`. Pokud úkol chce odpověď, píše se za něj
-           (`shellgame submit <odpověď>`); jinak se příkaz spouští bez ní.
+           (`shellgame submit <odpověď>`); jinak se příkaz spouští bez ní. Špičaté závorky nepište,
+           v zadáních jen označují místo, kam něco doplníte.
         5. Když si nevíte rady, nápovědu zobrazí příkaz `shellgame hint`.
 
         ### Další příkazy

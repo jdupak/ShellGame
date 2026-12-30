@@ -310,7 +310,7 @@ pub const SECTION: Section = Section {
                     ERROR: Something went wrong
                     ERROR: Another problem
                 "#)
-                    .msg("errors.log neobsahuje přesně pouze chybový výstup skriptu. Buď do něj spadl i standardní výstup (oba proudy míří do jednoho souboru), nebo jste skript spustili víckrát a záznamy se nasčítaly.")
+                    .msg("errors.log neobsahuje přesně pouze chybový výstup skriptu. Začíná-li hláška v něm 'bash:', skript se vůbec nespustil: zadejte './mixed.sh'. Jinak do něj spadl i standardní výstup (oba proudy míří do jednoho souboru), nebo jste skript spustili víckrát a záznamy se nasčítaly.")
                     .missing("Soubor errors.log zatím neexistuje."),
                 content_is("challenge/output.log", r#"
                     Line 1 - normal output
@@ -324,7 +324,7 @@ pub const SECTION: Section = Section {
                 ./mixed.sh > output.log 2> errors.log
                 shellgame submit "$(wc -l < errors.log),$(wc -l < output.log)"
             "#,
-            success: "Perfektní! Dokončili jste sekci 10. Stdout a stderr jsou pro vás jako otevřená kniha!",
+            success: "Perfektní! '>' a '2>' poslaly každý proud do jiného souboru jediným spuštěním. Tím končí sekce 10.",
             ..LEVEL
         },
     ],

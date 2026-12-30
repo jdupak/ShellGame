@@ -66,39 +66,43 @@ pub const SECTION: Section = Section {
     "#,
     levels: &[
         Level {
-            title: "Vytvoření souboru",
+            title: "Více souborů najednou",
             text: r#"
                 ### Cíl
-                Vytvořte nový prázdný soubor.
+                Vytvořte jedním příkazem dva prázdné soubory.
 
                 ### Příkazy
-                - `touch <název_souboru>` (vytvoří prázdný soubor nebo aktualizuje časové značky)
+                - `touch <soubor1> <soubor2>` (vytvoří každý uvedený soubor, který ještě neexistuje)
 
                 ### Úkol
-                Vytvořte prázdný soubor s názvem `novy_soubor.txt` v aktuálním adresáři.
+                Vytvořte v aktuálním adresáři prázdné soubory `prvni.txt` a `druhy.txt`.
 
                 ### Odevzdání
-                Až bude soubor existovat a bude zcela prázdný, spusťte:
+                Až budou oba soubory existovat a budou zcela prázdné, spusťte:
                 `shellgame submit`
             "#,
             hints: &[
-                "Příkaz 'touch' vytvoří prázdný soubor. Jaký název má mít?",
-                "Syntaxe je jednoduchá: touch název_souboru",
-                "Použijte 'touch novy_soubor.txt', ověřte výsledek pomocí 'ls -l' a spusťte 'shellgame submit'.",
+                "Příkaz 'touch' už znáte. Názvů mu můžete předat víc, oddělují se mezerou.",
+                "Tvar je: touch název1 název2",
+                "Použijte 'touch prvni.txt druhy.txt', ověřte výsledek pomocí 'ls -l' a spusťte 'shellgame submit'.",
             ],
             start: "creation",
-            setup: &[clean("creation/novy_soubor.txt"), dir("creation")],
+            setup: &[clean("creation/prvni.txt"), clean("creation/druhy.txt"), dir("creation")],
             check: &[
-                is_file("creation/novy_soubor.txt")
-                    .msg("Soubor novy_soubor.txt zatím neexistuje. Vytvořte ho v adresáři, kde level začíná, a ověřte pomocí 'ls'."),
-                content_is("creation/novy_soubor.txt", "")
-                    .msg("Soubor novy_soubor.txt existuje, ale není prázdný a 'touch' obsah nesmaže. Začněte znovu příkazem 'shellgame reset'."),
+                is_file("creation/prvni.txt")
+                    .msg("Soubor prvni.txt zatím neexistuje. Vytvořte ho v adresáři, kde level začíná, a ověřte pomocí 'ls'."),
+                is_file("creation/druhy.txt")
+                    .msg("Soubor druhy.txt zatím neexistuje. Vytvořte ho v adresáři, kde level začíná, a ověřte pomocí 'ls'."),
+                content_is("creation/prvni.txt", "")
+                    .msg("Soubor prvni.txt existuje, ale není prázdný a 'touch' obsah nesmaže. Začněte znovu příkazem 'shellgame reset'."),
+                content_is("creation/druhy.txt", "")
+                    .msg("Soubor druhy.txt existuje, ale není prázdný a 'touch' obsah nesmaže. Začněte znovu příkazem 'shellgame reset'."),
             ],
             solution: r#"
-                touch novy_soubor.txt
+                touch prvni.txt druhy.txt
                 shellgame submit
             "#,
-            success: "Správně! Soubor může vzniknout úplně prázdný a obsah do něj doplníte až později.",
+            success: "Správně! Jeden 'touch' založil oba soubory. Víc názvů najednou přijme většina příkazů, které pracují se soubory.",
             ..LEVEL
         },
         Level {
