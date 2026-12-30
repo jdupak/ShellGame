@@ -13,7 +13,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde_json::json;
-use shellgame::game::{Pos, messages, remove_tree, start_dir};
+use shellgame::files::remove_tree;
+use shellgame::game::{Pos, messages, start_dir};
 use shellgame::levels::COURSE;
 use shellgame::state::State;
 use shellgame::ui::{Line, Term, plain, screens};

@@ -6,8 +6,8 @@ use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
-use crate::files::{canonical, inside_tmp};
-use crate::game::{self, messages};
+use crate::files::{self, canonical, inside_tmp};
+use crate::game::messages;
 
 fn failed(error: io::Error) -> String {
     messages::fill(messages::FILESYSTEM_ERROR, error)
@@ -46,7 +46,7 @@ fn unlink(workspace: &Path) -> Result<(), String> {
 pub fn ensure(workspace: &Path) -> Result<(), String> {
     unlink(workspace)?;
     check(workspace)?;
-    game::ensure_dir(workspace).map_err(failed)?;
+    files::ensure_dir(workspace).map_err(failed)?;
     check(workspace)
 }
 
@@ -54,5 +54,5 @@ pub fn ensure(workspace: &Path) -> Result<(), String> {
 pub fn remove(workspace: &Path) -> Result<(), String> {
     unlink(workspace)?;
     check(workspace).map_err(|why| format!("Odmítám odstranit pracovní prostor. {why}"))?;
-    game::remove_tree(workspace).map_err(failed)
+    files::remove_tree(workspace).map_err(failed)
 }

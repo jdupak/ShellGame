@@ -202,10 +202,10 @@ pub fn prepare(pos: Pos, workspace: &Path) -> io::Result<()> {
     for entry in fs::read_dir(workspace).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         if name == PWD_USED || name.starts_with(".cd_") {
-            remove_tree(&entry.path())?;
+            files::remove_tree(&entry.path())?;
         }
     }
-    setup::ensure_dir(&root)?;
+    files::ensure_dir(&root)?;
     setup::apply(&root, pos.level().setup)
 }
 
@@ -260,7 +260,7 @@ pub(crate) mod testing {
 
     impl Drop for World {
         fn drop(&mut self) {
-            let _ = remove_tree(&self.ws);
+            let _ = files::remove_tree(&self.ws);
         }
     }
 

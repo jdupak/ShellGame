@@ -14,8 +14,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
-use shellgame::files::inside_tmp;
-use shellgame::game::remove_tree;
+use shellgame::files::{inside_tmp, remove_tree};
 use shellgame::sandbox;
 use shellgame::shell;
 use tempfile::TempDir;

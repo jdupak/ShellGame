@@ -9,13 +9,12 @@
 //! created or repaired ends with an explicit mode: 0o755 for directories, 0o644 for files.
 
 use std::cmp::Reverse;
-use std::fs::{self, OpenOptions, Permissions};
-use std::io::{self, Write};
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::io;
 use std::path::Path;
 
 use super::file_text;
-use crate::files::{absent, join, split};
+pub use crate::files::mkdir;
+use crate::files::{chmod, clean_path, join, split, write_file};
 
 #[derive(Clone, Copy)]
 enum Body {
@@ -110,131 +109,10 @@ pub(super) fn apply(root: &Path, items: &[Setup]) -> io::Result<()> {
     modes.into_iter().try_for_each(|(path, mode)| chmod(&join(root, path), mode))
 }
 
-/// A directory the game owns (the workspace, a section root): created when missing, made usable when
-/// its owner permissions were taken away, and replaced when the player put a file or a symlink in its
-/// place (the link is removed, never followed).
-pub fn ensure_dir(dir: &Path) -> io::Result<()> {
-    match fs::symlink_metadata(dir) {
-        Ok(meta) if meta.is_dir() => {
-            if meta.mode() & 0o700 == 0o700 {
-                Ok(())
-            } else {
-                chmod(dir, 0o755)
-            }
-        }
-        Ok(_) => {
-            remove_tree(dir)?;
-            make_dir(dir)
-        }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            with_context(fs::create_dir_all(dir), "vytvořit", dir)?;
-            chmod(dir, 0o755)
-        }
-        Err(error) => with_context(Err(error), "prozkoumat", dir),
-    }
-}
-
-/// Removes a file, symlink or directory tree (never following a symlink), whatever permissions the
-/// player took away. A missing path is fine.
-pub fn remove_tree(path: &Path) -> io::Result<()> {
-    let meta = match fs::symlink_metadata(path) {
-        Ok(meta) => meta,
-        Err(error) if absent(&error) => return Ok(()),
-        Err(error) => return with_context(Err(error), "prozkoumat", path),
-    };
-    if meta.is_dir() {
-        let _ = fs::set_permissions(path, Permissions::from_mode(0o700));
-        for entry in with_context(fs::read_dir(path), "vypsat", path)? {
-            remove_tree(&with_context(entry, "vypsat", path)?.path())?;
-        }
-        return with_context(fs::remove_dir(path), "smazat adresář", path);
-    }
-    with_context(fs::remove_file(path), "smazat", path)
-}
-
-fn with_context<T>(result: io::Result<T>, action: &str, path: &Path) -> io::Result<T> {
-    let describe = |error: io::Error| {
-        io::Error::new(error.kind(), format!("nelze {action} {}: {error}", path.display()))
-    };
-    result.map_err(describe)
-}
-
-fn chmod(path: &Path, mode: u32) -> io::Result<()> {
-    with_context(fs::set_permissions(path, Permissions::from_mode(mode)), "změnit oprávnění", path)
-}
-
-/// Removes what is at `rel`; a symlink along the way is removed instead of what lies beyond it,
-/// and directories along the way are made usable, so a parent the player locked cannot block it.
-fn clean_path(root: &Path, rel: &str) -> io::Result<()> {
-    let parts = split(rel)?;
-    let mut path = root.to_path_buf();
-    for (index, part) in parts.iter().enumerate() {
-        path.push(part);
-        let meta = match fs::symlink_metadata(&path) {
-            Ok(meta) => meta,
-            Err(error) if absent(&error) => return Ok(()),
-            Err(error) => return with_context(Err(error), "prozkoumat", &path),
-        };
-        if meta.is_symlink() || index + 1 == parts.len() {
-            return remove_tree(&path);
-        }
-        if !meta.is_dir() {
-            return Ok(());
-        }
-        if meta.mode() & 0o700 != 0o700 {
-            let _ = fs::set_permissions(&path, Permissions::from_mode(0o755));
-        }
-    }
-    Ok(())
-}
-
-/// Makes `rel` a real directory, component by component: a symlink or file in the way is replaced,
-/// an existing directory is reset to 0o755. Also for `build` functions.
-pub fn mkdir(root: &Path, rel: &str) -> io::Result<()> {
-    let mut path = root.to_path_buf();
-    for part in split(rel)? {
-        path.push(part);
-        match fs::symlink_metadata(&path) {
-            Ok(meta) if meta.is_dir() => {
-                let _ = fs::set_permissions(&path, Permissions::from_mode(0o755));
-            }
-            Ok(_) => {
-                remove_tree(&path)?;
-                make_dir(&path)?;
-            }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => make_dir(&path)?,
-            Err(error) => return with_context(Err(error), "prozkoumat", &path),
-        }
-    }
-    Ok(())
-}
-
-fn make_dir(path: &Path) -> io::Result<()> {
-    with_context(fs::create_dir(path), "vytvořit adresář", path)?;
-    chmod(path, 0o755)
-}
-
-fn write_file(root: &Path, rel: &str, bytes: &[u8], mode: Option<u32>) -> io::Result<()> {
-    let parts = split(rel)?;
-    let Some((_, parents)) = parts.split_last() else {
-        return with_context(Err(io::ErrorKind::InvalidInput.into()), "zapsat jako soubor", root);
-    };
-    mkdir(root, &parents.join("/"))?;
-    let path = join(root, rel);
-    remove_tree(&path)?;
-    let open = OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path);
-    let mut file = with_context(open, "vytvořit soubor", &path)?;
-    with_context(file.write_all(bytes), "zapsat", &path)?;
-    with_context(
-        file.set_permissions(Permissions::from_mode(mode.unwrap_or(0o644))),
-        "změnit oprávnění",
-        &path,
-    )
-}
-
 #[cfg(test)]
 mod tests {
-    use std::os::unix::fs::symlink;
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 
     use super::*;
 
@@ -348,8 +226,8 @@ mod tests {
     }
 
     #[test]
-    fn declarations_stay_inside_and_the_game_directories_are_repaired() {
-        let (tmp, outside) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    fn declarations_stay_inside_the_root() {
+        let tmp = tempfile::tempdir().unwrap();
         for bad in ["/etc/x", "../x", "a/../../x"] {
             assert!(
                 [dir(bad), file(bad, "x"), clean(bad)].iter().all(|item| apply(
@@ -360,24 +238,5 @@ mod tests {
             );
         }
         assert!(apply(tmp.path(), &[file("", "x")]).is_err(), "the root is not a file");
-        let root = tmp.path().join("level-1");
-        ensure_dir(&root).unwrap();
-        for mode_left in [0o000, 0o600] {
-            chmod_all(tmp.path(), mode_left, &["level-1"]);
-            ensure_dir(&root).unwrap();
-            assert_eq!(mode(&root), 0o755);
-        }
-        fs::remove_dir(&root).unwrap();
-        fs::write(&root, "a file").unwrap();
-        ensure_dir(&root).unwrap();
-        assert!(root.is_dir());
-        // A link in its place is removed and its target left alone.
-        fs::remove_dir(&root).unwrap();
-        fs::write(outside.path().join("keep"), "mine").unwrap();
-        symlink(outside.path(), &root).unwrap();
-        ensure_dir(&root).unwrap();
-        assert!(!root.is_symlink() && root.is_dir());
-        assert_eq!(read(&outside.path().join("keep")), "mine");
-        assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 1);
     }
 }

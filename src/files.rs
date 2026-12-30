@@ -1,8 +1,11 @@
-//! Paths the game may touch, and the atomic write. Declared paths are relative to the section root
-//! and cannot leave it; paths the player is at or is going to are compared after resolving symlinks.
+//! Paths the game may touch, and every way it creates and deletes files. Declared paths are relative to
+//! the section root and cannot leave it; paths the player is at or is going to are compared after
+//! resolving symlinks. Nothing here writes or deletes through a symlink, and lost permissions are
+//! restored on the way.
 
-use std::fs;
+use std::fs::{self, OpenOptions, Permissions};
 use std::io::{self, Write};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 
 /// Nothing there (a missing path or parent), as opposed to a real error.
@@ -89,6 +92,130 @@ pub fn inside_tmp(path: &Path) -> bool {
     real != tmp && real.starts_with(&tmp)
 }
 
+/// A directory the game owns (the workspace, a section root): created when missing, made usable when
+/// its owner permissions were taken away, and replaced when the player put a file or a symlink in its
+/// place (the link is removed, never followed).
+pub fn ensure_dir(dir: &Path) -> io::Result<()> {
+    match fs::symlink_metadata(dir) {
+        Ok(meta) if meta.is_dir() => {
+            if meta.mode() & 0o700 == 0o700 {
+                Ok(())
+            } else {
+                chmod(dir, 0o755)
+            }
+        }
+        Ok(_) => {
+            remove_tree(dir)?;
+            make_dir(dir)
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            with_context(fs::create_dir_all(dir), "vytvořit", dir)?;
+            chmod(dir, 0o755)
+        }
+        Err(error) => with_context(Err(error), "prozkoumat", dir),
+    }
+}
+
+/// Removes a file, symlink or directory tree (never following a symlink), whatever permissions the
+/// player took away. A missing path is fine.
+pub fn remove_tree(path: &Path) -> io::Result<()> {
+    let meta = match fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(error) if absent(&error) => return Ok(()),
+        Err(error) => return with_context(Err(error), "prozkoumat", path),
+    };
+    if meta.is_dir() {
+        let _ = fs::set_permissions(path, Permissions::from_mode(0o700));
+        for entry in with_context(fs::read_dir(path), "vypsat", path)? {
+            remove_tree(&with_context(entry, "vypsat", path)?.path())?;
+        }
+        return with_context(fs::remove_dir(path), "smazat adresář", path);
+    }
+    with_context(fs::remove_file(path), "smazat", path)
+}
+
+fn with_context<T>(result: io::Result<T>, action: &str, path: &Path) -> io::Result<T> {
+    let describe = |error: io::Error| {
+        io::Error::new(error.kind(), format!("nelze {action} {}: {error}", path.display()))
+    };
+    result.map_err(describe)
+}
+
+pub fn chmod(path: &Path, mode: u32) -> io::Result<()> {
+    with_context(fs::set_permissions(path, Permissions::from_mode(mode)), "změnit oprávnění", path)
+}
+
+/// Removes what is at `rel`; a symlink along the way is removed instead of what lies beyond it,
+/// and directories along the way are made usable, so a parent the player locked cannot block it.
+pub fn clean_path(root: &Path, rel: &str) -> io::Result<()> {
+    let parts = split(rel)?;
+    let mut path = root.to_path_buf();
+    for (index, part) in parts.iter().enumerate() {
+        path.push(part);
+        let meta = match fs::symlink_metadata(&path) {
+            Ok(meta) => meta,
+            Err(error) if absent(&error) => return Ok(()),
+            Err(error) => return with_context(Err(error), "prozkoumat", &path),
+        };
+        if meta.is_symlink() || index + 1 == parts.len() {
+            return remove_tree(&path);
+        }
+        if !meta.is_dir() {
+            return Ok(());
+        }
+        if meta.mode() & 0o700 != 0o700 {
+            let _ = fs::set_permissions(&path, Permissions::from_mode(0o755));
+        }
+    }
+    Ok(())
+}
+
+/// Makes `rel` a real directory, component by component: a symlink or file in the way is replaced,
+/// an existing directory is reset to 0o755. Also for `build` functions.
+pub fn mkdir(root: &Path, rel: &str) -> io::Result<()> {
+    let mut path = root.to_path_buf();
+    for part in split(rel)? {
+        path.push(part);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_dir() => {
+                let _ = fs::set_permissions(&path, Permissions::from_mode(0o755));
+            }
+            Ok(_) => {
+                remove_tree(&path)?;
+                make_dir(&path)?;
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => make_dir(&path)?,
+            Err(error) => return with_context(Err(error), "prozkoumat", &path),
+        }
+    }
+    Ok(())
+}
+
+fn make_dir(path: &Path) -> io::Result<()> {
+    with_context(fs::create_dir(path), "vytvořit adresář", path)?;
+    chmod(path, 0o755)
+}
+
+/// Creates the file `rel` anew (0o644 unless `mode` says otherwise) and its parents, replacing whatever
+/// is there.
+pub fn write_file(root: &Path, rel: &str, bytes: &[u8], mode: Option<u32>) -> io::Result<()> {
+    let parts = split(rel)?;
+    let Some((_, parents)) = parts.split_last() else {
+        return with_context(Err(io::ErrorKind::InvalidInput.into()), "zapsat jako soubor", root);
+    };
+    mkdir(root, &parents.join("/"))?;
+    let path = join(root, rel);
+    remove_tree(&path)?;
+    let open = OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path);
+    let mut file = with_context(open, "vytvořit soubor", &path)?;
+    with_context(file.write_all(bytes), "zapsat", &path)?;
+    with_context(
+        file.set_permissions(Permissions::from_mode(mode.unwrap_or(0o644))),
+        "změnit oprávnění",
+        &path,
+    )
+}
+
 /// Writes `<dir>/<name>` (mode 0600), creating `dir`, and returns its path. Atomic: a temporary file
 /// in the same directory (Landlock ABI 1 forbids cross-directory renames), synced, then renamed over
 /// the old one, so a reader never sees a partial file.
@@ -141,5 +268,29 @@ mod tests {
         assert!(!same_dir(&real, tmp.path()));
         assert_eq!(normalize(Path::new("/a/b/../c/./d")), Path::new("/a/c/d"));
         assert_eq!(normalize(Path::new("a/../../b")), Path::new("../b"));
+    }
+
+    #[test]
+    fn a_directory_of_the_game_is_repaired() {
+        let (tmp, outside) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let root = tmp.path().join("level-1");
+        ensure_dir(&root).unwrap();
+        for mode_left in [0o000, 0o600] {
+            chmod(&root, mode_left).unwrap();
+            ensure_dir(&root).unwrap();
+            assert_eq!(fs::metadata(&root).unwrap().mode() & 0o7777, 0o755);
+        }
+        fs::remove_dir(&root).unwrap();
+        fs::write(&root, "a file").unwrap();
+        ensure_dir(&root).unwrap();
+        assert!(root.is_dir());
+        // A link in its place is removed and its target left alone.
+        fs::remove_dir(&root).unwrap();
+        fs::write(outside.path().join("keep"), "mine").unwrap();
+        symlink(outside.path(), &root).unwrap();
+        ensure_dir(&root).unwrap();
+        assert!(!root.is_symlink() && root.is_dir());
+        assert_eq!(fs::read_to_string(outside.path().join("keep")).unwrap(), "mine");
+        assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 1);
     }
 }
