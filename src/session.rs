@@ -294,11 +294,11 @@ impl<'a> Session<'a> {
     }
 
     /// Pages of a section's intro, Enter between them; false when Ctrl-C stopped the paging.
-    fn show_intro(&self, section: usize) -> bool {
+    fn show_intro(&mut self, section: usize) -> bool {
         let text = dedent(COURSE[section].intro);
         let pages = markdown::pages(&text);
         pages.iter().enumerate().all(|(index, page)| {
-            if index > 0 && !prompt::pause(&self.term) {
+            if index > 0 && !prompt::pause(&mut self.term) {
                 return false;
             }
             self.clear();
@@ -317,9 +317,9 @@ impl<'a> Session<'a> {
     /// Shows a level the player has arrived at, after its section's intro with `intro`, and starts the
     /// level's clock. The game is read again for that: while the intro waited for Enter, the player
     /// may have played on in another terminal.
-    fn show_arrival(&self, pos: Pos, notice: Option<PathBuf>, intro: bool) -> Flow {
+    fn show_arrival(&mut self, pos: Pos, notice: Option<PathBuf>, intro: bool) -> Flow {
         if intro && self.show_intro(pos.section) {
-            prompt::pause(&self.term);
+            prompt::pause(&mut self.term);
         }
         if let Saved::Game(mut state) = state::load(&self.env.state_dir)?
             && state.pos() == Some(pos)
@@ -347,6 +347,7 @@ impl<'a> Session<'a> {
         };
         if state.finished {
             self.print(screens::complete(&self.term, &state));
+            self.print(screens::banner(&self.term, self.env.sandbox));
             return Ok(());
         }
         let (state, pos, repair) = self.make_playable(state)?;
@@ -435,7 +436,7 @@ impl<'a> Session<'a> {
         let ready = self.prepare_or_report(next, &state.workspace);
         let notice = if ready { self.move_player(&state, next) } else { None };
         self.show_success(pos, &done);
-        prompt::pause(&self.term);
+        prompt::pause(&mut self.term);
         if ready {
             self.show_arrival(next, notice, next.section != pos.section)?;
         }
@@ -462,6 +463,7 @@ impl<'a> Session<'a> {
         target.parse().map_err(|error| {
             self.say(RED, &format!("Chyba: {error}"));
             self.print(screens::cmd_note(&self.term, "Seznam levelů: ", "shellgame levels"));
+            self.print(vec![Line::new()]);
             Halt::Exit(FAILURE)
         })
     }
@@ -481,6 +483,7 @@ impl<'a> Session<'a> {
             self.show_level(pos);
         } else {
             self.show_intro(pos.section);
+            self.print(vec![Line::new()]);
         }
         Ok(())
     }
@@ -566,6 +569,7 @@ impl<'a> Session<'a> {
             && !state.finished
         {
             self.print(screens::resume_hint(&self.term, &state.level));
+            self.print(vec![Line::new()]);
         }
         self.shell.exit();
         Ok(())

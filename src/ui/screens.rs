@@ -235,7 +235,7 @@ pub fn levels(term: &Term, state: Option<&State>) -> Vec<Line> {
         }
     }
     let mut lines = panel.render(body, term.width);
-    lines.extend(cmd_note(term, "Pokračovat od zvoleného levelu: ", "shellgame resume 1.4"));
+    lines.extend(cmd_note(term, "Pokračovat od jiného levelu, např.: ", "shellgame resume 1.4"));
     lines.push(Line::new());
     lines
 }
@@ -293,7 +293,11 @@ pub fn status(term: &Term, state: &State) -> Vec<Line> {
     let title = vec![span("Postup", BOLD_CYAN)];
     let panel = Panel { border: CYAN, title, pad: (1, 2), ..Panel::default() };
     let line = |text: String, style: Style| vec![span(text, style)];
-    let mut body = vec![line(format!("Aktuální level: {}", state.level), BOLD), Line::new()];
+    let headline = match state.finished {
+        true => "Dokončili jste ShellGame!".to_owned(),
+        false => format!("Aktuální level: {}", state.level),
+    };
+    let mut body = vec![line(headline, BOLD), Line::new()];
     let mut done = done_levels(state);
     done.sort_by_key(|(key, _)| key.parse::<Pos>().ok());
     if done.is_empty() {

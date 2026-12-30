@@ -10,8 +10,9 @@ use super::{DIM, Term, span, write_now};
 /// ordinary key: the process is not killed mid-prompt, the command ends normally and the shell
 /// function still replays the directives emitted before. False when the player pressed Ctrl-C or
 /// Ctrl-D (or the input ended); true on Enter, and without asking when stdin or stdout is no
-/// terminal, so a pipe is never swallowed by a prompt nobody can see.
-pub fn pause(term: &Term) -> bool {
+/// terminal, so a pipe is never swallowed by a prompt nobody can see. The player may have resized
+/// the window meanwhile, so what follows is laid out anew.
+pub fn pause(term: &mut Term) -> bool {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return true;
     }
@@ -24,6 +25,7 @@ pub fn pause(term: &Term) -> bool {
     let enter = read_until_enter(&mut RawStdin);
     // Echo is off, so the cursor did not move to the next line by itself.
     write_now(io::stdout(), b"\n");
+    term.refit();
     enter
 }
 

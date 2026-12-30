@@ -240,12 +240,13 @@ pub fn write_now(mut out: impl Write, bytes: &[u8]) {
     let _ = out.write_all(bytes).and_then(|()| out.flush());
 }
 
-/// The columns of the first of stdout, stderr and stdin that is a terminal; 80 when none is.
+/// The columns of the first of stdout, stderr and stdin that is a terminal (80 when none is), up to
+/// 100: longer rows of prose are hard to read.
 fn terminal_width() -> usize {
     let fds = [stdio::stdout(), stdio::stderr(), stdio::stdin()];
     let size =
         fds.into_iter().find_map(|fd| termios::tcgetwinsize(fd).ok().filter(|s| s.ws_col > 0));
-    size.map_or(80, |size| usize::from(size.ws_col)).max(20)
+    size.map_or(80, |size| usize::from(size.ws_col)).clamp(20, 100)
 }
 
 impl Term {
@@ -261,6 +262,11 @@ impl Term {
     /// The same rules, for the live stderr of a hook.
     pub fn stderr() -> Term {
         Term::new(wants_color(&io::stderr()), true)
+    }
+
+    /// Takes over the size the terminal has now.
+    fn refit(&mut self) {
+        self.width = terminal_width();
     }
 
     /// One string; adjacent spans of one style share their escape sequences.
