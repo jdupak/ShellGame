@@ -60,6 +60,10 @@ main() {
   if ! curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 20 --retry 3 \
     -o "$tmp_dir/$asset" "$url"; then
     echo "Download failed: $url" >&2
+    if [ "$(uname -s)" = Darwin ]; then
+      fail "Ready-made builds for macOS may not be published yet. You can build ShellGame from source:
+https://github.com/$repo/blob/main/CONTRIBUTING.md"
+    fi
     fail "Check your connection. A build of $asset may also not be published yet."
   fi
 

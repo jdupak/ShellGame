@@ -255,6 +255,30 @@ jobs:
             exit 1
           fi
 
+      # What the installer and `shellgame update` download must be what this job uploads: a stand-in
+      # for curl knows only this archive, as an asset of the latest release. Under Rosetta they would
+      # ask for the arm64 one.
+      - name: Install and update from the archive
+        if: matrix.arch != 'x86_64' || matrix.os != 'macos'
+        run: |
+          mkdir stub installed
+          cat > stub/curl <<'EOF_CURL'
+          #!/bin/sh
+          while [ "$#" -gt 1 ]; do
+            if [ "$1" = -o ]; then out="$2"; fi
+            shift
+          done
+          case "$1" in
+            https://*/releases/latest/download/"$ASSET_NAME") cp "$GITHUB_WORKSPACE/$ASSET_NAME" "$out" ;;
+            *) echo "no such asset: $1" >&2; exit 22 ;;
+          esac
+          EOF_CURL
+          chmod +x stub/curl
+          export PATH="$PWD/stub:$PATH"
+          SHELLGAME_INSTALL_DIR="$PWD/installed" sh scripts/install.sh
+          installed/shellgame --version | grep -F "$SHELLGAME_BUILD"
+          installed/shellgame update
+
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.ASSET_NAME }}

@@ -15,7 +15,7 @@ branch on the remote, so it needs their go-ahead too.
 | --- | --- | --- |
 | `test` | matrix: ubuntu-24.04 and ubuntu-22.04 | `cargo test --locked` with `SHELLGAME_TEST_LANDLOCK=required` on both legs; 22.04 is the oldest supported Ubuntu (bash 5.1). Only the 24.04 leg also runs shellcheck of every tracked `*.sh`, `cargo fmt --check`, `cargo doc` (warnings denied) and clippy `-D warnings`, and replays the course in the Czech locale |
 | `test-macos` | macos-latest | system bash 3.2 first on `PATH`; `cargo test --locked`, and the course again in the Czech locale; the sandbox tests skip (no Landlock). It holds back only `build-macos`. Look at it before a release: a red one does not stop the Linux archives |
-| `build` | Linux x86_64 and aarch64, after `test` (both legs) | on a push to the default branch and on `workflow_dispatch`: one archive per target, each holding exactly one file, `shellgame`; `SHELLGAME_BUILD=build-<run number>` is compiled in and shown by `--version`; the `Smoke test` step runs the built binary and checks that; on Linux, `Smoke test the game shell` checks that the binary is static and that it starts a confined game shell that runs a typed command, saves state and cannot write to the home |
+| `build` | Linux x86_64 and aarch64, after `test` (both legs) | on a push to the default branch and on `workflow_dispatch`: one archive per target, each holding exactly one file, `shellgame`, which `scripts/install.sh` and `shellgame update` must find under its name; `SHELLGAME_BUILD=build-<run number>` is compiled in and shown by `--version`; the `Smoke test` step runs the built binary and checks that; on Linux, `Smoke test the game shell` checks that the binary is static and that it starts a confined game shell that runs a typed command, saves state and cannot write to the home |
 | `build-macos` | macos-latest, after `test` and `test-macos` | the steps of `build` for both macOS targets, non-blocking (x86_64 runs under Rosetta, and only prints a notice when it is missing) |
 | `publish` | after `build`, not `build-macos` | push to the default branch only, one run at a time: a run whose commit is no longer the tip of the default branch (overtaken, or started again later) publishes nothing; otherwise GitHub release `build-<run number>` with the archives, marked latest |
 
@@ -51,7 +51,7 @@ macOS leg may print a no-Rosetta notice instead).
 `shellgame-macos-*` while the `PUBLISH_MACOS` variable at the top of `ci.yml` is `"false"`. Flip it to
 `"true"` only with a green `test-macos` and the maintainer's word. Do these together: drop
 `continue-on-error` from `build-macos`, add it to the `needs` of `publish`, flip the variable, and
-update the macOS sentence in `README.md`.
+update the macOS sentence in `README.md` and the macOS message in `scripts/install.sh`.
 
 ## Before a release
 
