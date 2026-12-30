@@ -574,11 +574,15 @@ impl<'a> Session<'a> {
         if !self.env.state_dir.join(state::FILE).exists() {
             return self.stop(YELLOW, "Není co odstranit: hra ještě nezačala.", FAILURE);
         }
-        if !yes && !prompt::confirm("Opravdu chcete odstranit všechna data ShellGame?") {
-            return self.stop(YELLOW, "Odstranění zrušeno. Žádná data nebyla smazána.", FAILURE);
-        }
         let workspace =
             state::workspace_of(&self.env.state_dir).unwrap_or_else(|| self.env.workspace.clone());
+        let question = format!(
+            "Opravdu chcete odstranit uloženou hru a adresář {} se vším, co je v něm?",
+            workspace.display()
+        );
+        if !yes && !prompt::confirm(&question) {
+            return self.stop(YELLOW, "Odstranění zrušeno. Žádná data nebyla smazána.", FAILURE);
+        }
         let refused = workspace::remove(&workspace)?;
         state::remove(&self.env.state_dir)?;
         match refused {

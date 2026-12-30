@@ -264,7 +264,7 @@ pub fn init(term: &Term, user: &str, workspace: &str) -> Vec<Line> {
 pub fn banner(term: &Term, sandbox: Option<Isolation>) -> Vec<Line> {
     let (style, text) = match sandbox {
         Some(Isolation::Landlock) => {
-            (DIM, "Izolace zapnuta: mimo /tmp nic nesmažete ani nezměníte.")
+            (DIM, "Izolace zapnuta: mimo /tmp můžete změnit nebo smazat jen uloženou hru.")
         }
         Some(Isolation::Off) => (
             RED,
