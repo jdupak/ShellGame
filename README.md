@@ -1,7 +1,7 @@
 # ShellGame
 
 > [!WARNING]
-> This project is **largely LLM-generated**. Proceed with caution. See [how it was built](#how-this-was-built).
+> This project is **largely LLM-generated**. Proceed with caution.
 
 **Learn the terminal by using it.** ShellGame is a course for first-semester students, played in a real
 shell: about 80 short levels, from the first `ls` to pipes, permissions and `find`. The game gives you a task,
@@ -118,17 +118,6 @@ these: that each can be solved, that no reply gives the answer away, and more. S
 a level of this course and need to change with it. The
 [architecture overview](https://jdupak.github.io/ShellGame/shellgame/) and [CONTRIBUTING.md](CONTRIBUTING.md) are the
 place to start.
-
-## How this was built
-
-Most of the current code was written by an AI coding agent (Claude Code), and the commits written with it say so. The
-maintainer directs the work, makes the design decisions and merges every change.
-
-Automated checks run on every change: the solution of every level is played through a real shell, and the isolation is
-tested on Linux. The isolation protects against mistakes, not attacks; see its
-[known limits](https://jdupak.github.io/ShellGame/shellgame/sandbox/#known-limits).
-
-AI-assisted contributions are welcome. Say so in the pull request, and be ready to explain the change.
 
 ## License
 
