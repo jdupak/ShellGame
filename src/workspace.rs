@@ -4,13 +4,18 @@
 use std::fs;
 use std::io;
 use std::os::unix::fs::MetadataExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::files::{self, canonical, inside_tmp};
 use crate::game::messages;
 
 fn failed(error: io::Error) -> String {
     messages::fill(messages::FILESYSTEM_ERROR, error)
+}
+
+/// The path without a final slash or `/.`: with one, the system looks behind a link there.
+fn bare(workspace: &Path) -> PathBuf {
+    workspace.components().collect()
 }
 
 /// Whether the game may use and delete this directory; a missing one passes.
@@ -44,6 +49,7 @@ fn unlink(workspace: &Path) -> Result<(), String> {
 /// Makes the workspace a usable directory: created when missing, repaired after whatever the player
 /// did to it. Checked before and after.
 pub fn ensure(workspace: &Path) -> Result<(), String> {
+    let workspace = &bare(workspace);
     unlink(workspace)?;
     check(workspace)?;
     files::ensure_dir(workspace).map_err(failed)?;
@@ -52,6 +58,7 @@ pub fn ensure(workspace: &Path) -> Result<(), String> {
 
 /// Deletes the workspace with everything in it; one that fails the check is left alone.
 pub fn remove(workspace: &Path) -> Result<(), String> {
+    let workspace = &bare(workspace);
     unlink(workspace)?;
     check(workspace).map_err(|why| format!("Odmítám odstranit pracovní prostor. {why}"))?;
     files::remove_tree(workspace).map_err(failed)

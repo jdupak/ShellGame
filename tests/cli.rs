@@ -311,6 +311,35 @@ fn remove_deletes_the_workspace_and_the_state_after_asking() {
     assert!(g.state_file().exists());
 }
 
+/// A link in the workspace or in its place is removed and never followed, also when the path of the
+/// workspace ends with a slash.
+#[test]
+fn a_link_is_never_followed_out_of_the_workspace() {
+    for (end, inside) in [("", false), ("/", false), ("", true), ("/", true), ("/.", true)] {
+        let mut g = World::new();
+        g.set("SHELLGAME_WORKSPACE", format!("{}{end}", g.ws.display()));
+        let outside = if inside { &g.root } else { &g.out }.join("outside");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("keep"), "keep").unwrap();
+        for (args, in_place) in
+            [(&["reset"][..], true), (&["remove", "--yes"], true), (&["remove", "--yes"], false)]
+        {
+            let what = format!("{args:?}, path ends with {end:?}, in place: {in_place}");
+            g.run(&[]).code(0);
+            if in_place {
+                remove_tree(&g.ws).unwrap();
+                symlink(&outside, &g.ws).unwrap();
+            } else {
+                symlink(&outside, g.ws.join("link")).unwrap();
+            }
+            let r = g.run(args);
+            assert_eq!(tree(&outside), [outside.join("keep")], "{what}: the link was followed");
+            r.code(0);
+            assert!(!g.ws.is_symlink() && g.ws.exists() == (args == ["reset"]), "{what}");
+        }
+    }
+}
+
 #[test]
 fn a_saved_game_of_an_older_version_is_set_aside_and_of_a_newer_one_refused() {
     let g = World::new();
