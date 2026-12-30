@@ -30,6 +30,8 @@ pub const SECTION: Section = Section {
         U několika úkolů si navíc všímá, zda jste použili příkaz `pwd` nebo předepsaný `cd`.
         Výsledkem může být textová odpověď, přesun do správného adresáře nebo úprava souborů a adresářů.
 
+        ---
+
         ### Jak hrát
         1. Hra se skládá ze sekcí, které se věnují různým tématům.
         2. Každá sekce začíná úvodním textem. Úvod jen čtete — pokračujte stisknutím Enter.
@@ -42,6 +44,11 @@ pub const SECTION: Section = Section {
 
         Další příkazy (např. obnovení levelu do výchozího stavu) najdete v nápovědě:
         `shellgame --help`
+
+        ### Okno terminálu
+
+        Okno si zvětšete, ať se do něj zadání vejde: aspoň na 80 sloupců a 30 řádků.
+        Když začátek textu přesto odjede, posuňte se k němu kolečkem myši.
     "#,
     levels: &[
         Level {

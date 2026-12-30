@@ -38,6 +38,8 @@ pub const SECTION: Section = Section {
         grep -i "warning" *.log        Ignoruje velikost písmen
         ```
 
+        ---
+
         ### find - hledání souborů
         ```
         find . -type f -name "*.py"          Všechny běžné .py soubory

@@ -47,24 +47,26 @@ pub const SECTION: Section = Section {
         └── usr/                   ← Programy a knihovny
         ```
 
+        ---
+
         ### Pracovní adresář (working directory)
 
-        V každé chvíli se v terminálu nacházíte v určitém adresáři, který se nazývá „pracovní adresář“ (working directory). Je to stejné, jako když máte v grafickém rozhraní otevřenou složku a vidíte její obsah. V terminálu však musíte vědět, kde jste, abyste mohli správně zadávat příkazy.
+        V každé chvíli se v terminálu nacházíte v určitém adresáři, který se nazývá „pracovní adresář“ (working directory). Je to stejné, jako když máte v grafickém rozhraní otevřenou složku a vidíte její obsah.
 
-        Představte si strom z obrázku výše a na něm šipku, která vždy ukazuje na váš aktuální pracovní adresář. Pokaždé, když se příkazem `cd` přesunete jinam, šipka se posune s vámi.
+        Představte si strom z předchozí strany a na něm šipku, která vždy ukazuje na váš pracovní adresář. Pokaždé, když se příkazem `cd` přesunete jinam, šipka se posune s vámi.
 
         ### Cesta (Path)
 
         Cesta (path) je textový řetězec popisující umístění souboru nebo adresáře v systému. Cesta se skládá z jednotlivých adresářů oddělených lomítky (např. `/home/student/dokumenty`).
 
-        ---
-
         ### Klíčové koncepty
 
         V této sekci se zaměříme na tři klíčové dovednosti:
-        1. **Orientace**: Jak zjistit, kde se právě nacházíte. V grafickém rozhraní to vidíte v záhlaví okna, v terminálu se musíte zeptat.
-        2. **Průzkum**: Jak zjistit, co se nachází ve vašem okolí. Naučíte se vypisovat obsah adresářů a rozpoznávat různé typy položek.
-        3. **Pohyb**: Jak se přesouvat mezi adresáři. Naučíte se chodit „dovnitř“ do podadresářů, vracet se „zpět“ a skákat na konkrétní místa.
+        1. **Orientace**: zjistit, kde se právě nacházíte.
+        2. **Průzkum**: vypsat obsah adresáře a rozpoznat typy položek.
+        3. **Pohyb**: vstoupit do podadresáře, vrátit se zpět a skočit na konkrétní místo.
+
+        ---
 
         ### Příkazy, které si osvojíte
 

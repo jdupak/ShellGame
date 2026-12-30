@@ -45,6 +45,8 @@ pub const SECTION: Section = Section {
         Nebo jedním příkazem: cd ../finish
         ```
 
+        ---
+
         ### Co se naučíte
         - Navigace mezi sousedními adresáři (`cd ../jiný`)
         - Rychlý návrat do předchozího adresáře (`cd -`)
@@ -225,7 +227,7 @@ pub const SECTION: Section = Section {
                 Potřebujete pomoc? Napište: `shellgame hint`
             "#,
             hints: &[
-                "Začněte čtením start.txt - co vám soubor říká?",
+                "Začněte čtením start.txt — co vám soubor říká?",
                 "Instrukce vás posílají někam dál. Jaký příkaz použijete pro přesun do adresáře?",
                 "Přečtěte start.txt, přejděte do adresáře 'next', přečtěte clue.txt.",
             ],

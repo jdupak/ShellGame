@@ -43,6 +43,8 @@ pub const SECTION: Section = Section {
         2>>   Přidá stderr na konec souboru
         ```
 
+        ---
+
         ### Příklad
         ```bash
         ./skript.sh                  # Obojí na obrazovku

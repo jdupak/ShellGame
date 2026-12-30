@@ -46,6 +46,8 @@ pub const SECTION: Section = Section {
         └── b.txt  ← nový
         ```
 
+        ---
+
         ### Pozor na existující cíl
         `cp` i `mv` mohou bez dalšího dotazu přepsat existující cílový soubor.
         Předem zkontrolujte cíl pomocí `ls`, případně použijte `cp -i` nebo `mv -i`.

@@ -59,6 +59,7 @@ mod tests {
     use crate::files::split;
     use crate::game::testing::World;
     use crate::game::{CD_DONE, CdMove, Level, Pos, cd, dedent};
+    use crate::ui::{Term, markdown::pages, screens::intro_page};
 
     fn levels() -> impl Iterator<Item = (Pos, &'static Level)> {
         Pos::all().map(|pos| (pos, pos.level()))
@@ -185,6 +186,18 @@ mod tests {
                     found, pos.section,
                     "{pos} mentions {found}: another section is named by its title"
                 );
+            }
+        }
+    }
+
+    /// The window the welcome asks for: a taller page starts with its title scrolled away.
+    #[test]
+    fn an_intro_page_fits_into_30_rows_of_80_columns() {
+        let term = Term { width: 80, color: false, stderr: false };
+        for (number, section) in COURSE.iter().enumerate() {
+            for page in pages(&dedent(section.intro)) {
+                let rows = intro_page(&term, number, page, 1, 2).len();
+                assert!(rows < 30, "section {number}: {rows} rows and a prompt: {page:.60}");
             }
         }
     }

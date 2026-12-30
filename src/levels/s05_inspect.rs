@@ -37,6 +37,8 @@ pub const SECTION: Section = Section {
         - **Admin**: „Kde je chyba v dlouhém logu?“ → `less` umožní soubor procházet a prohledávat
         - **Student**: „Je tohle textový soubor, nebo binární?“ → `file` řekne přesný typ
 
+        ---
+
         ### Výstup `ls -l` vysvětlen
         ```
         -rw-r--r-- 1 student users 20480 Dec  5 10:30 dokument.txt

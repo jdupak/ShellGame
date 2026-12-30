@@ -37,6 +37,8 @@ pub const SECTION: Section = Section {
         - **Práce**: úprava obsahu, čtení, navigace
         - **Úklid**: `rm soubor.txt` / `rm -r projekt/`
 
+        ---
+
         ### Vytváření zanořených struktur (`mkdir -p`)
         Příkaz `mkdir` běžně vyžaduje, aby rodičovský adresář už existoval:
 
@@ -55,8 +57,7 @@ pub const SECTION: Section = Section {
 
         ### Co se naučíte
         - Vytvářet prázdné soubory (`touch`)
-        - Vytvářet adresáře (`mkdir`)
-        - Vytvářet zanořené struktury (`mkdir -p`)
+        - Vytvářet adresáře a zanořené struktury (`mkdir`, `mkdir -p`)
         - Mazat soubory (`rm`)
         - Mazat adresáře (`rmdir`, `rm -r`)
 

@@ -36,6 +36,8 @@ pub const SECTION: Section = Section {
         V Linuxu soubory začínající tečkou (`.`) jsou „skryté“ — nezobrazí se při běžném `ls`.
         Používají se pro konfigurační soubory, které nechcete mít na očích při běžné práci.
 
+        ---
+
         ### Běžné skryté soubory
         ```
         ~/                          ← Váš domovský adresář

@@ -48,6 +48,8 @@ pub const SECTION: Section = Section {
         > Pro význam „malé písmeno“ proto v levelu o třídách znaků použijete
         > POSIX třídu `[[:lower:]]`; podobně existují `[[:upper:]]` a `[[:digit:]]`.
 
+        ---
+
         ### Jak to funguje?
         ```
         Vy napíšete:     Shell expanduje na:

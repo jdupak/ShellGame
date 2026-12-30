@@ -119,11 +119,11 @@ pub const SECTION: Section = Section {
   the line after `r#"` and is indented with spaces only (tests enforce both); `file` contents, `content_is`
   expectations and `success` may be such blocks too, and file contents and expectations get a final
   newline. Markdown: headings, lists, code blocks (never wrapped), no tables. Hints are plain text,
-  printed literally. Intro pages are split by `---` and continue with Enter; never tell the player to run
-  `shellgame submit` there, and don't start an intro with a heading: the panel title already shows
-  "Sekce N: <title>" (a test enforces it). Write navigation relative to the start directory and never a
-  user name. Address the player in the formal plural ("Přejděte", "Vytvořte"). `success` says what the
-  command did, not only praise.
+  printed literally. Intro pages are split by `---` and continue with Enter; a page fits a window of 80
+  columns and 30 rows. Never tell the player to run `shellgame submit` there, and don't start an intro
+  with a heading: the panel title already shows "Sekce N: <title>" (tests enforce both). Write
+  navigation relative to the start directory and never a user name. Address the player in the formal
+  plural ("Přejděte", "Vytvořte"). `success` says what the command did, not only praise.
 - **Hints escalate:** the idea, the shape of the command, then the command; hint 1 is never the whole
   solution. For discovery tasks they explain how to find the answer, never the answer. Answers are natural
   discoveries (names, contents, counts, sizes), never artificial tokens.

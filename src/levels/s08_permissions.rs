@@ -45,6 +45,8 @@ pub const SECTION: Section = Section {
         $ chmod 644 index.html     # Ostatní mohou číst
         ```
 
+        ---
+
         ### Tři typy oprávnění
         ```
         r (read)     → Číst obsah souboru / vypsat obsah adresáře
@@ -55,14 +57,14 @@ pub const SECTION: Section = Section {
         Smazání souboru závisí na právech `w` a `x` nadřazeného adresáře,
         ne na právu `w` samotného souboru.
 
-        ---
-
         ### Tři skupiny uživatelů
         ```
         u (user)   → Vlastník souboru (vy)
         g (group)  → Členové skupiny souboru
         o (other)  → Všichni ostatní
         ```
+
+        ---
 
         ### Jak číst `ls -l`
         ```
