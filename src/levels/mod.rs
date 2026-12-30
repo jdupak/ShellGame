@@ -212,6 +212,7 @@ mod tests {
         for (pos, level) in levels() {
             let ctx = world.start(pos);
             assert!(level.judge(&ctx, None).is_err(), "{pos}: an empty submission completes it");
+            assert!(!level.files_changed(&ctx), "{pos}: its files differ from their declaration");
             if let (false, Some(answer)) = (level.check.is_empty(), level.answer.sample()) {
                 assert!(
                     level.judge(&ctx, Some(&answer)).is_err(),

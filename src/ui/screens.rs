@@ -122,9 +122,14 @@ pub fn success(term: &Term, message: &str, done: &Progress) -> Vec<Line> {
     alert(term, GREEN, "", &[(BOLD_GREEN, message), (DIM, &stats(done))], &[])
 }
 
-pub fn failure(term: &Term, message: &str) -> Vec<Line> {
-    let tip = [("Zkuste to znovu nebo použijte: ", "shellgame hint")];
-    alert(term, RED, "", &[(BOLD_RED, message)], &tip)
+/// A rejected submission; `changed`: the level's own files are not what they were at its start.
+pub fn failure(term: &Term, message: &str, changed: bool) -> Vec<Line> {
+    let reset = "shellgame reset";
+    let mut tips = vec![("Zkuste to znovu nebo použijte: ", "shellgame hint")];
+    if changed && !message.contains(reset) {
+        tips.push(("Soubory ze zadání se od začátku levelu změnily. Původní vrátí: ", reset));
+    }
+    alert(term, RED, "", &[(BOLD_RED, message)], &tips)
 }
 
 /// The red panel of a blocked `cd`, with the way out below it.
@@ -349,7 +354,7 @@ mod tests {
             let term = Term { width, color: false, stderr: false };
             let panels = [
                 level(&term, first),
-                failure(&term, "Chyba, která se musí zalomit na více řádků"),
+                failure(&term, "Chyba, která se musí zalomit na více řádků", true),
                 refusal(&term),
             ];
             let framed =

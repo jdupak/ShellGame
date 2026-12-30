@@ -102,6 +102,12 @@ impl Level {
         self.check.iter().try_for_each(|check| check.run(ctx))?;
         self.answer.judge(answer)
     }
+
+    /// Whether the player overwrote, moved or deleted a text file the level came with. That may be the
+    /// task itself, or the reason why even the right command cannot give the right answer any more.
+    pub fn files_changed(&self, ctx: &Ctx) -> bool {
+        self.setup.iter().filter_map(Setup::intact).any(|check| check.run(ctx).is_err())
+    }
 }
 
 /// A position in the course: `"S.L"`, section from 0 (the welcome), level from 1.

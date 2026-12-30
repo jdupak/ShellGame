@@ -419,6 +419,7 @@ impl<'a> Session<'a> {
     pub fn submit(&mut self, answer: Option<String>) -> Flow {
         let (mut state, pos) = self.require_playable()?;
         if let Err(message) = pos.level().judge(&self.ctx(&state, pos), answer.as_deref()) {
+            let changed = pos.level().files_changed(&self.ctx(&state, pos));
             let intro = state.intro_due(pos);
             state.progress_mut(pos).attempts += 1;
             self.save(&state)?;
@@ -428,7 +429,7 @@ impl<'a> Session<'a> {
                 self.shell.export(ENV_WORKSPACE, &state.workspace);
                 self.show_arrival(pos, None, intro)?;
             }
-            self.print(screens::failure(&self.term, &message));
+            self.print(screens::failure(&self.term, &message, changed));
             if self.detached() {
                 self.warn_detached();
             }

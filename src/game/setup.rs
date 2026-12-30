@@ -12,7 +12,7 @@ use std::cmp::Reverse;
 use std::io;
 use std::path::Path;
 
-use super::file_text;
+use super::{Check, content_is, file_text};
 pub use crate::files::mkdir;
 use crate::files::{chmod, clean_path, join, split, write_file};
 
@@ -66,6 +66,16 @@ mod vocabulary {
     }
 }
 pub use vocabulary::*;
+
+impl Setup {
+    /// Holds while a text file is as it was declared; nothing for the other items.
+    pub(super) fn intact(&self) -> Option<Check> {
+        match self.item {
+            Item::File(path, Body::Text(text)) => Some(content_is(path, text)),
+            _ => None,
+        }
+    }
+}
 
 #[cfg(test)]
 impl Setup {
