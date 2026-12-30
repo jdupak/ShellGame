@@ -4,6 +4,9 @@
 mod support;
 
 use std::fs;
+#[cfg(target_os = "linux")]
+use std::os::unix::process::CommandExt;
+use std::process::Command;
 
 use serde_json::json;
 use shellgame::game::{PWD_USED, dedent, start_dir};
@@ -43,20 +46,56 @@ fn outside_the_game_shell_the_bare_command_starts_it_confined_unconfined_or_not_
         assert!(fs::read_to_string(&log).unwrap().contains("SHELLGAME_SANDBOX=landlock\n"));
         fs::remove_file(&log).unwrap();
     }
-    // Where it does not, no shell runs unless the player asks for an unconfined one. The kernel
-    // stacks at most 16 rulesets, so a game started below 16 cannot confine its shell.
-    let without_landlock = |args: &[&str]| {
-        let mut game = g.command(BIN);
+    // Where it does not, no shell runs unless the player asks for an unconfined one: on a kernel
+    // without it, and below 16 rulesets, the most that the kernel stacks.
+    let stacked = |game: &mut Command| {
         for _ in 0..if landlock() { 16 } else { 0 } {
-            sandbox::confine(&mut game, &g.state).unwrap();
+            sandbox::confine(game, &g.state).unwrap();
         }
-        g.exec(game.args(args), "")
     };
-    without_landlock(&[]).code(1).says("--unsafe");
-    assert!(!log.exists(), "a shell was started unconfined");
-    without_landlock(&["--unsafe"]).code(0);
-    assert!(log.exists());
+    for hinder in [&stacked as &dyn Fn(&mut Command), &hide_landlock] {
+        let run = |args: &[&str]| {
+            let mut game = g.command(BIN);
+            hinder(&mut game);
+            g.exec(game.args(args), "")
+        };
+        run(&[]).code(1).says("--unsafe");
+        assert!(!log.exists(), "a shell was started unconfined");
+        run(&["--unsafe"]).code(0);
+        fs::remove_file(&log).unwrap();
+    }
 }
+
+/// Answers the program as a kernel without Landlock does: there is no such system call.
+#[cfg(target_os = "linux")]
+fn hide_landlock(program: &mut Command) {
+    use libc::*;
+    // SAFETY: the two functions only fill in a struct.
+    let filter = unsafe {
+        [
+            BPF_STMT((BPF_LD | BPF_W | BPF_ABS) as u16, 0), // the number of the system call
+            BPF_JUMP((BPF_JMP | BPF_JEQ | BPF_K) as u16, SYS_landlock_create_ruleset as u32, 0, 1),
+            BPF_STMT((BPF_RET | BPF_K) as u16, SECCOMP_RET_ERRNO | ENOSYS as u32),
+            BPF_STMT((BPF_RET | BPF_K) as u16, SECCOMP_RET_ALLOW),
+        ]
+    };
+    // SAFETY: the closure only makes two system calls, with a filter that it owns.
+    unsafe {
+        program.pre_exec(move || {
+            let filter =
+                sock_fprog { len: filter.len() as u16, filter: filter.as_ptr().cast_mut() };
+            if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0
+                && prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &filter) == 0
+            {
+                return Ok(());
+            }
+            Err(std::io::Error::last_os_error())
+        });
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn hide_landlock(_program: &mut Command) {}
 
 #[test]
 fn outside_the_game_shell_resume_runs_in_a_new_game_shell_and_listings_start_none() {
@@ -256,6 +295,7 @@ fn an_intro_missed_when_the_terminal_closes_is_shown_next_time() {
     // Closed at the prompt after the right answer, then on a page of the intro.
     let Some((run, _)) = in_pty(&g, &["submit", &first_answer()], &[""]) else { return };
     run.says(FIRST.level().success).says_not(&section_title(next.section));
+    assert!(run.moved_to(&start_dir(next, &g.ws)), "moved before the prompt: {run:#?}");
     assert!(g.progress(FIRST).done.is_some() && g.state()["level"] == next.to_string());
     for args in [&[][..], &["resume", &next.section.to_string()]] {
         let (run, sent) = in_pty(&g, args, &[""]).unwrap();

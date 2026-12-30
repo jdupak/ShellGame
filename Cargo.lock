@@ -340,6 +340,7 @@ dependencies = [
  "base64",
  "clap",
  "landlock",
+ "libc",
  "libtest-mimic",
  "pulldown-cmark",
  "rustix",

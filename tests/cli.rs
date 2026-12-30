@@ -310,6 +310,12 @@ fn remove_deletes_the_workspace_and_the_state_after_asking() {
     r.code(0);
     assert!(!g.ws.exists() && !g.state_file().exists() && r.directives() == ["exit"]);
     g.run(&["remove", "--yes"]).code(1);
+    // While the workspace cannot be deleted, the save stays, so that the player can try again.
+    g.run(&[]).code(0);
+    chmod(g.ws.parent().unwrap(), 0o555);
+    g.run(&["remove", "--yes"]).code(1);
+    chmod(g.ws.parent().unwrap(), 0o755);
+    assert!(g.state_file().is_file());
     // It works on a damaged state too, which nothing else repairs.
     for damaged in [&b"{ not json"[..], b"\xff\xfe"] {
         g.run(&[]).code(0);

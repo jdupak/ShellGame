@@ -132,7 +132,7 @@ mod tests {
         assert!(!ok(root.path(), &[".."]), "`..` is /tmp itself");
         assert!(!ok(&a, &["../.."]) && !ok(&b, &["../../.."]), "`..` is /tmp itself");
         assert!(!ok(root.path(), &["../.."]), "`..` leaves /tmp");
-        assert!(!ok(&a, &["755", "out"]), "a link to a file in /etc");
+        assert!(!ok(&a, &["755", "in", "out"]), "a link to a file in /etc");
         assert!(!ok(&a, &["/etc/hosts"]) && !ok(Path::new("/"), &["etc"]));
         assert!(guard(&a, &[OsStr::new("/etc")]).unwrap_err().contains("„/etc“"));
     }
