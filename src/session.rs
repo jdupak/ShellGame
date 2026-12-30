@@ -323,7 +323,7 @@ impl<'a> Session<'a> {
         }
         if let Saved::Game(mut state) = state::load(&self.env.state_dir)?
             && state.pos() == Some(pos)
-            && state.go(pos)
+            && state.arrive(pos)
         {
             self.save(&state)?;
         }

@@ -39,6 +39,8 @@ pub struct Env {
     /// A command typed outside the game shell, left by the launcher for the autostart: the subcommand
     /// and its arguments joined by U+001F.
     pub pending: Option<String>,
+    /// `SHELLGAME_UPDATE_URL`: the archive that `update` downloads instead of the latest release, for tests
+    /// and forks.
     pub update_url: Option<String>,
     /// This binary, canonical.
     pub exe: Option<PathBuf>,

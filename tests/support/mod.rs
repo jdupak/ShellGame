@@ -191,7 +191,7 @@ impl World {
         let mut cmd = self.command("bash");
         cmd.args(["--noprofile", "--norc", "-c"]).arg(script);
         cmd.env("SG", &dir).env(shell::ENV_BIN, &self.bin);
-        cmd.env(shell::ENV_INIT, init).env(shell::ENV_AUTO_STARTED, "1");
+        cmd.env("INIT", init).env(shell::ENV_AUTO_STARTED, "1");
         self.apply_env(&mut cmd); // after the rest, so that a test may override any variable
         let confined = landlock();
         cmd.env(shell::ENV_SANDBOX, if confined { "landlock" } else { "off" });
@@ -227,7 +227,7 @@ impl World {
 
 /// A shell run: the prelude, the integration script, the steps and a mark that the last one ran.
 const SCRIPT: &str = r#"{prelude}
-source "$SHELLGAME_INIT"
+source "$INIT"
 {body}printf done >"$SG/done"
 "#;
 

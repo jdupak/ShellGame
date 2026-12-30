@@ -72,8 +72,8 @@ impl State {
         progress
     }
 
-    /// Makes `pos` the current level; true if anything changed.
-    pub fn go(&mut self, pos: Pos) -> bool {
+    /// The player is at `pos` now: it is the current level and its clock runs. True if anything changed.
+    pub fn arrive(&mut self, pos: Pos) -> bool {
         let key = pos.to_string();
         let changed = self.level != key || !self.levels.contains_key(&key);
         self.level = key;

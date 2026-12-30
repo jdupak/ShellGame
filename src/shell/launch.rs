@@ -6,7 +6,7 @@ use std::io;
 use std::path::PathBuf;
 use std::process::{Command, ExitStatus, Stdio};
 
-use super::{ENV_AUTO_STARTED, ENV_BIN, ENV_INIT, ENV_SANDBOX, ENV_STATE_DIR, SCRIPT};
+use super::{ENV_AUTO_STARTED, ENV_BIN, ENV_SANDBOX, ENV_STATE_DIR, SCRIPT};
 use crate::files;
 use crate::sandbox::{self, Isolation};
 
@@ -51,7 +51,6 @@ pub fn launch(
         .arg(&init)
         .arg("-i")
         .env(ENV_BIN, &options.binary)
-        .env(ENV_INIT, &init)
         .env(ENV_SANDBOX, isolation.name())
         .env(ENV_STATE_DIR, &options.state_dir)
         .env("TMPDIR", "/tmp")

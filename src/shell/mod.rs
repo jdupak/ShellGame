@@ -13,7 +13,6 @@
 //! | variable                           | value                                            |
 //! |------------------------------------|--------------------------------------------------|
 //! | `SHELLGAME_BIN`                    | absolute path of the binary                      |
-//! | `SHELLGAME_INIT`                   | the script, `<state dir>/init.bash`              |
 //! | `SHELLGAME_SANDBOX`                | `landlock` or `off`: is the shell confined       |
 //! | `SHELLGAME_STATE_DIR`              | the state directory, absolute (the player may    |
 //! |                                    | have given a relative one)                       |
@@ -95,7 +94,6 @@ pub use protocol::Directives;
 pub const SCRIPT: &str = include_str!("bash.sh");
 
 pub const ENV_BIN: &str = "SHELLGAME_BIN";
-pub const ENV_INIT: &str = "SHELLGAME_INIT";
 pub const ENV_SANDBOX: &str = "SHELLGAME_SANDBOX";
 pub const ENV_STATE_DIR: &str = "SHELLGAME_STATE_DIR";
 pub const ENV_AUTO_STARTED: &str = "SHELLGAME_AUTO_STARTED";

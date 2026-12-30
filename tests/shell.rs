@@ -3,6 +3,7 @@
 
 mod support;
 
+use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -354,23 +355,26 @@ fn bash_functions_survive_strict_options() {
 }
 
 #[test]
-fn completions_offer_the_commands() {
-    let body = r#"
-        COMP_WORDS=(shellgame '')
-        COMP_CWORD=1
-        _shellgame_completions
-        printf '%s\n' "${COMPREPLY[@]}"
-        COMP_WORDS=(shellgame hint -)
-        COMP_CWORD=2
-        _shellgame_completions
-        printf '%s\n' "${COMPREPLY[@]}"
-    "#;
+fn completions_offer_what_the_help_lists() {
+    let complete = |words: &str, n: usize| {
+        let body = format!(
+            r#"
+                COMP_WORDS=({words})
+                COMP_CWORD={n}
+                _shellgame_completions
+                printf '%s\n' "${{COMPREPLY[@]}}"
+            "#
+        );
+        play(&mock(), &body).out.lines().map(str::to_owned).collect::<BTreeSet<_>>()
+    };
+    // The commands are the last list of the help, one per line: the name, two spaces, what it does.
+    let help = World::new().run(&["--help"]).out;
+    let (_, list) = help.rsplit_once(":\n").unwrap();
+    let commands = list.lines().filter_map(|line| Some(line.split_whitespace().next()?.to_owned()));
 
-    let run = play(&mock(), body);
-
-    for offered in ["resume", "-r", "--repeat"] {
-        assert!(run.out.lines().any(|line| line == offered), "{offered}: {run:?}");
-    }
+    assert_eq!(complete("shellgame ''", 1), commands.collect());
+    let options = complete("shellgame hint -", 2);
+    assert!(["-r", "--repeat"].iter().all(|option| options.contains(*option)), "{options:?}");
 }
 
 #[test]
