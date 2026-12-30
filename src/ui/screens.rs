@@ -161,17 +161,14 @@ pub fn stale(term: &Term, saved: &str, resolved: Pos) -> Vec<Line> {
     alert(term, YELLOW, "", &[(BOLD_YELLOW, &headline), (DIM, &detail)], &tip)
 }
 
-fn done_levels(state: &State) -> Vec<(&String, &Progress)> {
-    state.levels.iter().filter(|(_, progress)| progress.done.is_some()).collect()
-}
-
-/// "Dokončené levely: 5", "Celkový čas: 3m 20s", "Nápovědy: 2", "Chybné pokusy: 1"
-fn totals(done: &[(&String, &Progress)]) -> [String; 4] {
-    let sum = |value: fn(&Progress) -> u64| done.iter().map(|(_, p)| value(p)).sum::<u64>();
+/// "Dokončené levely: 5", "Celkový čas: 3m 20s", "Nápovědy: 2", "Chybné pokusy: 1"; hints and attempts
+/// of unfinished levels count too.
+fn totals(state: &State) -> [String; 4] {
+    let sum = |value: fn(&Progress) -> u64| state.levels.values().map(value).sum::<u64>();
     let (time, hints, attempts) =
         (sum(Progress::seconds), sum(|p| p.hints.into()), sum(|p| p.attempts.into()));
     [
-        format!("Dokončené levely: {}", done.len()),
+        format!("Dokončené levely: {}", sum(|p| p.done.is_some().into())),
         format!("Celkový čas: {}", duration(time)),
         format!("Nápovědy: {hints}"),
         format!("Chybné pokusy: {attempts}"),
@@ -179,7 +176,7 @@ fn totals(done: &[(&String, &Progress)]) -> [String; 4] {
 }
 
 pub fn complete(term: &Term, state: &State) -> Vec<Line> {
-    let [levels, time, hints, attempts] = totals(&done_levels(state));
+    let [levels, time, hints, attempts] = totals(state);
     let summary = format!("{levels}  |  {time}\n{hints}  |  {attempts}");
     let parts = [(BOLD_GREEN, "Dokončili jste ShellGame!"), (DIM, summary.as_str())];
     let tips = [
@@ -288,7 +285,7 @@ fn columns(rows: &[Vec<String>]) -> Vec<String> {
     rows.iter().map(|row| row.iter().enumerate().map(cell).collect::<Vec<_>>().join("  ")).collect()
 }
 
-/// The finished levels with their statistics, and where to continue on another computer.
+/// The levels the player was shown with their statistics, and where to continue on another computer.
 pub fn status(term: &Term, state: &State) -> Vec<Line> {
     let title = vec![span("Postup", BOLD_CYAN)];
     let panel = Panel { border: CYAN, title, pad: (1, 2), ..Panel::default() };
@@ -298,21 +295,17 @@ pub fn status(term: &Term, state: &State) -> Vec<Line> {
         false => format!("Aktuální level: {}", state.level),
     };
     let mut body = vec![line(headline, BOLD), Line::new()];
-    let mut done = done_levels(state);
-    done.sort_by_key(|(key, _)| key.parse::<Pos>().ok());
-    if done.is_empty() {
-        body.push(line("Zatím žádné dokončené levely.".into(), DIM));
-    } else {
-        let cells = |(key, p): &(&String, &Progress)| {
-            vec![(*key).clone(), duration(p.seconds()), p.hints.to_string(), p.attempts.to_string()]
-        };
-        let mut rows = vec![["Level", "Čas", "Nápovědy", "Chyby"].map(String::from).to_vec()];
-        rows.extend(done.iter().map(cells));
-        let table = columns(&rows).into_iter().enumerate();
-        body.extend(table.map(|(n, row)| line(row, if n == 0 { BOLD } else { PLAIN })));
-        body.push(Line::new());
-        body.extend(totals(&done).map(|total| line(total, PLAIN)));
+    let mut levels: Vec<_> = state.levels.iter().collect();
+    levels.sort_by_key(|(key, _)| key.parse::<Pos>().ok());
+    let mut rows = vec![["Level", "Čas", "Nápovědy", "Chyby"].map(String::from).to_vec()];
+    for (key, p) in levels {
+        let time = p.done.map_or("–".into(), |_| duration(p.seconds()));
+        rows.push(vec![key.clone(), time, p.hints.to_string(), p.attempts.to_string()]);
     }
+    let table = columns(&rows).into_iter().enumerate();
+    body.extend(table.map(|(n, row)| line(row, if n == 0 { BOLD } else { PLAIN })));
+    body.push(Line::new());
+    body.extend(totals(state).map(|total| line(total, PLAIN)));
     let mut lines = panel.render(body, term.width);
     if !state.finished {
         lines.extend(resume_hint(term, &state.level));
