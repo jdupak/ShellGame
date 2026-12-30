@@ -2,7 +2,8 @@
 //! `SHELLGAME_SANDBOX` set, so the directives on stderr show and are decoded here. Every test gets
 //! its own world (see support/). Positions come from the course (first strict `cd` level, ...);
 //! written down are only where a few sections begin. What the game says is taken from the course
-//! (titles, hints, answers), from `messages` or from the screens the binary draws, never retyped.
+//! (titles, hints, answers), from `messages` or from the screens the binary draws where they have it, so
+//! that a reworded text breaks no test.
 //! The solutions and strict `cd` levels in the real shells are tests/e2e.rs.
 
 mod support;

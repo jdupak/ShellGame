@@ -86,7 +86,7 @@ Note which level each problem happened in.
 
 ## 4. Start fresh, and clean up
 
-Section 8 leaves mode-000 files and directories, so restore permissions before deleting:
+`rm -rf` cannot empty a directory without permissions (your own `chmod 000`), so restore them first:
 
 ```bash
 # a fresh game with the same fake home

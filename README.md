@@ -57,9 +57,10 @@ it can therefore change files only in `/tmp`, in the game's own directory and in
 ([Landlock](https://landlock.io)). Without Landlock (macOS, WSL 1, old kernels, some containers) the game does not
 start, unless you ask for it with `shellgame --unsafe`.
 
-This protects you from mistakes, not from a program that tries to get around it: see the
-[known limits](https://jdupak.github.io/ShellGame/shellgame/sandbox/#known-limits). It also means that `sudo` and
-`shellgame update` do not work in the game shell; use another terminal for them.
+This protects you from mistakes, not from a program that tries to get around it; a script can still change the
+permissions of your files, for example. See the
+[known limits](https://jdupak.github.io/ShellGame/shellgame/sandbox/#known-limits). The isolation also means that
+`sudo` and `shellgame update` do not work in the game shell; use another terminal for them.
 
 ### Every level can be solved
 

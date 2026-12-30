@@ -11,8 +11,9 @@
 //! # One program, two roles
 //!
 //! **In an ordinary shell** `shellgame` is a launcher ([`launcher`]). It starts a bash of its own, the
-//! *game shell*, confined so that it can change files only in `/tmp` and the game's own directory
-//! ([`sandbox`]), and waits until the player leaves it.
+//! *game shell*, confined so that it can change files only in `/tmp`, the game's own directory and
+//! `/dev` ([`sandbox`]), and waits until the player leaves it. `resume 3.2`, `reset` and `submit` start
+//! it too; the other commands, such as `levels` or `update`, do their work without it.
 //!
 //! **In the game shell** `shellgame ...` runs the same program once per command ([`session`]). It reads
 //! the saved game ([`state`]), does its work, prints ([`ui`]) and ends; nothing stays running in the
@@ -21,8 +22,8 @@
 //! No program can change the directory or the variables of the shell that started it. The game shell
 //! therefore sources a small script, `src/shell/bash.sh`, and the two talk both ways ([`shell`]):
 //!
-//! * the script defines functions named `shellgame`, `cd`, `pwd` and `chmod`, which tell the program what
-//!   the player does;
+//! * the script defines functions named `shellgame`, `cd` and `chmod`, which run the program, and `pwd`,
+//!   which leaves a file as a sign that the player has used it;
 //! * the program answers with *directives*, lines on stderr that ask the script to `cd`, to `export` a
 //!   variable or to `exit`.
 //!
