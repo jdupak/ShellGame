@@ -36,9 +36,10 @@ impl Directives {
         Self { enabled }
     }
 
-    /// Moves the shell with its own `cd`, past the hook that blocks the player's.
-    pub fn cd(&self, path: impl AsRef<Path>) {
-        self.emit("cd", &[path.as_ref().as_os_str().as_bytes()]);
+    /// Moves the shell with its own `cd`, past the hook that blocks the player's; false when the shell
+    /// will not learn of it.
+    pub fn cd(&self, path: impl AsRef<Path>) -> bool {
+        self.emit("cd", &[path.as_ref().as_os_str().as_bytes()])
     }
 
     /// Sets and exports `name=value`; the script drops a name that is not `[A-Za-z_][A-Za-z0-9_]*`.
@@ -50,11 +51,9 @@ impl Directives {
         self.emit::<&str>("exit", &[]);
     }
 
-    /// One `write`, so concurrent writers cannot split a line. Errors are ignored: a closed stderr
-    /// leaves the shell unchanged, which is the only sensible outcome.
-    fn emit<A: AsRef<[u8]>>(&self, verb: &str, args: &[A]) {
-        if self.enabled {
-            let _ = io::stderr().write_all((encode(verb, args) + "\n").as_bytes());
-        }
+    /// One `write`, so concurrent writers cannot split a line. It fails when the disk with the file
+    /// that captures stderr is full; the shell then stays as it is.
+    fn emit<A: AsRef<[u8]>>(&self, verb: &str, args: &[A]) -> bool {
+        self.enabled && io::stderr().write_all((encode(verb, args) + "\n").as_bytes()).is_ok()
     }
 }

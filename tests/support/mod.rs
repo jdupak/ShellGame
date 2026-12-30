@@ -118,10 +118,11 @@ impl World {
     }
 
     /// The world's variables on `cmd`, without clearing anything. `SHELLGAME_SANDBOX` makes the
-    /// binary act as inside the game shell, with its directives on stderr: `unset` it to run outside.
+    /// binary act as inside the game shell (`unset` it to run outside), `SHELLGAME_REPLAY` as called by
+    /// its function, with directives on stderr.
     pub fn apply_env(&self, cmd: &mut Command) {
         cmd.env("USER", "ada").env("LC_ALL", locale()).env("HOME", &self.home);
-        cmd.env("TMPDIR", &self.tmp).env(shell::ENV_SANDBOX, "off");
+        cmd.env("TMPDIR", &self.tmp).env(shell::ENV_SANDBOX, "off").env(shell::ENV_REPLAY, "1");
         cmd.env("SHELLGAME_STATE_DIR", &self.state).env("SHELLGAME_WORKSPACE", &self.ws);
         for (name, value) in &self.env {
             match value {
@@ -195,6 +196,7 @@ impl World {
         self.apply_env(&mut cmd); // after the rest, so that a test may override any variable
         let confined = landlock();
         cmd.env(shell::ENV_SANDBOX, if confined { "landlock" } else { "off" });
+        cmd.env_remove(shell::ENV_REPLAY); // the script sets it
         if confined {
             sandbox::confine(&mut cmd, &self.state).unwrap();
         }

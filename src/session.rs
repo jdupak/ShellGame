@@ -271,9 +271,13 @@ impl<'a> Session<'a> {
             }
             return None;
         }
-        self.shell.cd(&start);
+        let told = self.shell.cd(&start);
         self.recreated = false;
-        if !start.is_dir() {
+        if !told {
+            let text = "⚠ Hra vás nemohla přesunout, nejspíš je plný disk s /tmp. Smažte velké soubory, které jste v /tmp vytvořili, a spusťte shellgame.";
+            self.notices.extend(screens::say(&self.term, RED, text));
+        }
+        if !told || !start.is_dir() {
             return None;
         }
         self.cwd = Some(target);

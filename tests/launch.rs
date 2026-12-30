@@ -11,7 +11,7 @@ use shellgame::levels::COURSE;
 use shellgame::sandbox;
 use shellgame::shell::ENV_WORKSPACE;
 use support::game::*;
-use support::{BIN, Run, World, have, landlock};
+use support::{BIN, Run, World, have, landlock, squash};
 
 #[test]
 fn outside_the_game_shell_the_bare_command_starts_it_confined_unconfined_or_not_at_all() {
@@ -136,7 +136,7 @@ fn the_game_shell_spares_the_history_drops_a_missing_locale_and_closes_with_a_st
 /// Runs a binary on a terminal and answers each prompt with the next key. A prompt is the program
 /// waiting in non-canonical mode (as `pause` does) after printing something new since the last key.
 /// An empty key closes the terminal instead.
-/// Unless `capture` is empty, stderr is a pipe, as the shell function makes it a file.
+/// Unless `capture` is empty, stderr is a pipe, as the shell function makes it a file, and replayed.
 /// Prints what the terminal showed (and stderr), the offsets in it where keys were sent, and the status.
 const PTY_HELPER: &str = r#"
 import fcntl, json, os, pty, select, struct, sys, termios, time
@@ -202,6 +202,9 @@ fn pty(g: &World, capture: &str, args: &[&str], keys: &[&str]) -> Option<(Run, V
         return None;
     }
     let mut python = g.command("python3");
+    if capture.is_empty() {
+        python.env_remove("SHELLGAME_REPLAY");
+    }
     python.args(["-I", "-c", PTY_HELPER, capture, BIN]).arg(&g.cwd);
     python.arg(json!(keys).to_string()).args(args);
     let text = g.exec(&mut python, "").out;
@@ -228,14 +231,17 @@ fn enter_pages_through_an_intro_and_ctrl_c_stops_it_without_losing_anything() {
     assert_eq!(g.state()["level"], format!("{n}.1"));
 }
 
-/// A player who starts another shell in the game shell runs the program without the function that
-/// replays directives: it must not print them, nor claim that it moved the player.
+/// A player who starts another shell in the game shell, or puts the command in a pipe, runs the program
+/// without the function that replays directives: it must not print them, nor claim that it moved the
+/// player.
 #[test]
 fn without_the_shell_function_no_directive_reaches_the_terminal() {
     let g = World::started();
     let Some((run, _)) = pty(&g, "", &["reset"], &[]) else { return };
     run.code(0).says("vnořeném shellu").says(&heading(FIRST));
     assert!(!run.err.contains("__SHELLGAME_EXEC__"), "{run:#?}");
+    let piped = &g.shell("", &["shellgame reset 2>&1 | cat"]).steps[0].out;
+    assert!(!piped.contains("__SHELLGAME_EXEC__") && squash(piped).contains("vnořeném"), "{piped}");
     // Nor may it claim that the game shell closes, or delete the game while that shell goes on.
     for args in [&["exit"][..], &["remove", "--yes"]] {
         pty(&g, "", args, &[]).unwrap().0.code(1).says("vnořeném shellu");

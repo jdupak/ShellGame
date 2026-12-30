@@ -5,14 +5,15 @@
 use std::ffi::OsString;
 #[cfg(target_os = "macos")]
 use std::fs::File;
-use std::io::{self, IsTerminal};
+#[cfg(target_os = "macos")]
+use std::io;
 #[cfg(target_os = "macos")]
 use std::os::unix::ffi::OsStringExt;
 use std::path::{self, PathBuf};
 
 use crate::files::canonical;
 use crate::sandbox::Isolation;
-use crate::shell::{ENV_PENDING, ENV_SANDBOX, ENV_STATE_DIR, ENV_WORKSPACE};
+use crate::shell::{ENV_PENDING, ENV_REPLAY, ENV_SANDBOX, ENV_STATE_DIR, ENV_WORKSPACE};
 
 #[derive(Clone, Debug)]
 pub struct Env {
@@ -30,9 +31,9 @@ pub struct Env {
     /// `$SHELLGAME_SANDBOX`, which only the launcher sets: how the game shell this runs in is isolated,
     /// `None` outside it. An unknown value counts as no isolation, so the warning is never lost.
     pub sandbox: Option<Isolation>,
-    /// Whether the directives on stderr are replayed: inside the game shell its `shellgame` function
-    /// captures stderr and runs them. When stderr is a terminal, the program was started from another
-    /// shell that inherited the variables, or in a pipe, and nobody would run them.
+    /// Whether the directives on stderr are replayed: the `shellgame` function of the game shell captures
+    /// stderr, sets `SHELLGAME_REPLAY` for the call and runs them. Started from another shell or in a
+    /// pipe, nobody would.
     pub replayed: bool,
     /// Whether the terminal understands escape sequences (`$TERM` is set and not `dumb`).
     pub escapes: bool,
@@ -89,7 +90,7 @@ impl Env {
             state_dir: absolute(state_dir),
             workspace: absolute(workspace),
             sandbox,
-            replayed: sandbox.is_some() && !io::stderr().is_terminal(),
+            replayed: sandbox.is_some() && var(ENV_REPLAY).is_some(),
             escapes: text("TERM").is_some_and(|term| term != "dumb"),
             pending: text(ENV_PENDING),
             update_url: text("SHELLGAME_UPDATE_URL"),

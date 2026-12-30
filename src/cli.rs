@@ -14,7 +14,6 @@ use clap::{Arg, ArgAction, CommandFactory, FromArgMatches, Parser, Subcommand};
 use crate::env::Env;
 use crate::game::Pos;
 use crate::session::{BLOCKED, Flow, Halt, OK, Session};
-use crate::shell::{Directives, ENV_PENDING};
 use crate::state::{self, Saved};
 use crate::ui::{RED, Term, screens};
 use crate::{launcher, sandbox, version_line};
@@ -298,7 +297,6 @@ pub fn main() -> i32 {
     let mut command = cli.command;
     // The autostart of a game shell that was started for a command: run it once, as if typed here.
     if let (true, None, Some(pending)) = (env.sandbox.is_some(), &command, &env.pending) {
-        Directives::new(env.replayed).export(ENV_PENDING, "");
         let args: Vec<OsString> = pending.split('\u{1f}').map(OsString::from).collect();
         match parse(&args) {
             Ok(parsed) => command = parsed.command,

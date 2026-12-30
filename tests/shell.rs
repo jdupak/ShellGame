@@ -307,7 +307,7 @@ fn only_the_game_shell_itself_captures_and_replays() {
     let mut h = mock();
     let wire = encode("export", &["REPLAYED", "1"]);
     h.set("MOCK_STDERR", lines(&[&wire])).set("MOCK_EXIT", "7");
-    // The function goes where the player goes; stderr tells the binary that nobody replays it there.
+    // The function goes where the player goes, but nobody replays anything there.
     for call in ["bash -c 'shellgame a'", "(shellgame a)", "shellgame a | cat"] {
         let run = play(&h, &format!("{call}\necho \"replayed:${{REPLAYED-}}\""));
         assert_eq!((&run.err, tagged(&run, "replayed")), (&lines(&[&wire]), vec![""]), "{call}");
@@ -324,6 +324,15 @@ fn a_shell_the_player_broke_says_how_to_get_out() {
         assert_eq!(tagged(&run, "exit"), ["1"], "{damage}");
         assert!(run.err.contains("příkazem exit"), "{damage}: {run:#?}");
     }
+}
+
+#[test]
+fn an_alias_of_the_system_does_not_break_the_functions() {
+    let h = mock();
+    let prelude =
+        "shopt -s expand_aliases; alias cd='cd -P' pwd='pwd -P' chmod='chmod -v' ls='ls -C'";
+    let run = h.shell(prelude, &["type -t cd pwd chmod shellgame ls"]);
+    assert_eq!(run.steps[0].out, "function\nfunction\nfunction\nfunction\nalias\n", "{run:#?}");
 }
 
 #[test]

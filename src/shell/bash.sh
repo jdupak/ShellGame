@@ -6,6 +6,8 @@
 # Features that would interfere with the game. HISTFILE: the player's ~/.bashrc is not read, so bash
 # would cut their history file to its default size; without it the history stays in memory.
 unset PROMPT_COMMAND HISTFILE
+# An alias from the system's bashrc would be expanded in the definition of a function of that name.
+unalias cd pwd chmod shellgame 2>/dev/null || true
 set +o histexpand
 shopt -u checkwinsize 2>/dev/null || true
 shopt -s globasciiranges 2>/dev/null || true
@@ -82,7 +84,7 @@ shellgame() {
     printf -v cr '\r'
 
     # Only the shell that sourced this file can follow directives. In a child bash or a subshell
-    # (`shellgame reset | less`) stderr stays on the terminal, by which the binary knows.
+    # (`shellgame reset | less`) the binary runs without SHELLGAME_REPLAY, by which it knows.
     if [ "${__shellgame_here-}" != "$BASH_SUBSHELL" ]; then
         "$SHELLGAME_BIN" "$@"
         return
@@ -95,7 +97,7 @@ shellgame() {
     fi
 
     # `>|`: a plain `>` onto the file mktemp made fails after the player's `set -o noclobber`.
-    "$SHELLGAME_BIN" "$@" 2>|"$stderr_file" || exit_code=$?
+    SHELLGAME_REPLAY=1 "$SHELLGAME_BIN" "$@" 2>|"$stderr_file" || exit_code=$?
 
     # `exit` removes the file while it is read; the open descriptor stays valid.
     # shellcheck disable=SC2094
@@ -158,4 +160,5 @@ export -f shellgame
 if [ -z "${SHELLGAME_AUTO_STARTED:-}" ]; then
     export SHELLGAME_AUTO_STARTED=1
     shellgame
+    unset SHELLGAME_PENDING
 fi

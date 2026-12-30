@@ -22,13 +22,13 @@
 //!
 //! `SHELLGAME_PENDING` is the subcommand and its arguments joined by U+001F (`resume`, `3.2`), set
 //! when the player typed `shellgame resume 3.2`, `reset` or `submit ...` outside the game shell. The
-//! autostart's bare `shellgame` finds it, empties it with an `export` directive (so it runs once)
-//! and runs that command as if it had been typed there.
+//! autostart's bare `shellgame` finds it and runs that command as if it had been typed there; the script
+//! then unsets it, so it runs once.
 //!
-//! The binary takes `SHELLGAME_SANDBOX` as the sign that it runs inside the game shell, where its
-//! directives are replayed, unless its stderr is a terminal: then nobody would replay them (it was
-//! started from another shell inside the game shell, or in a pipe) and it writes none, but tells the
-//! player when that matters. It exports `SHELLGAME_WORKSPACE` (where evidence markers live) itself.
+//! The binary takes `SHELLGAME_SANDBOX` as the sign that it runs inside the game shell. Its directives are
+//! replayed only when `SHELLGAME_REPLAY` is set too, which the function does for that one call. Without
+//! it (started from another shell inside the game shell, or in a pipe) the binary writes none, but tells
+//! the player when that matters. It exports `SHELLGAME_WORKSPACE` (where evidence markers live) itself.
 //!
 //! # The `shellgame` function and directives
 //!
@@ -98,4 +98,5 @@ pub const ENV_SANDBOX: &str = "SHELLGAME_SANDBOX";
 pub const ENV_STATE_DIR: &str = "SHELLGAME_STATE_DIR";
 pub const ENV_AUTO_STARTED: &str = "SHELLGAME_AUTO_STARTED";
 pub const ENV_PENDING: &str = "SHELLGAME_PENDING";
+pub const ENV_REPLAY: &str = "SHELLGAME_REPLAY";
 pub const ENV_WORKSPACE: &str = "SHELLGAME_WORKSPACE";
