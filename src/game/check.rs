@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
-use std::io;
+use std::io::{self, Read};
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
@@ -219,22 +219,27 @@ fn read(ctx: &Ctx, rel: &str, missing: &str) -> Result<String, String> {
         return Err(text_or(missing, fill(m::FILE_NOT_EXISTS, rel)));
     }
     let unreadable = |error: &dyn std::fmt::Display| fill(m::FILE_READ_ERROR, error);
-    let bytes = fs::read(ctx.path(rel, false)?).map_err(|error| unreadable(&error))?;
+    // No file of a level comes near the limit, but the player may have run `yes > file`.
+    let mut bytes = vec![];
+    fs::File::open(ctx.path(rel, false)?)
+        .and_then(|file| file.take(1 << 20).read_to_end(&mut bytes))
+        .map_err(|error| unreadable(&error))?;
     String::from_utf8(bytes).map_err(|_| unreadable(&"není textový"))
 }
 
 /// Deep comparison without following symlinks: a link equals a link with the same target, a file
 /// a file with the same bytes, a directory one with the same entry names and equal entries.
 fn same_tree(a: &Path, b: &Path) -> io::Result<bool> {
-    let (kind_a, kind_b) =
-        (fs::symlink_metadata(a)?.file_type(), fs::symlink_metadata(b)?.file_type());
+    let (meta_a, meta_b) = (fs::symlink_metadata(a)?, fs::symlink_metadata(b)?);
+    let (kind_a, kind_b) = (meta_a.file_type(), meta_b.file_type());
     if kind_a.is_symlink() || kind_b.is_symlink() {
         return Ok(kind_a.is_symlink()
             && kind_b.is_symlink()
             && fs::read_link(a)? == fs::read_link(b)?);
     }
     if kind_a.is_file() || kind_b.is_file() {
-        return Ok(kind_a.is_file() && kind_b.is_file() && fs::read(a)? == fs::read(b)?);
+        let alike = kind_a.is_file() && kind_b.is_file() && meta_a.len() == meta_b.len();
+        return Ok(alike && fs::read(a)? == fs::read(b)?);
     }
     let names = |dir: &Path| -> io::Result<BTreeSet<OsString>> {
         fs::read_dir(dir)?.map(|entry| entry.map(|entry| entry.file_name())).collect()
