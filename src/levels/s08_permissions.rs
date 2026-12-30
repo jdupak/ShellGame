@@ -105,7 +105,7 @@ pub const SECTION: Section = Section {
                 - `ls -l`: Zobrazí oprávnění
 
                 ### Odevzdání
-                Odevzdejte název spustitelného souboru.
+                Odevzdejte název spustitelného souboru:
                 `shellgame submit <soubor>`
             "#,
             hints: &[

@@ -252,7 +252,7 @@ pub const SECTION: Section = Section {
                 Spočítejte, kolik řádků obsahuje slovo "ERROR". Příkaz si složte sami ze tří dílů výše.
 
                 ### Odevzdání
-                Odevzdejte nalezený počet (číslo).
+                Odevzdejte nalezený počet (číslo):
                 `shellgame submit <číslo>`
             "#,
             hints: &[
@@ -376,7 +376,7 @@ pub const SECTION: Section = Section {
                 Zjistěte, kolik je UNIKÁTNÍCH návštěvníků. Příkazy si pospojujte rourami sami.
 
                 ### Odevzdání
-                Odevzdejte počet unikátních návštěvníků.
+                Odevzdejte počet unikátních návštěvníků:
                 `shellgame submit <číslo>`
             "#,
             hints: &[

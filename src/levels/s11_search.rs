@@ -290,8 +290,8 @@ pub const SECTION: Section = Section {
             text: r#"
                 ### 🏆 Finální výzva: Terminálový ninja
 
-                Gratulujeme! Dostali jste se na konec ShellGame.
-                Tato výzva kombinuje vyhledávání, filtrování, kopírování a počítání z posledních sekcí.
+                Toto je poslední level: kombinuje vyhledávání, filtrování, kopírování a počítání
+                z posledních sekcí.
 
                 ### Úkol
                 V `level-11/final`:
