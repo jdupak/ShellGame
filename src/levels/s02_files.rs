@@ -312,8 +312,9 @@ pub const SECTION: Section = Section {
                 "V 'man ls' napište '/sort by' (v české verzi '/podle velikosti') a stiskněte Enter; klávesou 'n' přecházejte na další výskyty, dokud nenajdete řazení podle velikosti.",
                 "Hledaný popis začíná 'sort by file size' (na macOS 'Sort by size', v české verzi 'výstup seřadí podle velikosti'). Odevzdejte přepínač, u kterého stojí.",
             ],
-            answer: one_of(&["-S", "S", "--sort=size"])
+            answer: one_of(&["-S", "--sort=size"])
                 .mistakes(&[
+                    ("S", "Písmeno sedí. Chybí mu ale pomlčka, kterou každý přepínač začíná."),
                     ("-s", "Tento přepínač jen vypíše velikost v blocích, ale neřadí. Přečtěte si popisy ještě jednou."),
                     ("-h", "Tento přepínač mění jen zápis velikostí (třeba 13K), pořadí ne. Hledejte popis řazení."),
                     ("-lS", "Odevzdejte jen přepínač, který řadí, bez '-l'."),

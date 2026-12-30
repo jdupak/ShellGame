@@ -372,7 +372,7 @@ pub const SECTION: Section = Section {
                 same("directory-write/locked/report.txt", "directory-write/recovered.txt")
                     .missing("Chybí recovered.txt: zkopírujte locked/report.txt ven pod jménem recovered.txt (krok 2)."),
                 same("directory-write/source.txt", "directory-write/locked/source.txt")
-                    .missing("Po přidání práva zápisu zkopírujte source.txt do locked/."),
+                    .missing("Kopie source.txt v locked/ zatím chybí. Právo zápisu k ní potřebuje adresář locked, ne kopírovaný soubor."),
                 mode_has("directory-write/locked", 0o200).msg("Vlastník adresáře locked nemá právo zápisu. Přidejte ho příkazem 'chmod u+w locked'."),
                 mode_lacks("directory-write/locked", 0o022).msg("Do adresáře locked smí teď zapisovat i skupina nebo ostatní, a tedy i mazat cizí soubory. Stačí právo pro vlastníka; ta ostatní odeberte příkazem 'chmod go-w locked'."),
             ],

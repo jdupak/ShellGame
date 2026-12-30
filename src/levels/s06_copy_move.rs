@@ -389,7 +389,7 @@ pub const SECTION: Section = Section {
                 file("final_test/misplaced.log", "Log entry\n"),
             ],
             check: &[
-                is_file("final_test/original.txt").msg("Smazali jste original.txt! Měli jste ho zkopírovat, ne přesunout."),
+                is_file("final_test/original.txt").msg("original.txt už není na svém místě. Měli jste ho jen zkopírovat. Začněte znovu po 'shellgame reset'."),
                 same("final_test/original.txt", "final_test/backup/original.txt")
                     .msg("Kopie v backup/ neodpovídá originálu.")
                     .missing("Chybí kopie original.txt v adresáři backup/."),

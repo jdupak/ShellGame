@@ -46,7 +46,7 @@ pub const SECTION: Section = Section {
         $ mkdir a/b/c
         mkdir: cannot create directory 'a/b/c': No such file or directory
         ```
-        ❌ **Chyba** (v českém systému česky): adresáře `a` ani `b` ještě neexistují.
+        ❌ **Chyba**: `a` ani `b` ještě neexistují (český systém to napíše česky).
 
         S přepínačem **`-p`** (parents) vytvoří `mkdir` celou cestu najednou:
 
@@ -240,7 +240,7 @@ pub const SECTION: Section = Section {
             setup: &[file("cleanup/temp/junk.txt", "junk\n")],
             check: &[
                 no_file("cleanup/temp")
-                    .msg("Zadaný adresář tu pořád je. Pokud rmdir skončil hláškou 'Directory not empty', pracoval přesně podle očekávání: umí odstranit jen prázdný adresář a nesmí se dotknout obsahu. Adresář s obsahem proto smažte až rekurzivní variantou příkazu rm."),
+                    .msg("Zadaný adresář tu pořád je. Příkaz rmdir odstraní jen prázdný adresář a obsahu se nedotkne; adresář i s obsahem smaže až rekurzivní varianta příkazu rm."),
             ],
             solution: r#"
                 rm -r temp

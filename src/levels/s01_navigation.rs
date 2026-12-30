@@ -256,7 +256,7 @@ pub const SECTION: Section = Section {
             hints: &[
                 "Použijte 'cd' pro vstup do adresářů. Vyzkoušejte klávesu Tab pro automatické doplňování!",
                 "Můžete jít postupně: cd gamma, cd deep, cd a...",
-                "Nebo najednou: cd gamma/deep/a/b/c (napište 'cd g' a stiskněte Tab)",
+                "Nebo najednou: cd gamma/deep/a/b/c (každý název doplní klávesa Tab)",
                 "Po přesunu ověřte polohu příkazem 'pwd' a spusťte jen 'shellgame submit'.",
             ],
             setup: &[dir("gamma/deep/a/b/c")],
