@@ -3,10 +3,17 @@
 //! resolving symlinks. Nothing here writes or deletes through a symlink, and lost permissions are
 //! restored on the way.
 
+use std::ffi::{CStr, CString};
 use std::fs::{self, OpenOptions, Permissions};
 use std::io::{self, Write};
+use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
+
+use rustix::fs::{
+    AtFlags, CWD, Dir, FileType, Mode, OFlags, chmodat, fstat, openat, statat, unlinkat,
+};
 
 /// Nothing there (a missing path or parent), as opposed to a real error.
 pub fn absent(error: &io::Error) -> bool {
@@ -119,19 +126,60 @@ pub fn ensure_dir(dir: &Path) -> io::Result<()> {
 /// Removes a file, symlink or directory tree (never following a symlink), whatever permissions the
 /// player took away. A missing path is fine.
 pub fn remove_tree(path: &Path) -> io::Result<()> {
-    let meta = match fs::symlink_metadata(path) {
-        Ok(meta) => meta,
+    let removed = match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_dir() => empty_dir(path).and_then(|()| fs::remove_dir(path)),
+        Ok(_) => fs::remove_file(path),
         Err(error) if absent(&error) => return Ok(()),
         Err(error) => return with_context(Err(error), "prozkoumat", path),
     };
-    if meta.is_dir() {
-        let _ = fs::set_permissions(path, Permissions::from_mode(0o700));
-        for entry in with_context(fs::read_dir(path), "vypsat", path)? {
-            remove_tree(&with_context(entry, "vypsat", path)?.path())?;
+    with_context(removed, "smazat", path)
+}
+
+/// Deletes everything in the directory `top`. The walk holds one descriptor and climbs back through `..`,
+/// so a tree nested deeper than the longest path allowed goes too. When a directory was moved away
+/// meanwhile, its `..` is not where the walk came from, and nothing more is deleted.
+fn empty_dir(top: &Path) -> io::Result<()> {
+    let open = |at: BorrowedFd, name: &CStr| {
+        let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+        openat(at, name, flags, Mode::empty())
+    };
+    let id = |dir: &OwnedFd| fstat(dir).map(|stat| (stat.st_dev, stat.st_ino));
+    let top = CString::new(top.as_os_str().as_bytes())?;
+    let _ = chmodat(CWD, &top, Mode::RWXU, AtFlags::empty());
+    let (mut dir, mut above) = (open(CWD, &top)?, vec![]);
+    loop {
+        if let Some(name) = remove_files(&dir)? {
+            let _ = chmodat(&dir, &name, Mode::RWXU, AtFlags::empty());
+            let below = open(dir.as_fd(), &name)?;
+            above.push((name, id(&dir)?));
+            dir = below;
+        } else if let Some((name, parent)) = above.pop() {
+            dir = open(dir.as_fd(), c"..")?;
+            if id(&dir)? != parent {
+                return Err(io::Error::other("adresář se mezitím přesunul"));
+            }
+            unlinkat(&dir, &name, AtFlags::REMOVEDIR)?;
+        } else {
+            return Ok(());
         }
-        return with_context(fs::remove_dir(path), "smazat adresář", path);
     }
-    with_context(fs::remove_file(path), "smazat", path)
+}
+
+/// Removes what is not a directory from `dir`, up to the first subdirectory, whose name it returns.
+fn remove_files(dir: &OwnedFd) -> io::Result<Option<CString>> {
+    for entry in Dir::read_from(dir)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if name == c"." || name == c".." {
+            continue;
+        }
+        let stat = statat(dir, name, AtFlags::SYMLINK_NOFOLLOW)?;
+        if FileType::from_raw_mode(stat.st_mode).is_dir() {
+            return Ok(Some(name.to_owned()));
+        }
+        unlinkat(dir, name, AtFlags::empty())?;
+    }
+    Ok(None)
 }
 
 fn with_context<T>(result: io::Result<T>, action: &str, path: &Path) -> io::Result<T> {
@@ -234,6 +282,8 @@ pub fn write_atomic(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf>
 mod tests {
     use std::os::unix::fs::symlink;
 
+    use rustix::fs::{fchmod, mkdirat, symlinkat};
+
     use super::*;
 
     #[test]
@@ -269,6 +319,27 @@ mod tests {
         assert!(!same_dir(&real, tmp.path()));
         assert_eq!(normalize(Path::new("/a/b/../c/./d")), Path::new("/a/c/d"));
         assert_eq!(normalize(Path::new("a/../../b")), Path::new("../b"));
+    }
+
+    #[test]
+    fn a_tree_deeper_than_the_longest_path_is_removed() {
+        let (tmp, outside) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        fs::write(outside.path().join("keep"), "mine").unwrap();
+        let root = tmp.path().join("level-1");
+        fs::create_dir_all(root.join("side/full")).unwrap();
+        fs::write(root.join("side/full/file"), "").unwrap();
+        // A path holds 4096 bytes at most (1024 on macOS), so the tree is made step by step.
+        let (mut dir, name) = (OwnedFd::from(fs::File::open(&root).unwrap()), "d".repeat(100));
+        for _ in 0..100 {
+            mkdirat(&dir, &name, Mode::RWXU).unwrap();
+            let below = openat(&dir, &name, OFlags::RDONLY, Mode::empty()).unwrap();
+            symlinkat(outside.path(), &below, "link").unwrap();
+            fchmod(&dir, Mode::RUSR | Mode::XUSR).unwrap();
+            dir = below;
+        }
+        fchmod(&dir, Mode::empty()).unwrap();
+        remove_tree(&root).unwrap();
+        assert!(!root.exists() && outside.path().join("keep").exists());
     }
 
     #[test]
