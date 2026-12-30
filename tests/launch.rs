@@ -94,6 +94,9 @@ fn outside_the_game_shell_resume_runs_in_a_new_game_shell_and_listings_start_non
     assert_eq!(g.state()["level"], "3.2");
     // A wrong answer typed outside shows the level too, and the new shell can record `pwd`. It
     // finds the save from every directory, also when the player gave a relative path.
+    let mut state = g.state();
+    state["levels"]["3.2"]["started"] = 100.into();
+    g.put_state(&state);
     let evidence = g.ws.join(PWD_USED);
     fs::remove_file(&evidence).unwrap();
     let mut submit = g.command(BIN);
@@ -103,7 +106,9 @@ fn outside_the_game_shell_resume_runs_in_a_new_game_shell_and_listings_start_non
     let run = g.exec(&mut submit, "pwd\ncd /\nshellgame hint\n");
     run.code(0).says(&heading(pos));
     assert!(evidence.exists(), "{run:?}");
-    assert_eq!((g.progress(pos).attempts, g.progress(pos).hints), (1, 1), "{run:?}");
+    let progress = g.progress(pos);
+    assert_eq!((progress.attempts, progress.hints), (1, 1), "{run:?}");
+    assert!(progress.started > 100, "the time away from the game does not count");
 }
 
 #[test]

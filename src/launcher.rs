@@ -7,6 +7,7 @@ use crate::env::Env;
 use crate::sandbox;
 use crate::session::{FAILURE, OK};
 use crate::shell::{self, ENV_PENDING, LaunchOptions};
+use crate::state::{self, Saved};
 use crate::ui::{BOLD_RED, Term, screens};
 
 /// Runs the game shell until the player leaves it and returns the exit status of `shellgame`; the
@@ -24,6 +25,11 @@ pub fn start(env: &Env, confined: bool, pending: Option<String>) -> i32 {
     if confined && !sandbox::probe(&binary, &env.state_dir) {
         term.print(&screens::refusal(&term));
         return FAILURE;
+    }
+    // A save that cannot be read or written is for the game in the new shell to report.
+    if let Ok(Saved::Game(mut state)) = state::load(&env.state_dir) {
+        state.restart_clocks();
+        let _ = state.save(&env.state_dir);
     }
     let options = LaunchOptions { binary, state_dir: env.state_dir.clone(), sandbox: confined };
     let configure = |command: &mut Command| match pending {

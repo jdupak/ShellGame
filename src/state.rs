@@ -17,7 +17,7 @@ pub const FILE: &str = "state.json";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Progress {
-    /// Unix seconds when the level was first shown.
+    /// Unix seconds when the level was first shown, or when the game last started with it unfinished.
     pub started: u64,
     pub done: Option<u64>,
     pub attempts: u32,
@@ -79,6 +79,13 @@ impl State {
         self.level = key;
         self.progress_mut(pos);
         changed
+    }
+
+    /// The game starts again: the time since it was last played was not spent on any level.
+    pub fn restart_clocks(&mut self) {
+        for progress in self.levels.values_mut().filter(|progress| progress.done.is_none()) {
+            progress.started = now();
+        }
     }
 
     pub fn save(&self, dir: &Path) -> io::Result<()> {
