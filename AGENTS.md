@@ -120,10 +120,11 @@ pub const SECTION: Section = Section {
   expectations and `success` may be such blocks too, and file contents and expectations get a final
   newline. Markdown: headings, lists, code blocks (never wrapped), no tables. Hints are plain text,
   printed literally. Intro pages are split by `---` and continue with Enter; a page fits a window of 80
-  columns and 30 rows. Never tell the player to run `shellgame submit` there, and don't start an intro
-  with a heading: the panel title already shows "Sekce N: <title>" (tests enforce both). Write
-  navigation relative to the start directory and never a user name. Address the player in the formal
-  plural ("Přejděte", "Vytvořte"). `success` says what the command did, not only praise.
+  columns and 30 rows, and an intro does not start with a heading, since the panel title already shows
+  "Sekce N: <title>" (tests enforce both). An intro never asks for `shellgame submit`: that is for a
+  level (the welcome only explains the command). Write navigation relative to the start directory and
+  never a user name. Address the player in the formal plural ("Přejděte", "Vytvořte"). `success` says
+  what the command did, not only praise.
 - **Hints escalate:** the idea, the shape of the command, then the command; hint 1 is never the whole
   solution. For discovery tasks they explain how to find the answer, never the answer. Answers are natural
   discoveries (names, contents, counts, sizes), never artificial tokens.
@@ -170,12 +171,14 @@ pub const SECTION: Section = Section {
    `/tmp` and belong to the user; the state directory must not be `$HOME` or an ancestor of it.
 2. **Thin shell.** `src/shell/bash.sh` only forwards events and replays directives; all logic lives in the
    binary. Directives (`__SHELLGAME_EXEC__v1 <verb> [base64...]`, a closed set of
-   `cd`, `export` and `exit`, never `eval`) go to stderr only. Paths reach the shell through environment
-   variables, never pasted into script text. The `cd` hook is one static function: `cd-hook pre` exiting
-   3 blocks, anything else allows, so a broken hook never locks a player in. Autostart is the last block
-   of the script. bash 3.2 compatible (no associative arrays, `mapfile`, `${x,,}`, `&>>`, `|&`). bash
-   starts with `--rcfile`, never with `--norc` or `--noprofile`. bash is the only game shell: fish was
-   dropped on purpose, since the course teaches bash.
+   `cd`, `export` and `exit`, never `eval`) go to stderr only, and only when `SHELLGAME_REPLAY` says that
+   the script's function reads them; in a pipe or a nested shell nobody does, so the binary tells the
+   player instead of claiming a move. Paths reach the shell through environment variables, never pasted
+   into script text. The `cd` hook is one static function: `cd-hook pre` exiting 3 blocks, anything else
+   allows, so a broken hook never locks a player in. Autostart is the last block of the script. bash 3.2
+   compatible (no associative arrays, `mapfile`, `${x,,}`, `&>>`, `|&`). bash starts with `--rcfile`,
+   never with `--norc` or `--noprofile`. bash is the only game shell: fish was dropped on purpose, since
+   the course teaches bash.
 3. **Workspace containment.** All game file operations (setup, checks, `reset`, `remove`) go through the
    containment helpers in `src/files.rs`: declared paths stay inside the section directory,
    symlinks are never followed, `remove` deletes only a workspace strictly inside `/tmp` (`files::inside_tmp`,
@@ -184,7 +187,9 @@ pub const SECTION: Section = Section {
 4. **`reset` always rescues the player.** It repairs the level's setup whatever the player did (the
    workspace and the section directory included: lost permissions, a file or a symlink in their place),
    deletes what they added to the section directory and moves them to the start directory. Never weaken the
-   repair rules or drop the teleport.
+   repair rules or drop the teleport. The workspace records the level it was prepared for (`.prepared`);
+   when that is not the saved one (a home shared by computers, each with its own `/tmp`), the game
+   prepares it again before it judges anything.
 5. **Strict `cd` levels never soft-lock.** The engine guarantees that moving back to the start directory
    is always allowed, that every move is allowed once the drill is done, and that a block shows the
    `shellgame reset` tip. A course test checks that every policy blocks something and never traps.
@@ -192,7 +197,8 @@ pub const SECTION: Section = Section {
    overwritten) and a fresh game starts, with a notice how to continue from a level; a newer, corrupt or
    unsupported file is an error and is never overwritten (only `remove` deletes it). A saved position
    that no longer exists resumes at the nearest following level. Saves are atomic (temporary file,
-   rename).
+   rename). A field added later gets `#[serde(default)]` and no new version: a new version costs every
+   player the saved game.
 7. **No level specifics in general code.** Code outside `src/levels/` never refers to a particular
    level or section (no positions, titles, file names, or mechanisms that exist for one level); a
    level's special needs are met with its own data or a fn in its section file. Validation tests are
